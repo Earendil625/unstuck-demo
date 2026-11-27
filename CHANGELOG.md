@@ -27,6 +27,14 @@
 
 ## 2026-11-27 · Lizhuoheng
 
+- **改了什么**：新增 `CHANGELOG.md`、`.github/PULL_REQUEST_TEMPLATE.md`；`CONTRIBUTING.md` 加了两节「每次改动前后各存一次」和「怎么找回旧版本」；README 补了指向这两份文档的入口
+- **为什么**：组员之间需要「每次改动前后都有副本和记录」，把动作写死成固定命令，比口头说靠得住
+- **影响了谁**：只动文档，页面代码一行没改
+- **怎么验证的**：`CONTRIBUTING.md` 里的命令逐条手敲过；PR 模板和 CHANGELOG 的字段能对上
+- **提交**：`263bc88`
+- **退回去**：`git revert 263bc88`
+
+
 - **改了什么**：建仓库；把中文名启动脚本改成 `start-mac.command`，新增 `start-windows.bat`；加 `.gitattributes` 统一换行符；新增协作文档和改动记录
 - **为什么**：组员有 Windows 也有 Mac，原来的 `.command` 在 Windows 上双击没用；换行符不统一会让整份 `index.html` 被标成改动
 - **影响了谁**：只影响运行方式和协作流程，页面本身没动
