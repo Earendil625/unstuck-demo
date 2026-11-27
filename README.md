@@ -19,6 +19,9 @@ Windows 装 Python：去 python.org 下载安装，第一屏记得勾 **Add pyth
 
 界面和逻辑全在 `index.html` 一个文件里。改之前先看下面的「界面约定」，别加圆角卡片和阴影。
 
+改代码之前先读 `CONTRIBUTING.md`（怎么存档、怎么回退、冲突怎么解），每次改完在 `CHANGELOG.md` 记一条。
+
+
 ## 线上地址（任何人都能打开，不需要同一 WiFi）
 
 https://wbapp-bggwu5fsiayy6zormtwkxj.app.workbuddy.host/?sharecode=OHCJCK5YKJ
