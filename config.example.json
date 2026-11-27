@@ -1,0 +1,9 @@
+{
+  "_说明": "复制成 config.json 再填。config.json 已被 .gitignore 排除，不会进仓库。",
+  "_怎么用": "填完双击 start-mac.command / start-windows.bat，key 只留在本机，不进浏览器。",
+  "base": "",
+  "model": "",
+  "provider": "",
+  "effort": "",
+  "key": ""
+}

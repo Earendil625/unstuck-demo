@@ -1,0 +1,13 @@
+# 统一换行符，避免 Windows 组员改一行、git 把整份 index.html 标成已修改
+* text=auto eol=lf
+
+# 双击运行的脚本各按各的系统来
+*.bat text eol=crlf
+*.command text eol=lf
+*.sh text eol=lf
+
+# 二进制，不要做文本转换
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary

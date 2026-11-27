@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unstuck 左边动手，右边长东西</title>
+<meta name="description" content="说一句你不想开始的事，拆成几分钟就能做完的几步，右边的纸上随之多出真正做出来的东西。">
+<style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Furrow (by request: Rim refused, the demo runs in a bright room) · redesign: full
+ * nav: kept, a wordmark and four moulded keys on manila · signature: the notebook card on the right, an unfilled ruled sheet that takes one tangerine stamp per finished step
+ * states: idle, typing, thinking, queue, running, empty, filled, all done, model lost · axes: light/grotesk-sans/warm · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E4 S4 R4 V5 · weakest: R, the motion pass first had a rise on every seam; the card and the stamps keep theirs, the rest hold still */
+/* Hallmark · typeset in the system grotesk (PingFang SC) and the system mono, not Red Hat: the demo is projected from a laptop on a classroom network, and a blocked webfont would stall the first paint in front of an audience */
+
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px;
+  --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem;
+  --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+
+  --color-paper: oklch(96% 0.011 85); --color-paper-2: oklch(99.5% 0.005 85); --color-paper-3: oklch(92% 0.016 85);
+  --color-ink: oklch(18% 0.006 60); --color-ink-2: oklch(28% 0.008 60); --color-muted: oklch(44% 0.012 60);
+  --color-rule: oklch(88% 0.013 85); --color-rule-2: oklch(92% 0.012 85); --color-rule-strong: oklch(78% 0.016 85);
+  --color-accent: oklch(70% 0.19 40); --color-accent-strong: oklch(65% 0.19 40); --color-accent-ink: oklch(18% 0.006 60);
+  --color-accent-soft: oklch(93% 0.05 50);
+  --color-focus: oklch(60% 0.19 40);
+  --color-green: oklch(48% 0.11 150); --color-green-soft: oklch(93% 0.045 150);
+  --color-grid: oklch(90% 0.014 85); --color-sheet: oklch(99.3% 0.004 85);
+
+  --font-display: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-outlier: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", monospace;
+  --display-weight: 600; --tracking-display: -0.01em;
+
+  --radius-key: 6px; --radius-card: 14px;
+  --shadow-card: 0 1px 2px oklch(18% 0.006 60 / 0.06), 0 14px 28px -16px oklch(18% 0.006 60 / 0.22);
+  --shadow-lift: 0 1px 1px oklch(18% 0.006 60 / 0.08), 0 2px 4px -1px oklch(18% 0.006 60 / 0.06), 0 26px 46px -22px oklch(18% 0.006 60 / 0.3);
+  --shadow-key: inset 0 1px 0 var(--color-sheet), 0 1px 1px oklch(18% 0.006 60 / 0.08);
+
+  --container: 1560px; --gutter: 40px; --z-toast: 500;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-rule-strong) var(--color-paper); }
+body {
+  margin: 0; background: var(--color-paper); color: var(--color-ink);
+  font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55;
+  -webkit-font-smoothing: antialiased; caret-color: var(--color-focus);
+}
+::selection { background: var(--color-accent-soft); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); line-height: 1.2; letter-spacing: var(--tracking-display); overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+button, input, textarea { font: inherit; }
+button { color: inherit; }
+svg { display: block; }
+[hidden] { display: none !important; }
+
+/* ---------- motion ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes stamp-in { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes fill-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+
+/* ---------- the shell ---------- */
+.frame { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }
+.shell { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+
+.top { border-bottom: 1px solid var(--color-rule); background: var(--color-paper); }
+.top-inner { display: flex; align-items: center; gap: var(--space-lg); min-height: 64px; }
+.brand { display: flex; align-items: baseline; gap: var(--space-sm); min-width: 0; }
+.wordmark { font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.02em; }
+.brand .tag { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tools { margin-left: auto; display: flex; align-items: center; gap: var(--space-xs); flex: 0 0 auto; }
+
+.ghost { border: 1px solid transparent; border-radius: var(--radius-key); background: none; color: var(--color-muted); font-size: var(--text-xs); padding: var(--space-2xs) var(--space-xs); cursor: pointer; transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out); }
+.ghost:hover { color: var(--color-ink); border-color: var(--color-rule-strong); background: var(--color-paper-2); }
+.ghost:active { transform: translateY(1px); }
+.ghost.on { color: var(--color-accent-ink); background: var(--color-accent); border-color: var(--color-accent); box-shadow: var(--shadow-key); }
+
+.lang { display: flex; align-items: center; gap: var(--space-3xs); padding: var(--space-3xs); border: 0; border-radius: var(--radius-key); background: none; }
+.lang .globe { width: 13px; height: 13px; color: var(--color-muted); margin-inline: var(--space-xs) var(--space-2xs); flex: 0 0 auto; }
+.lang-opt { border: 0; border-radius: 4px; background: none; color: var(--color-muted); font-size: var(--text-xs); padding: var(--space-2xs) var(--space-xs); cursor: pointer; transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+.lang-opt:hover { color: var(--color-ink); }
+.lang-opt.on { color: var(--color-accent-ink); background: var(--color-accent); }
+
+.cfg { max-width: var(--container); margin-inline: auto; padding: var(--space-lg) var(--gutter); border-bottom: 1px solid var(--color-rule); animation: rise var(--dur-short) var(--ease-out) both; }
+.cfg-row { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-xs); }
+.cfg-row label { flex: 0 0 160px; font-size: var(--text-xs); color: var(--color-muted); }
+.cfg-row input { flex: 1; min-width: 0; height: 36px; padding: 0 var(--space-sm); border: 1px solid var(--color-muted); border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink); font-family: var(--font-outlier); font-size: var(--text-xs); }
+.cfg-foot { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; margin-top: var(--space-sm); }
+.cfg-foot button { height: 36px; padding: 0 var(--space-md); border: 1px solid var(--color-accent-strong); border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-xs); font-weight: 600; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out); }
+.cfg-foot button:active { transform: translateY(1px); }
+.cfg-foot .ghost { height: 36px; padding: 0 var(--space-md); border-color: var(--color-rule-strong); color: var(--color-ink-2); background: var(--color-paper-2); }
+.cfg-foot span { font-size: var(--text-xs); color: var(--color-muted); }
+
+/* ---------- the two columns ---------- */
+.app { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-lg); width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); padding-block: var(--space-lg) 0; }
+.col-task { display: flex; flex-direction: column; padding: var(--space-md) var(--space-2xs) var(--space-xl) 0; min-height: 560px; }
+.col-record { display: flex; flex-direction: column; padding-bottom: var(--space-lg); min-height: 560px; }
+
+/* ---------- entry ---------- */
+.entry { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.entry > * { animation: rise var(--dur-long) var(--ease-out) both; }
+.entry > *:nth-child(1) { animation-delay: 40ms; }
+.entry > *:nth-child(2) { animation-delay: 80ms; }
+.entry > *:nth-child(3) { animation-delay: 120ms; }
+.entry > *:nth-child(4) { animation-delay: 160ms; }
+.entry > *:nth-child(5) { animation-delay: 200ms; }
+.entry > *:nth-child(6) { animation-delay: 240ms; }
+.entry h1 { font-size: 2.25rem; line-height: 1.22; letter-spacing: -0.015em; }
+.entry .sub { margin-top: var(--space-xs); font-size: var(--text-md); line-height: 1.65; color: var(--color-muted); max-width: 22em; }
+.field { margin-top: var(--space-lg); }
+#taskInput { width: 100%; height: 52px; padding: 0 var(--space-md); border: 1px solid var(--color-muted); border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-md); box-shadow: var(--shadow-key); transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+#taskInput::placeholder { color: var(--color-muted); }
+#taskInput:hover { border-color: var(--color-ink-2); }
+#taskInput:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; border-color: var(--color-ink); }
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-sm); }
+.chip { height: 34px; padding: 0 var(--space-sm); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-xs); cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.chip:hover { border-color: var(--color-muted); color: var(--color-ink); transform: translateY(-1px); }
+.chip:active { transform: translateY(1px); }
+
+.matbox { margin-top: var(--space-lg); padding: var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); box-shadow: var(--shadow-card); }
+.matlabel { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-xs); align-items: baseline; margin-bottom: var(--space-xs); font-size: var(--text-xs); color: var(--color-ink-2); }
+.matlabel span + span { color: var(--color-muted); }
+#matInput { width: 100%; min-height: 84px; padding: 0; border: 0; background: transparent; color: var(--color-ink-2); font-size: var(--text-xs); line-height: 1.8; resize: vertical; }
+#matInput::placeholder { color: var(--color-muted); }
+#matInput:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.matfoot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); margin-top: var(--space-sm); padding-top: var(--space-xs); border-top: 1px solid var(--color-rule-2); }
+.matfoot span { flex: 1; min-width: 8ch; margin-right: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.mini { flex: 0 0 auto; white-space: nowrap; border: 0; background: none; padding: 0; color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-rule-strong); transition: color var(--dur-micro) var(--ease-out), text-decoration-color var(--dur-micro) var(--ease-out); }
+.mini:hover { color: var(--color-ink); text-decoration-color: var(--color-ink); }
+
+.primary { width: 100%; height: 52px; margin-top: var(--space-lg); border: 1px solid var(--color-accent-strong); border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-md); font-weight: 600; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.primary:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
+.primary:active { transform: translateY(1px); }
+.primary:disabled { background: var(--color-paper-2); border-color: var(--color-rule-strong); color: var(--color-muted); box-shadow: none; cursor: not-allowed; transform: none; }
+.tip { margin-top: auto; padding-top: var(--space-md); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); line-height: 1.8; color: var(--color-muted); }
+
+/* ---------- the queue ---------- */
+.feed { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.feedhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); }
+.feedtitle { font-size: var(--text-2xl); line-height: 1.2; }
+.counter { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.taskline { display: flex; align-items: baseline; gap: var(--space-xs); margin-top: var(--space-sm); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); }
+.taskline b { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
+
+.thinking { display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-md); padding: var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); position: relative; overflow: hidden; }
+.thinking::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--color-accent); opacity: 0.85; animation: sweep 1.5s var(--ease-out) infinite; }
+.thinknote { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs); font-size: var(--text-xs); color: var(--color-muted); }
+.thinknote b { font-family: var(--font-outlier); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.escape { border: 0; background: none; padding: 0; margin-left: var(--space-xs); color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-rule-strong); transition: color var(--dur-micro) var(--ease-out); }
+.escape:hover { color: var(--color-ink); text-decoration-color: var(--color-ink); }
+.tl { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); }
+.tl i { position: relative; flex: 0 0 auto; width: 14px; height: 14px; border: 1px solid var(--color-rule-strong); border-radius: 3px; background: var(--color-paper); transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.tl.show { color: var(--color-ink-2); }
+.tl.show i { border-color: var(--color-green); background: var(--color-green-soft); }
+.tl.show i::after { content: ""; position: absolute; left: 4px; top: 3px; width: 5px; height: 3px; border-left: 1.6px solid var(--color-green); border-bottom: 1.6px solid var(--color-green); transform: rotate(-45deg); }
+.js .tl { opacity: 0; transform: translateY(4px); }
+.js .tl.show { opacity: 1; transform: none; transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
+
+#actList { margin-top: var(--space-md); }
+.act { padding: var(--space-md); border-top: 1px solid var(--color-rule-2); animation: rise var(--dur-long) var(--ease-out) both; }
+.act:nth-child(2) { animation-delay: 50ms; }
+.act:nth-child(3) { animation-delay: 100ms; }
+.act:first-child { border-top: 0; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+.act.later { padding-block: var(--space-sm); }
+.act.now { background: var(--color-paper-2); box-shadow: var(--shadow-card); border-top-color: transparent; border-radius: var(--radius-card); }
+.act.done { background: var(--color-paper-2); border-radius: var(--radius-card); }
+.acthead { display: flex; align-items: flex-start; gap: var(--space-sm); }
+.num { flex: 0 0 auto; width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper); font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.act.now .num { border-color: var(--color-accent-strong); background: var(--color-accent); color: var(--color-accent-ink); box-shadow: var(--shadow-key); }
+.act.done .num { border-color: var(--color-green); background: var(--color-green-soft); color: var(--color-green); }
+.txt { font-size: var(--text-md); line-height: 1.5; color: var(--color-ink); overflow-wrap: anywhere; }
+.act.later .txt { font-size: var(--text-sm); color: var(--color-ink-2); }
+.act.done .txt { color: var(--color-ink-2); }
+.out { margin-top: var(--space-2xs); font-size: var(--text-xs); line-height: 1.6; color: var(--color-muted); overflow-wrap: anywhere; }
+.out b { margin-right: var(--space-2xs); font-weight: 600; color: var(--color-ink-2); }
+
+.go { display: block; width: 100%; height: 46px; margin-top: var(--space-md); border: 1px solid var(--color-accent-strong); border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-sm); font-weight: 600; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.go:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
+.go:active { transform: translateY(1px); }
+.go:disabled { height: auto; padding: 0; border: 0; background: none; box-shadow: none; color: var(--color-muted); text-align: left; font-weight: 500; cursor: not-allowed; transform: none; }
+.tools-row { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); margin-top: var(--space-md); padding-top: var(--space-sm); border-top: 1px solid var(--color-rule-2); }
+.tmicro { border: 0; background: none; padding: 0; color: var(--color-muted); font-size: var(--text-xs); cursor: pointer; text-decoration: none; transition: color var(--dur-micro) var(--ease-out); }
+.tmicro:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+.tmicro.warn:hover { color: var(--color-ink); }
+
+.live { display: none; margin-top: var(--space-md); padding: var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); box-shadow: var(--shadow-card); }
+.live.on { display: block; animation: rise var(--dur-short) var(--ease-out) both; }
+.livetime { display: flex; align-items: baseline; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.livetime b { font-family: var(--font-outlier); font-size: var(--text-3xl); font-weight: 600; letter-spacing: -0.02em; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.livetime span { font-size: var(--text-xs); color: var(--color-muted); }
+.row { display: flex; gap: var(--space-xs); }
+.row .primary { flex: 1; min-width: 0; height: 48px; margin: 0; }
+.secondary { flex: 0 0 auto; height: 48px; padding: 0 var(--space-md); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 500; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.secondary:hover { border-color: var(--color-muted); color: var(--color-ink); transform: translateY(-1px); }
+.secondary:active { transform: translateY(1px); }
+
+.fold { display: flex; align-items: baseline; gap: var(--space-md); margin-top: auto; padding-top: var(--space-md); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); }
+.fold button { margin-left: auto; }
+
+/* ---------- the notebook card ---------- */
+.record { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: var(--space-lg); border-radius: var(--radius-card); background: var(--color-paper-2); box-shadow: 0 0 0 1px var(--color-rule-strong), var(--shadow-lift); animation: rise var(--dur-long) var(--ease-out) both; }
+.record-head { display: flex; align-items: baseline; gap: var(--space-md); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-ink); }
+#sheetTitle { flex: 1; min-width: 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { font-style: normal; font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.pill.ok { color: var(--color-ink-2); }
+.pill.warn { color: var(--color-ink); font-weight: 500; }
+.stat { display: flex; gap: var(--space-md); flex: 0 0 auto; font-size: var(--text-xs); color: var(--color-muted); }
+.stat em { display: inline-block; margin-left: var(--space-2xs); font-style: normal; font-family: var(--font-outlier); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.stat em.bump { animation: bump var(--dur-short) var(--ease-out); }
+
+.rail { display: flex; gap: var(--space-3xs); padding-top: var(--space-sm); }
+.rail i { flex: 1; height: 3px; border-radius: 2px; background: var(--color-rule); transform-origin: left center; }
+.rail i.on { background: var(--color-accent); animation: fill-x 340ms var(--ease-out) both; }
+.rail i:nth-child(2).on { animation-delay: 40ms; }
+.rail i:nth-child(3).on { animation-delay: 80ms; }
+.rail i:nth-child(4).on { animation-delay: 120ms; }
+.rail i:nth-child(5).on { animation-delay: 160ms; }
+.rail i:nth-child(6).on { animation-delay: 200ms; }
+.rail i:nth-child(7).on { animation-delay: 240ms; }
+.rail i:nth-child(8).on { animation-delay: 280ms; }
+
+.page { position: relative; display: flex; flex-direction: column; flex: 1; padding-top: var(--space-lg); counter-reset: blk; }
+#pageTitle { font-size: var(--text-2xl); line-height: 1.25; letter-spacing: -0.015em; }
+#pageTitle:empty { display: none; }
+#pageSub { margin-top: var(--space-xs); padding-bottom: var(--space-md); border-bottom: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); }
+
+.empty { padding-top: var(--space-md); }
+.ghostrow { display: flex; align-items: center; gap: var(--space-sm); height: 56px; padding: 0 var(--space-md); margin-bottom: var(--space-xs); border: 1px solid var(--color-rule); border-radius: var(--radius-key); background: var(--color-paper); }
+.ghostrow i { flex: 0 0 auto; width: 12px; height: 12px; border: 1px solid var(--color-rule-strong); border-radius: 3px; }
+.ghostrow span { font-size: var(--text-xs); color: var(--color-muted); }
+.emptycap { margin-top: var(--space-lg); font-size: var(--text-xs); line-height: 1.8; color: var(--color-muted); max-width: 38ch; }
+.empty::after { content: ""; display: block; height: clamp(160px, 24vh, 360px); margin-top: var(--space-lg); background-image: repeating-linear-gradient(to bottom, var(--color-rule) 0 1px, transparent 1px 34px); }
+
+#blocks { display: flex; flex-direction: column; flex: 1; }
+#blocks::after { content: ""; flex: 1; min-height: clamp(120px, 14vh, 280px); margin-top: var(--space-md); background-image: repeating-linear-gradient(to bottom, var(--color-rule) 0 1px, transparent 1px 34px); }
+#blocks:empty::after { display: none; }
+
+.blk { position: relative; padding: var(--space-md) 0 var(--space-md) var(--space-xl); border-top: 1px solid var(--color-rule); counter-increment: blk; animation: rise var(--dur-long) var(--ease-out) both; }
+.blk:first-child { border-top: 0; }
+.blk::before { content: counter(blk, decimal-leading-zero); position: absolute; left: 0; top: var(--space-md); width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-outlier); font-size: var(--text-xs); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-key); animation: stamp-in 260ms var(--ease-out) both; }
+.blk h3 { margin-bottom: var(--space-2xs); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; line-height: 26px; color: var(--color-ink); }
+.blk p { font-size: var(--text-sm); line-height: 1.8; color: var(--color-ink-2); max-width: 60ch; }
+.blk table { width: 100%; border-collapse: collapse; margin-top: var(--space-xs); font-size: var(--text-xs); }
+.blk th { padding: var(--space-xs) 0; text-align: left; font-weight: 600; color: var(--color-ink); border-bottom: 2px solid var(--color-ink); }
+.blk td { padding: var(--space-xs) 0; color: var(--color-ink-2); border-bottom: 1px solid var(--color-rule); font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
+.blk ul { margin: 0; padding-left: var(--space-md); font-size: var(--text-sm); line-height: 1.85; color: var(--color-ink-2); }
+.blk .filetag { display: inline-flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper); font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-ink-2); }
+.blk .filetag::before { content: ""; flex: 0 0 auto; width: 8px; height: 10px; border: 1px solid var(--color-muted); border-radius: 1px; }
+.blk .outcard { padding: 0; background: none; }
+.blk .outcard b { display: block; margin-bottom: var(--space-2xs); font-size: var(--text-sm); font-weight: 600; line-height: 26px; color: var(--color-ink); }
+.blk .outcard span { font-size: var(--text-sm); line-height: 1.8; color: var(--color-ink-2); }
+
+.slots { padding-bottom: var(--space-md); }
+.slots .matlabel { margin-bottom: var(--space-sm); }
+.slot[data-slot] { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); background: none; overflow: visible; }
+.slot .idx { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper); font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); }
+.slot .scol { min-width: 0; }
+.slot .stitle { font-size: var(--text-xs); color: var(--color-muted); }
+.slot .sbody { display: none; margin-top: var(--space-xs); }
+.slot.filled .sbody { display: block; animation: rise var(--dur-long) var(--ease-out) both; }
+.slot.filled .idx { border-color: var(--color-accent-strong); background: var(--color-accent); color: var(--color-accent-ink); box-shadow: var(--shadow-key); }
+.slot.filled .stitle { color: var(--color-ink); font-weight: 600; }
+.slot .sbody .blk { padding-left: var(--space-lg); padding-block: var(--space-sm); border-top: 0; }
+.slot .sbody .blk::before { display: none; }
+
+.done-strip { display: none; margin-top: var(--space-md); padding: var(--space-md); border-top: 2px solid var(--color-green); border-radius: 0 0 var(--radius-key) var(--radius-key); background: var(--color-green-soft); font-size: var(--text-xs); line-height: 1.7; color: var(--color-ink-2); }
+.done-strip.on { display: block; animation: rise var(--dur-short) var(--ease-out) both; }
+
+.foot { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--space-xl); max-width: var(--container); margin-inline: auto; padding: var(--space-md) var(--gutter) var(--space-lg); border-top: 1px solid var(--color-rule); }
+.foot p { max-width: none; font-size: var(--text-xs); line-height: 1.8; color: var(--color-muted); }
+.foot p + p { max-width: 40ch; }
+
+.toast { position: fixed; left: 50%; bottom: var(--space-lg); z-index: var(--z-toast); max-width: min(80vw, 520px); padding: var(--space-sm) var(--space-md); border: 0; border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-xs); line-height: 1.6; box-shadow: 0 0 0 1px var(--color-rule-strong), var(--shadow-lift); opacity: 0; transform: translate(-50%, 12px); pointer-events: none; transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .js .tl { opacity: 1; transform: none; }
+  .thinking::after { display: none; }
+}
+
+@media (max-width: 60rem) {
+  :root { --gutter: 24px; }
+  .app { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .col-task { min-height: 0; padding: var(--space-lg) 0 0; }
+  .col-record { min-height: 0; padding-bottom: var(--space-md); }
+  .top-inner { flex-wrap: wrap; gap: var(--space-xs) var(--space-md); padding-block: var(--space-sm); }
+  .brand .tag { display: none; }
+  .tools { margin-left: 0; width: 100%; flex-wrap: wrap; gap: var(--space-2xs); justify-content: space-between; }
+  .ghost { padding: var(--space-2xs); }
+  .entry h1 { font-size: var(--text-2xl); }
+  .foot { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+  .record-head { flex-wrap: wrap; gap: var(--space-2xs) var(--space-sm); }
+  #sheetTitle { flex: 1 0 100%; }
+}
+
+@media (max-width: 40rem) {
+  :root { --gutter: 16px; }
+  .entry h1 { font-size: var(--text-xl); }
+  .feedtitle { font-size: var(--text-xl); }
+  .record { padding: var(--space-md); }
+  .row { flex-wrap: wrap; }
+  .secondary { width: 100%; }
+  .fold { flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); }
+  .blk { padding-left: var(--space-lg); }
+}
+
+</style>
+</head>
+<body>
+<div class="frame">
+
+<header class="top">
+  <div class="shell top-inner">
+    <div class="brand">
+      <span class="wordmark">Unstuck</span>
+      <span class="tag" data-i18n="brand.tag">左边动手，右边长东西</span>
+    </div>
+    <div class="tools">
+      <div class="lang" id="langSwitch" role="group" aria-label="界面语言 / Language" title="切换界面语言 / Switch language">
+        <svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.2 12h17.6"/><ellipse cx="12" cy="12" rx="4.2" ry="9"/></svg>
+        <button type="button" class="lang-opt on" data-lang="zh" aria-pressed="true">中文</button>
+        <button type="button" class="lang-opt" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="ghost on" id="soundBtn" data-i18n="btn.soundOn">音效 开</button>
+      <button type="button" class="ghost" id="autoBtn" data-i18n="btn.auto">自动演示</button>
+      <button type="button" class="ghost" id="cfgBtn" data-i18n="btn.cfg">模型设置</button>
+      <button type="button" class="ghost" id="resetBtn" data-i18n="btn.reset">重来</button>
+    </div>
+  </div>
+</header>
+
+<div class="cfg" id="cfgPanel" hidden>
+  <div class="cfg-row"><label for="cfgUrl" data-i18n="cfg.url">接口地址 endpoint</label><input id="cfgUrl" type="text" data-i18n-ph="cfg.urlPh" placeholder="默认：text.pollinations.ai/openai（免密钥）"></div>
+  <div class="cfg-row"><label for="cfgModel" data-i18n="cfg.model">模型 model</label><input id="cfgModel" type="text" data-i18n-ph="cfg.modelPh" placeholder="默认：openai"></div>
+  <div class="cfg-row"><label for="cfgKey" data-i18n="cfg.key">密钥 key（可选）</label><input id="cfgKey" type="text" data-i18n-ph="cfg.keyPh" placeholder="用智谱 / 硅基流动等时填这里"></div>
+  <div class="cfg-foot">
+    <button type="button" id="cfgSave" data-i18n="cfg.save">保存</button>
+    <button type="button" class="ghost" id="cfgClear" data-i18n="cfg.clear">恢复默认</button>
+    <span id="cfgHint" data-i18n="cfg.hint">免密钥通道每 45 秒只能请求 1 次；配了 key 就不受限。</span>
+  </div>
+</div>
+
+<main class="app">
+  <section class="col-task">
+
+    <div class="entry" id="entryBox">
+      <h1 data-i18n="entry.h1">哪件事，你最不想开始？</h1>
+      <p class="sub" data-i18n="entry.sub">不说计划，不填截止日。右边那张纸会替你说清楚做完了什么。</p>
+      <div class="field">
+        <input type="text" id="taskInput" data-i18n-ph="entry.ph" placeholder="比如：物理实验报告" autocomplete="off" aria-label="要先开始的那件事">
+        <div class="chips">
+          <button type="button" class="chip" data-preset="lab">物理实验报告</button>
+          <button type="button" class="chip" data-preset="deck">课堂展示 PPT</button>
+          <button type="button" class="chip" data-preset="exam">期末复习</button>
+        </div>
+      </div>
+      <div class="matbox ticks">
+        <div class="matlabel"><span data-i18n="mat.label">作业要求 / 复习资料</span> <span data-i18n="mat.labelNote">可选，但会让拆解准很多</span></div>
+        <textarea id="matInput" rows="4" data-i18n-ph="mat.ph" placeholder="把 PDF 里的评分标准、老师的文字要求、章节或考点标题粘进来……" aria-label="作业要求或复习资料，可选"></textarea>
+        <div class="matfoot">
+          <span id="matCount">0 字</span>
+          <button type="button" class="mini" id="matDemo" data-i18n="mat.demo">填一段示例要求</button>
+          <label class="mini" for="matFile" data-i18n="mat.file">上传 txt / md / pdf</label>
+          <input type="file" id="matFile" accept=".txt,.md,.pdf,.markdown" hidden>
+        </div>
+      </div>
+      <button type="button" class="primary" id="startBtn" data-i18n="btn.start" disabled>拆成几步，每步都留下东西</button>
+      <p class="tip" data-i18n-html="tip">演示走法：场景 → 拆解 → 开始这一步 → 做完了。<br>右边每多一块，就是你真的做出来的一块。</p>
+    </div>
+
+    <div class="feed" id="feedBox" hidden>
+      <div class="feedhead">
+        <h2 class="feedtitle" data-i18n="feed.head">接下来做什么</h2>
+        <span class="counter" id="counter">0 / 0 件产物</span>
+      </div>
+      <p class="taskline"><span data-i18n="feed.task">任务：</span><b id="taskLabel">…</b></p>
+      <div class="thinking" id="thinking" hidden>
+        <div class="tl" data-step="0"><i></i><span data-i18n="think.0">先看这件事最后要交什么</span></div>
+        <div class="tl" data-step="1"><i></i><span data-i18n="think.1">切成一块一块能交出去的东西</span></div>
+        <div class="tl" data-step="2"><i></i><span data-i18n="think.2">把第一块压到 2 分钟以内</span></div>
+        <p class="thinknote"><span data-i18n="think.note">模型正在拆，通常 5 到 12 秒，已用</span> <b id="thinkClock">0</b> <span data-i18n="think.noteAfter">秒</span>
+          <button type="button" class="escape" id="skipToScript" data-i18n="think.skip">先看预置版本</button>
+        </p>
+      </div>
+      <div id="actList"></div>
+      <div class="live" id="live">
+        <div class="livetime"><b id="clock">00:00</b><span data-i18n="live.timer">正向计时，不倒数</span></div>
+        <div class="row">
+          <button type="button" class="primary" id="doneBtn" data-i18n="btn.done">做完了</button>
+          <button type="button" class="secondary" id="stuckBtn" data-i18n="btn.stuck">卡住了</button>
+        </div>
+      </div>
+      <div class="fold"><span id="foldLeft">一屏只给 3 条</span><span id="foldLabel">其余已折叠</span><button type="button" class="tmicro" id="rebuild" data-i18n="btn.rebuild">整批重拆</button></div>
+    </div>
+
+  </section>
+
+  <section class="col-record">
+    <div class="record">
+      <div class="record-head">
+        <b id="sheetTitle">初稿，还没有东西</b>
+        <em class="pill" id="modelState">模型：待命</em>
+        <div class="stat"><span><span data-i18n="stat.count">产物</span> <em id="statCount">0</em></span><span><span data-i18n="stat.chars">字数</span> <em id="statChars">0</em></span></div>
+      </div>
+      <div class="rail" id="rail"></div>
+      <div class="page">
+        <h2 id="pageTitle"></h2>
+        <p id="pageSub">你完成一步，这里就多一块。</p>
+        <div class="slots" id="slots" hidden></div>
+        <div class="empty" id="emptyHint">
+          <div class="ghostrow"><i></i><span data-i18n="empty.0">一段字</span></div>
+          <div class="ghostrow"><i></i><span data-i18n="empty.1">一张表</span></div>
+          <div class="ghostrow"><i></i><span data-i18n="empty.2">一行结论</span></div>
+          <p class="emptycap" data-i18n-html="empty.cap">右边现在是空的，因为它还没有发生。<br>每完成一步，这里就真的多一块。</p>
+        </div>
+        <div id="blocks"></div>
+      </div>
+      <div class="done-strip" id="doneStrip"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><span data-i18n-html="foot.1">拆解由 WorkBuddy 云模型生成（默认 DeepSeek-V4.1-Flash，通常 2 到 4 秒，免密钥、不限次数）；云模型不可用时依次回落到本地代理与免费通道，全部失败才降级为预置版本，演示不会中断。</span></p>
+  <p><span data-i18n="foot.2">数据来源：3 位深度访谈（2 场），34 份问卷，5 款竞品筛选。</span></p>
+</footer>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script>
+(function(){
+  document.documentElement.classList.add("js");
+
+  const SYS_BASE_ZH = [
+    "无论任务文字是中文还是英文，一律用中文回答。",
+    "把任务拆成 3 到 6 步（复杂任务最多 8 步），每步 2 分钟内做完，做完后纸上或文件里必须多出东西。",
+    "任务较大（报告、汇报、复习、论文）时拆 5 到 6 步，要覆盖从开工到能交出去的全过程，不能只拆开头两步。",
+    "每步写清在哪做什么、要有具体名词（小节名、表头、数字）；不要写“打开/准备/整理/查看”。",
+    "t 不超过 24 字，out 不超过 24 字，两句话都要能读完、不能半句截断。只输出 JSON 对象：{\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":90}]}"
+  ].join("");
+  const SYS_BASE_EN = [
+    "OUTPUT LANGUAGE: ENGLISH. This rule overrides the language of the task text and of any material: if the input is Chinese, understand it and still write every step and every output line in English. ",
+    "Break the task into 3 to 6 steps (at most 8 for complex tasks). Each step takes under 2 minutes and must leave something behind in a file or on paper. ",
+    "For a big task (report, presentation, revision, thesis) use 5 or 6 steps covering the whole way from starting to something submittable, not just the first two moves. ",
+    "Name where and what to do in every step, using concrete nouns (section title, table header, a number). Never write 'open / prepare / organise / review'. ",
+    "Keep t under 24 CJK characters (about 90 latin characters) and out under 24 CJK characters (about 90 latin), and never cut a sentence in half. Output only a JSON object: {\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":90}]}"
+  ].join("");
+  function sysBase(){ return LANG === "en" ? SYS_BASE_EN : SYS_BASE_ZH; }
+
+  function userPrompt(task, material){
+    const m = (material || "").trim();
+    if(!m){
+      return (LANG === "en")
+        ? task + "\n\nWrite every step and every output line in English only, even if the task above is Chinese."
+        : task + "\n\n无论上面的文字是什么语言，请全部用中文写。";
+    }
+    if(LANG === "en"){
+      return task + ". The real requirements and material are below. Follow its structure and marking points, one step per item:\n" + m.slice(0, 1200) +
+        "\n\nWrite every step and every output line in English only, even if the text above is Chinese.";
+    }
+    return task + "。这件事的真实要求/资料如下，请按它的结构和评分点来拆，每一步对应其中一项：\n" +
+      m.slice(0, 1200) + "\n\n无论上面的文字是什么语言，请全部用中文写。";
+  }
+
+  const DIRECT = "https://text.pollinations.ai/openai";
+  let SERVER_CFG = null;
+
+  /* ---------- WorkBuddy 云模型（免密钥，质量与速度更稳） ---------- */
+  const CLOUD_CFG = {
+    endpoint: "https://wbapp-bggwu5fsiayy6zormtwkxj.app.workbuddy.host",
+    publishableKey: "wbpk_BgGWu5fSIayy6zOrmtWKXJ_G9GdOb7OQz27BIF83BHfgTRIAPowZ5Uo",
+    model: "deepseek-v4.1-flash"
+  };
+  const CLOUD_MODEL = (function(){
+    try{
+      const m = new URLSearchParams(location.search).get("model");
+      if(m) return m.trim();
+    }catch(e){}
+    return CLOUD_CFG.model;
+  })();
+  const CLOUD_MODELS = [CLOUD_MODEL].concat(
+    ["deepseek-v4.1-flash", "hunyuan-chat", "glm-5.3-flash"].filter(function(m){ return m !== CLOUD_MODEL; })
+  );
+  let cloudClient = null, cloudBroken = false;
+  function cloud(){
+    if(cloudClient) return cloudClient;
+    if(cloudBroken) return null;
+    try{
+      if(!window.WorkBuddyCloud || !window.WorkBuddyCloud.createWorkBuddyCloud){ cloudBroken = true; return null; }
+      cloudClient = window.WorkBuddyCloud.createWorkBuddyCloud({
+        endpoint: CLOUD_CFG.endpoint,
+        publishableKey: CLOUD_CFG.publishableKey
+      });
+      return cloudClient;
+    }catch(e){ cloudBroken = true; return null; }
+  }
+  async function cloudChat(messages, temperature){
+    const c = cloud();
+    if(!c) return null;
+    let lastErr = null;
+    for(let i=0;i<CLOUD_MODELS.length;i++){
+      const m = CLOUD_MODELS[i];
+      let text = "";
+      const ctrl = new AbortController();
+      const timer = setTimeout(function(){ ctrl.abort(); }, 25000);
+      try{
+        for await (const chunk of c.llm.chat.completions.create({
+          model: m, messages: messages, stream: true,
+          temperature: (temperature == null ? 0.3 : temperature),
+          signal: ctrl.signal
+        })){
+          const d = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+          if(d && d.content) text += d.content;
+        }
+      }catch(e){
+        const code = (e && e.error && e.error.code) || (e && e.message) || String(e);
+        lastErr = new Error(code);
+        if(String(code).indexOf("abort") >= 0) break;
+        continue;
+      }finally{
+        clearTimeout(timer);
+      }
+      if(text.trim()) return { text: text, model: m };
+    }
+    if(lastErr) throw lastErr;
+    return null;
+  }
+  async function askCloud(task){
+    const t0 = performance.now();
+    const r = await cloudChat([
+      { role: "system", content: sysBase() },
+      { role: "user", content: userPrompt(task, state.material) }
+    ]);
+    if(!r) return null;
+    const items = parseActions(r.text);
+    if(!items) throw new Error("unparsable");
+    return { items: items, model: r.model, dur: (performance.now() - t0) / 1000 };
+  }
+
+  /* ---------- 界面语言 i18n ---------- */
+  const URL_LANG = (function(){
+    try{ return new URLSearchParams(location.search).get("lang"); }catch(e){ return null; }
+  })();
+  let LANG = (URL_LANG === "en" || URL_LANG === "zh")
+    ? URL_LANG
+    : ((localStorage.getItem("uc_lang") === "en") ? "en" : "zh");
+  const I18N = {
+    zh: {
+      "brand.tag":"左边动手，右边长东西","btn.soundOn":"音效 开","btn.soundOff":"音效 关",
+      "btn.auto":"自动演示","btn.cfg":"模型设置","btn.reset":"重来",
+      "cfg.url":"接口地址 endpoint","cfg.urlPh":"默认：text.pollinations.ai/openai（免密钥）",
+      "cfg.model":"模型 model","cfg.modelPh":"默认：openai",
+      "cfg.key":"密钥 key（可选）","cfg.keyPh":"用智谱 / 硅基流动等时填这里",
+      "cfg.save":"保存","cfg.clear":"恢复默认",
+      "cfg.hint":"免密钥通道每 45 秒只能请求 1 次；配了 key 就不受限。",
+      "cfg.saved":"已保存。下一次拆解优先走你配置的接口。","cfg.cleared":"已恢复默认：免密钥通道。",
+      "entry.eyebrow":"第 1 步 · 只需要说一句话",
+      "entry.h1":"哪件事，你最不想开始？",
+      "entry.sub":"不说计划，不填截止日。右边那张纸会替你说清楚做完了什么。",
+      "entry.ph":"比如：物理实验报告",
+      "chip.lab":"物理实验报告","chip.deck":"课堂展示 PPT","chip.exam":"期末复习",
+      "mat.label":"作业要求 / 复习资料","mat.labelNote":"可选，但会让拆解准很多",
+      "mat.ph":"把 PDF 里的评分标准、老师的文字要求、章节或考点标题粘进来……",
+      "mat.demo":"填一段示例要求","mat.file":"上传 txt / md / pdf",
+      "btn.start":"拆成几步，每步都留下东西",
+      "tip":"演示走法：场景 → 拆解 → 开始这一步 → 做完了。<br>右边每多一块，就是你真的做出来的一块。",
+      "feed.head":"接下来做什么","feed.task":"任务：",
+      "think.0":"先看这件事最后要交什么","think.1":"切成一块一块能交出去的东西","think.2":"把第一块压到 2 分钟以内",
+      "think.note":"模型正在拆，通常 5 到 12 秒，已用","think.noteAfter":"秒","think.skip":"先看预置版本",
+      "live.timer":"正向计时，不倒数","btn.done":"做完了","btn.stuck":"卡住了","btn.rebuild":"整批重拆",
+      "stat.count":"产物","stat.chars":"字数",
+      "empty.0":"一段字","empty.1":"一张表","empty.2":"一行结论",
+      "empty.cap":"右边现在是空的，因为它还没有发生。<br>每完成一步，这里就真的多一块。",
+      "foot.1":"拆解由 WorkBuddy 云模型生成（默认 DeepSeek-V4.1-Flash，通常 2 到 4 秒，免密钥、不限次数）；云模型不可用时依次回落到本地代理与免费通道，全部失败才降级为预置版本，演示不会中断。",
+      "foot.2":"数据来源：3 位深度访谈（2 场），34 份问卷，5 款竞品筛选。",
+      "status.thinking":"模型：拆解中","status.idle":"模型：待命","status.script":"模型：脚本",
+      "status.limit":"模型：限流","status.warm":"模型：已预热","status.cache":"模型：缓存",
+      "status.live":function(n){ return "模型：" + (n || "在线"); },
+      "status.server":function(m){ return "模型：" + (m || "服务端"); },
+      "act.go":"开始这一步","act.swap":"不喜欢，换一个","act.up":"↑ 提前","act.down":"↓ 推后",
+      "act.edit":"我自己改","act.del":"删掉","act.out":"产出",
+      "act.allDone":"全部走完了，纸上有东西了。","act.again":"要不要再来一件？",
+      "act.doing":"正在做…","act.rebuilding":"重新计时",
+      "meta.counter":function(d,n){ return d + " / " + n + " 件产物"; },
+      "meta.foldLeft":function(n,shown){ return "共 " + n + " 步，一屏给 " + shown + " 条"; },
+      "meta.foldLabel":function(n){ return "其余 " + n + " 条已折叠"; },
+      "meta.slots":function(n){ return "按资料列出的小节 " + n + " 项，完成一步填一项"; },
+      "flash.swapBusy":"正在换…","flash.edited":"已按你的说法改。清单听你的，不听模型的。",
+      "flash.deleted":"删掉了。清单是给你的，不是给它的。","flash.onlyOne":"只剩一步了，删掉就没事可做了。",
+      "flash.stuck":"卡住不是失败，是这一步还是太大。已经缩到 30 秒。",
+      "flash.chip":"已经在后台拆了，你点开始的时候通常已经好了。",
+      "flash.rebuild":"重新拆一次，会再问一次模型，通常 2 到 4 秒。",
+      "flash.skip":"先用预置版本讲，模型结果回来了再刷新也行。",
+      "flash.limit":"模型这会儿不可用，先给预置版本；稍等再点一次就是真模型。",
+      "flash.fail":"模型没响应，先给预置版本，演示不会中断。",
+      "flash.langHint":"界面已切换；已经开始的那几步保留原语言，点「整批重拆」可按新语言重新生成。",
+      "flash.swapped":"换好了。还是不喜欢就「我自己改」，或者直接「删掉」。",
+      "flash.tailSynced":"后面几步也跟着重排了，不会和你刚换的那步打架。",
+      "flash.tailFailed":"后面几步没排成，点「整批重拆」可以重来。",
+      "flash.orderOk":"顺序按你的来。工具只负责提醒，不负责替你安排。",
+      "flash.firstStep":"已经是第一步了。",
+      "flash.lastStep":"已经是最后一步了。",
+      "flash.orderBlocked":function(n){ return "这一步得排在「" + n + "」之后，提前会卡住。"; },
+      "out.smaller":"比刚才更小的一块",
+      "flash.fileOk":function(n,c){ return "已读入 " + n + "，共 " + c + " 字，超出部分只取前 4000 字。"; },
+      "flash.fileFail":function(m){ return "读不了这个文件：" + m + "（可先把 PDF 里的要求复制成文字）"; },
+      "sheet.draft":"初稿，还没有东西","page.sub":"你完成一步，这里就多一块。",
+      "page.subDone":function(n,c){ return "已经能交出去的部分：" + n + " 块，" + c + " 字。"; },
+      "strip.done":function(n,c,tm){ return n + " 件产物，" + c + " 字，用时 " + tm + "。没有写过一个计划。"; },
+      "mat.count":function(n,cap){ return cap ? (n + " 字，前 1200 字会发给模型") : (n ? (n + " 字，会按它来拆") : "0 字"); },
+      "fold.syncing":function(n){ return "正在同步后面 " + n + " 步…"; },
+      "feed.counter0":"0 / 0 件产物","fold.leftIdle":"一屏只给 3 条","fold.rightIdle":"其余已折叠",
+      "sheet.v1":"，第一版","out.none":"一点进展","out.some":"有了一点进展",
+      "stuck.prefix":"只做 30 秒：","stuck.out":"哪怕只多一句，也算","auto.task":"物理实验报告"
+    },
+    en: {
+      "brand.tag":"actions left, output right","btn.soundOn":"Sound on","btn.soundOff":"Sound off",
+      "btn.auto":"Auto demo","btn.cfg":"Model settings","btn.reset":"Restart",
+      "cfg.url":"Endpoint","cfg.urlPh":"default: text.pollinations.ai/openai (no key)",
+      "cfg.model":"Model","cfg.modelPh":"default: openai",
+      "cfg.key":"Key (optional)","cfg.keyPh":"for Zhipu / SiliconFlow and similar",
+      "cfg.save":"Save","cfg.clear":"Reset to default",
+      "cfg.hint":"The free channel allows one request every 45 seconds; a key removes the limit.",
+      "cfg.saved":"Saved. The next breakdown will try your endpoint first.","cfg.cleared":"Back to default: the free channel.",
+      "entry.eyebrow":"Step 1 · one sentence is enough",
+      "entry.h1":"What is the one thing you least want to start?",
+      "entry.sub":"No plan, no deadline. The sheet on the right speaks for what you actually finished.",
+      "entry.ph":"e.g. physics lab report",
+      "chip.lab":"Physics lab report","chip.deck":"Class presentation","chip.exam":"Exam revision",
+      "mat.label":"Assignment brief / material","mat.labelNote":"optional, but makes the breakdown far more accurate",
+      "mat.ph":"Paste the marking rubric, your teacher's wording, chapter or topic titles…",
+      "mat.demo":"Fill a sample brief","mat.file":"Upload txt / md / pdf",
+      "btn.start":"Break it into steps, each leaves something behind",
+      "tip":"How to demo: scenario → breakdown → start this step → done.<br>Every new block on the right is something you really produced.",
+      "feed.head":"What to do next","feed.task":"Task:",
+      "think.0":"First: what has to be handed in","think.1":"Cut it into pieces you can hand in","think.2":"Squeeze the first piece under 2 minutes",
+      "think.note":"The model is breaking it down, usually 5 to 12 seconds, elapsed","think.noteAfter":"s","think.skip":"See the preset version",
+      "live.timer":"counts up, never down","btn.done":"Done","btn.stuck":"Stuck","btn.rebuild":"Re-break all",
+      "stat.count":"outputs","stat.chars":"words",
+      "empty.0":"a paragraph","empty.1":"a table","empty.2":"a line of conclusion",
+      "empty.cap":"The right side is empty because it has not happened yet.<br>Each finished step adds a real block.",
+      "foot.1":"Breakdowns come from the WorkBuddy cloud model (DeepSeek-V4.1-Flash by default, usually 2 to 4 seconds, keyless and not rate-limited); if it is unavailable it falls back to the local proxy and then the free channel, and only degrades to the preset version when everything fails, so the demo never breaks.",
+      "foot.2":"Based on 3 in-depth interviews (2 sessions), 34 questionnaires and 5 competitors screened.",
+      "status.thinking":"Model: breaking down","status.idle":"Model: idle","status.script":"Model: script",
+      "status.limit":"Model: rate limited","status.warm":"Model: warmed up","status.cache":"Model: cached",
+      "status.live":function(n){ return "Model: " + (n || "online"); },
+      "status.server":function(m){ return "Model: " + (m || "server"); },
+      "act.go":"Start this step","act.swap":"Don't like it, swap","act.up":"↑ Earlier","act.down":"↓ Later",
+      "act.edit":"Edit it","act.del":"Delete","act.out":"Output",
+      "act.allDone":"All steps cleared. There is something on the page now.","act.again":"Go again?",
+      "act.doing":"Working…","act.rebuilding":"Restart timer",
+      "meta.counter":function(d,n){ return d + " / " + n + " outputs"; },
+      "meta.foldLeft":function(n,shown){ return n + " steps, " + shown + " on screen"; },
+      "meta.foldLabel":function(n){ return n + " more folded"; },
+      "meta.slots":function(n){ return "Sections from your material: " + n + " items, one per finished step"; },
+      "flash.swapBusy":"Swapping…","flash.edited":"Changed to your wording. The list follows you, not the model.",
+      "flash.deleted":"Deleted. The list is yours, not its.","flash.onlyOne":"Only one step left, nothing to do if you delete it.",
+      "flash.stuck":"Being stuck is not failure: this step was still too big. Cut to 30 seconds.",
+      "flash.chip":"Already breaking it down in the background.",
+      "flash.rebuild":"Breaking it down again, one more model call, usually 2 to 4 seconds.",
+      "flash.skip":"Using the preset version; you can re-run the model later.",
+      "flash.limit":"The model is unavailable right now, so this is the preset version. Tap again in a moment for the real model.",
+      "flash.fail":"The model did not respond, so here is the preset version, so the demo does not break.",
+      "flash.langHint":"Interface switched. Steps you already started keep their language; use Re-break all to regenerate them.",
+      "flash.swapped":"Swapped. If you still don't like it, tap Edit it, or just Delete.",
+      "flash.tailSynced":"The later steps were re-arranged so they still follow the new one.",
+      "flash.tailFailed":"Could not re-arrange the later steps; use Re-break all to try again.",
+      "flash.orderOk":"Your order. The tool reminds, it does not schedule for you.",
+      "flash.firstStep":"This is already the first step.",
+      "flash.lastStep":"This is already the last step.",
+      "flash.orderBlocked":function(n){ return "This step has to come after \u201c" + n + "\u201d; moving it up would block you."; },
+      "out.smaller":"a smaller piece",
+      "flash.fileOk":function(n,c){ return "Read " + n + ", " + c + " characters; only the first 4000 are used."; },
+      "flash.fileFail":function(m){ return "Cannot read this file: " + m + " (try pasting the text instead)"; },
+      "sheet.draft":"First draft, nothing yet","page.sub":"Finish a step and a block appears here.",
+      "page.subDone":function(n,c){ return "Ready to hand in: " + n + " blocks, " + c + " words."; },
+      "strip.done":function(n,c,tm){ return n + " outputs, " + c + " words, " + tm + ". No plan was ever written."; },
+      "mat.count":function(n,cap){ return cap ? (n + " chars, first 1200 sent") : (n ? (n + " chars") : "0 chars"); },
+      "fold.syncing":function(n){ return "Syncing the next " + n + " steps…"; },
+      "feed.counter0":"0 / 0 outputs","fold.leftIdle":"3 cards on screen","fold.rightIdle":"the rest folded",
+      "sheet.v1":", v1","out.none":"a bit of progress","out.some":"some progress",
+      "stuck.prefix":"Just 30 seconds: ","stuck.out":"Even one more sentence counts","auto.task":"Physics lab report"
+    }
+  };
+  function t(k, a, b, c2){
+    const v = I18N[LANG][k];
+    if (typeof v === "function") return v(a, b, c2);
+    return v == null ? k : v;
+  }
+
+  const PRESETS = {
+    lab: {
+      label: "物理实验报告",
+      sheet: "实验报告，初稿",
+      blocks: [
+        { kind:"file", text:"实验报告_初稿.docx（空白）" },
+        { kind:"head", head:"一、实验目的", text:"验证单摆周期与摆长 T² ∝ l 的关系。" },
+        { kind:"head", head:"二、实验原理", text:"T = 2π√(l/g)，其中 T 为周期、l 为摆长、g 为重力加速度。" },
+        { kind:"table", head:"三、数据记录", rows:[["摆长 l / m","周期 T / s"],["0.30","1.10"],["0.50","1.42"],["0.70","1.68"],["0.90","1.90"]] },
+        { kind:"head", head:"四、数据处理", text:"由 T² 对 l 拟合得 g ≈ 9.72 m/s²，与 9.80 相差 1.1%。" },
+        { kind:"head", head:"五、误差分析", text:"摆角约 5°，小角近似不成立，使周期偏长、g 偏小。" },
+        { kind:"head", head:"六、结论", text:"周期与摆长平方根成正比；实验目的达成，偏差在可接受范围。" },
+        { kind:"file", text:"格式检查：A4、宋体小四、图表编号齐全" }
+      ],
+      actions: [
+        ["新建文档，命名「实验报告_初稿」", "文件出现在文件夹里", 30],
+        ["写一句实验目的", "第一节有一行字", 60],
+        ["抄下核心公式 T=2π√(l/g)", "第二节有公式和符号说明", 90],
+        ["把 4 组数据抄成一张表", "第三节出现一张两列表", 120],
+        ["由 T² 对 l 算出 g", "第四节有一个具体数字", 120],
+        ["写一条误差来源", "第五节有一行字", 90],
+        ["用两句话写结论", "第六节写完", 120],
+        ["按格式要求检查一遍", "格式 4 项全过", 90]
+      ]
+    },
+    deck: {
+      label: "课堂展示 PPT",
+      sheet: "展示稿，初稿",
+      blocks: [
+        { kind:"file", text:"展示_v1.pptx（空白）" },
+        { kind:"head", head:"封面", text:"为什么我们总是开始不了，李同学" },
+        { kind:"head", head:"核心主张", text:"拖延不是懒，是第一步太大。" },
+        { kind:"list", head:"5 页骨架", items:["现象：ddl 前 3 天开工","原因：启动成本","方案：微动作","演示：现场拆一次","结论"] },
+        { kind:"head", head:"第 3 页配图", text:"［图］同类工具的「启动成本」对比" },
+        { kind:"head", head:"开场 30 秒", text:"先问一句：你上一次拖到最后一晚，是懒得做，还是不知道怎么开头？" }
+      ],
+      actions: [
+        ["新建空白 PPT，挑一个模板", "多了一个 .pptx 文件", 60],
+        ["只写第一页：标题加名字", "封面页出现", 45],
+        ["用一句话写下你要说服听众的事", "有一句核心主张", 120],
+        ["建 5 个空白页，每页一个小标题", "5 页骨架立起来", 90],
+        ["找 1 张图放进第 3 页", "第 3 页有图", 60],
+        ["写下开场 30 秒的 4 句话", "有一段口播稿", 120]
+      ]
+    },
+    exam: {
+      label: "期末复习",
+      sheet: "复习包，今天",
+      blocks: [
+        { kind:"file", text:"娱乐 App 已移到第二屏" },
+        { kind:"list", head:"不会的 3 章", items:["第 4 章 静电场","第 7 章 电磁感应","第 9 章 光学"] },
+        { kind:"head", head:"例题 4-1", text:"题干已抄到纸上（含 3 个已知量）。" },
+        { kind:"head", head:"第 1 道选择题", text:"做对了，但第 2 步符号写错了。" },
+        { kind:"list", head:"错题纸", items:["第 2 题：右手定则方向反了"] }
+      ],
+      actions: [
+        ["把手机上的娱乐 App 挪走", "桌面第二屏没有短视频了", 30],
+        ["翻开目录，圈出 3 个不会的章", "纸上有 3 个圈", 90],
+        ["抄第一道例题的题干", "纸上有完整题干", 45],
+        ["做一道最简单的选择题", "纸上有一个答案", 60],
+        ["把做错那题抄到错题纸上", "错题纸有 1 条", 60]
+      ]
+    }
+  };
+
+  const PRESETS_EN = {
+    lab: {
+      label: "Physics lab report",
+      sheet: "Lab report, first draft",
+      blocks: [
+        { kind:"file", text:"Lab_report_draft.docx (empty)" },
+        { kind:"head", head:"1. Objective", text:"Test whether the period of a simple pendulum follows T² ∝ l." },
+        { kind:"head", head:"2. Theory", text:"T = 2π√(l/g), where T is the period, l the length, g gravity." },
+        { kind:"table", head:"3. Data", rows:[["Length l / m","Period T / s"],["0.30","1.10"],["0.50","1.42"],["0.70","1.68"],["0.90","1.90"]] },
+        { kind:"head", head:"4. Analysis", text:"Fitting T² against l gives g ≈ 9.72 m/s², 1.1% below 9.80." },
+        { kind:"head", head:"5. Error", text:"Swing angle ≈5°, the small-angle approximation fails, so T runs long and g comes out low." },
+        { kind:"head", head:"6. Conclusion", text:"Period is proportional to the square root of length; objective met, deviation acceptable." },
+        { kind:"file", text:"Format check: A4, 12pt body, figures and tables numbered" }
+      ],
+      actions: [
+        ["Create a document named Lab_report_draft", "A file exists in the folder", 30],
+        ["Write one sentence for the objective", "Section 1 has a line of text", 60],
+        ["Copy the formula T=2π√(l/g)", "Section 2 has the formula and symbols", 90],
+        ["Copy the 4 data points into one table", "A two-column table in section 3", 120],
+        ["Compute g from T² against l", "Section 4 has one concrete number", 120],
+        ["Write one source of error", "Section 5 has a line of text", 90],
+        ["Write the conclusion in two sentences", "Section 6 is finished", 120],
+        ["Check the formatting requirements", "All 4 format items pass", 90]
+      ]
+    },
+    deck: {
+      label: "Class presentation",
+      sheet: "Deck, first draft",
+      blocks: [
+        { kind:"file", text:"Presentation_v1.pptx (empty)" },
+        { kind:"head", head:"Cover", text:"Why we never start, Li" },
+        { kind:"head", head:"Core claim", text:"Procrastination is not laziness; the first step is too big." },
+        { kind:"list", head:"5-slide skeleton", items:["Symptom: starting 3 days before the deadline","Cause: start-up cost","Solution: micro-actions","Demo: break one down live","Conclusion"] },
+        { kind:"head", head:"Image on slide 3", text:"[image] start-up cost compared across tools" },
+        { kind:"head", head:"Opening 30 seconds", text:"Ask first: last time you left it to the final night, was it laziness, or not knowing how to begin?" }
+      ],
+      actions: [
+        ["Create a blank deck and pick a template", "One more .pptx file exists", 60],
+        ["Fill only slide 1: title and your name", "A cover slide appears", 45],
+        ["Write one sentence you want them to believe", "One core claim exists", 120],
+        ["Add 5 blank slides with one heading each", "A 5-slide skeleton stands up", 90],
+        ["Put one image on slide 3", "Slide 3 has an image", 60],
+        ["Write the 4 sentences of your opening", "A 30-second script exists", 120]
+      ]
+    },
+    exam: {
+      label: "Exam revision",
+      sheet: "Revision pack, today",
+      blocks: [
+        { kind:"file", text:"Entertainment apps moved to screen two" },
+        { kind:"list", head:"3 chapters I don't get", items:["Ch.4 Electrostatics","Ch.7 Induction","Ch.9 Optics"] },
+        { kind:"head", head:"Example 4-1", text:"Problem statement copied to paper (with 3 givens)." },
+        { kind:"head", head:"Question 1", text:"Answer is right, but the sign in step 2 is wrong." },
+        { kind:"list", head:"Mistake sheet", items:["Q2: right-hand rule direction reversed"] }
+      ],
+      actions: [
+        ["Move the distracting apps off the home screen", "No short-video app on screen one", 30],
+        ["Open the contents page and circle 3 chapters", "3 circles on paper", 90],
+        ["Copy the statement of the first example", "A full statement on paper", 45],
+        ["Do the easiest multiple-choice question", "One answer on paper", 60],
+        ["Copy the question you got wrong onto the sheet", "One entry on the mistake sheet", 60]
+      ]
+    }
+  };
+
+  function presets(){ return LANG === "en" ? PRESETS_EN : PRESETS; }
+
+  function generic(task){
+    if(LANG === "en"){
+      return {
+        label: task,
+        sheet: task + ", v1",
+        blocks: [
+          { kind:"file", text:"New file: " + task },
+          { kind:"head", head:"Three points", text:"How to start / what to hand in midway / what to hand in at the end." },
+          { kind:"list", head:"Material", items:["one similar example","the data or images you need"] },
+          { kind:"head", head:"First sentence", text:"(It may be nonsense, but it holds the place.)" },
+          { kind:"head", head:"Revise once", text:"Fix the most awkward part of the first sentence." }
+        ],
+        actions: [
+          ["Create a file and name it after this task", "A file exists in the folder", 60],
+          ["Write three lines: start, middle, end", "Three lines on paper", 90],
+          ["Gather what you need into one folder", "Material is no longer scattered", 60],
+          ["Write the first sentence, nonsense allowed", "The file has a first sentence", 120],
+          ["Fix the most awkward part of it", "The first sentence reads better", 90]
+        ]
+      };
+    }
+    return {
+      label: task,
+      sheet: task + "，第一版",
+      blocks: [
+        { kind:"file", text:"新建文件「" + task + "」" },
+        { kind:"head", head:"三点", text:"开始怎么做 / 中间交什么 / 最后交什么。" },
+        { kind:"list", head:"资料", items:["同类样例 1 份","要用的数据或图片"] },
+        { kind:"head", head:"第一句", text:"（允许是废话，先把位置占住。）" },
+        { kind:"head", head:"改一遍", text:"把第一句里最别扭的地方改掉。" }
+      ],
+      actions: [
+        ["新建一个文件，就用这件事命名", "文件出现在文件夹里", 60],
+        ["写下三行：开始、中间、最后", "纸上有三行字", 90],
+        ["把要用的资料拢到一个文件夹", "资料不再散着", 60],
+        ["写下第一句，允许是废话", "文件里有了第一句", 120],
+        ["改掉第一句里最别扭的一处", "第一句顺了", 90]
+      ]
+    };
+  }
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.prototype.slice.call(document.querySelectorAll(s));
+
+  const state = {
+    task: "", sheet: "", actions: [], blocks: [],
+    cursor: 0, done: 0, elapsed: 0, timer: null, sound: true, running: false,
+    material: "", outline: [], slotCursor: 0, cancelled: false
+  };
+
+  const DEMO_MATERIAL_EN = [
+    "Physics Lab Report requirements (20% of the final grade)",
+    "1. Objective: one sentence stating which relationship the experiment tests. 10 pts",
+    "2. Theory: write the core formula and explain each symbol. 20 pts",
+    "3. Data: at least 6 measurements in a table with units. 20 pts",
+    "4. Analysis: compute the quantity, two decimal places, and give the deviation from theory. 25 pts",
+    "5. Error: at least one source of error and how it shifts the result. 15 pts",
+    "6. Conclusion: two sentences answering whether the objective was met. 10 pts",
+    "Format: A4, 12pt body, numbered figures and tables; filename studentID_name_experiment."
+  ].join("\n");
+
+  const DEMO_MATERIAL = [
+    "《大学物理实验》实验报告要求（占总评 20%）",
+    "一、实验目的：用一句话说明本实验验证什么关系。10 分",
+    "二、实验原理：写出核心公式，并说明各符号含义。20 分",
+    "三、数据记录：至少 6 组数据，用表格呈现，需含单位。20 分",
+    "四、数据处理：算出待测物理量，保留两位小数，给出与理论值的偏差。25 分",
+    "五、误差分析：至少写一条误差来源，并说明它如何影响结果。15 分",
+    "六、结论：用两句话回答实验目的是否达成。10 分",
+    "格式要求：A4、宋体小四、图表需编号；文件名 学号_姓名_实验名。"
+  ].join("\n");
+
+  function outlineFrom(text){
+    if(!text || !text.trim()) return [];
+    const lines = text.split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean);
+    const hit = [];
+    lines.forEach(function(l){
+      const m = l.match(/^\s*(?:[一二三四五六七八九十]+\s*[、.．]|\d+\s*[、.．)）]|（\d+）|\(\d+\))\s*(.{2,26})/);
+      if(m) hit.push(m[1].replace(/[：:].*$/, "").trim());
+    });
+    if(hit.length >= 3) return hit.slice(0, 6);
+    const short = lines.filter(function(l){ return l.length <= 22 && !/^[《（(]/.test(l); });
+    return short.slice(0, 6);
+  }
+
+  function matKey(){
+    const m = (state.material || "").trim();
+    return m ? ("|" + m.length + "|" + m.slice(0, 24)) : "";
+  }
+
+  function beep(freq, dur, delay){
+    if(!state.sound) return;
+    try{
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return;
+      if(!window.__ac) window.__ac = new Ctx();
+      const ac = window.__ac, t0 = ac.currentTime + (delay || 0);
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }catch(e){}
+  }
+
+  function flash(msg){
+    const t = $("#toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(window.__tt);
+    window.__tt = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+  }
+
+  function fmt(sec){
+    const m = Math.floor(sec/60), s = sec%60;
+    return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+  }
+
+  function readCfg(){ try{ return JSON.parse(localStorage.getItem("uc_cfg_v1")||"{}"); }catch(e){ return {}; } }
+  function readCache(k){ try{ const a=JSON.parse(localStorage.getItem("uc_cache_v3")||"{}"); return a[k]||null; }catch(e){ return null; } }
+  function writeCache(k,v){ try{ const a=JSON.parse(localStorage.getItem("uc_cache_v3")||"{}"); a[k]=v; localStorage.setItem("uc_cache_v3", JSON.stringify(a)); }catch(e){} }
+
+  function endpoints(){
+    const list = [];
+    // 服务端可用时，一律以服务端配置为准（换模型只改 config.json）
+    if(SERVER_CFG && SERVER_CFG.hasKey){
+      list.push({ url: "/api/chat", proxy: true, headers: { "Content-Type": "application/json" } });
+      return list;
+    }
+    const js = window.UNSTUCK_CFG || {};
+    // 1) config.js 里带 key → 浏览器直连（file:// 也能用）
+    if(js.key && js.base){
+      list.push({ url: js.base, model: js.model || "deepseek-flash", json: true,
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + js.key } });
+    }
+    // 2) 同源代理（本地 8000、线上部署都走这条）
+    if(location.protocol.indexOf("http") === 0){
+      list.push({ url: "/api/chat", proxy: true, headers: { "Content-Type": "application/json" } });
+    }
+    // 3) 本地服务（file:// 时唯一可能的代理）
+    list.push({ url: "http://localhost:8000/api/chat", proxy: true, headers: { "Content-Type": "application/json" } });
+    // 4) 用户在“模型设置”里填的接口
+    const cfg = readCfg();
+    if(cfg.url){
+      list.push({ url: cfg.url, model: cfg.model || "", json: true,
+        headers: cfg.key ? { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.key } : { "Content-Type": "application/json" } });
+    }
+    // 5) 兜底：免密钥通道
+    list.push({ url: DIRECT, model: "openai", headers: { "Content-Type": "application/json" } });
+    return list;
+  }
+
+
+  function capT(x){ return String(x == null ? "" : x).replace(/\s+/g," ").trim().slice(0,120); }
+  function capO(x){
+    let v = String(x == null ? "" : x).replace(/\s+/g," ").trim();
+    v = v.replace(/^(产出|输出|结果|交付物|output|deliverable|result)\s*[:：]\s*/i, "");
+    return v.slice(0,140);
+  }
+  const JUNK_T = /^(new step|new task|step|steps|task|output|新步骤|新一步|步骤|任务|产出|\d{1,2}[.、)）]?)$/i;
+  const JUNK_O = /^(what appears|new output|多出什么|产出|output|内容)$/i;
+
+  function parseActions(content){
+    if(!content) return null;
+    const text = String(content);
+    let arr = null;
+    try{
+      const obj = JSON.parse(text);
+      if(obj && Array.isArray(obj.steps)) arr = obj.steps;
+      else if(Array.isArray(obj)) arr = obj;
+    }catch(e){}
+    if(!arr){
+      const m = text.match(/\[[\s\S]*\]/);
+      if(m){ try{ arr = JSON.parse(m[0]); }catch(e){} }
+    }
+    if(!arr || !arr.length) return null;
+    const items = [];
+    arr.forEach(function(x){
+      let t=null, out="", sec=60;
+      if(typeof x === "string"){ t = x; }
+      else if(x && typeof x === "object"){
+        t = x.t || x.text || x.action || x.步骤 || x.title;
+        out = x.out || x.output || x.产出 || x.artifact || "";
+        sec = parseInt(x.sec || x.seconds || x.duration || 60, 10);
+      }
+      if(!t) return;
+      t = String(t).replace(/^[\s\-*#]*\d+[.、)）]\s*/, "");
+      if(!sec || sec < 20 || sec > 180) sec = 60;
+      t = capT(t);
+      out = capO(out);
+      if(JUNK_T.test(t)) return;
+      if(JUNK_O.test(out)) out = "";
+      items.push({ t:t, out:out, sec:sec });
+    });
+    if(items.length < 3) return null;
+    const uniq = {}; items.forEach(function(a){ uniq[a.sec] = 1; });
+    if(Object.keys(uniq).length === 1){
+      const pat = [30,60,90,120,45,60,90,60];
+      items.forEach(function(a,i){ a.sec = pat[i % pat.length]; });
+    }
+    return items.slice(0,8);
+  }
+
+  async function askModel(task){
+    const key = LANG + "|" + task + matKey();
+    const cached = readCache(key);
+    if(cached && cached.length >= 2) return { items: cached, via: "cache" };
+
+    // 0) WorkBuddy 云模型（免密钥，优先级最高）
+    let lastErr = "no endpoint";
+    try{
+      const r = await askCloud(task);
+      if(r && r.items){
+        writeCache(key, r.items);
+        return { items: r.items, via: "cloud", model: r.model, dur: r.dur };
+      }
+    }catch(e){
+      lastErr = "cloud: " + String((e && e.error && e.error.code) || (e && e.message) || e).slice(0, 80);
+    }
+
+    const eps = endpoints();
+    for(let i=0;i<eps.length;i++){
+      const ep = eps[i];
+      const ctrl = new AbortController();
+      const timer = setTimeout(function(){ ctrl.abort(); }, 35000);
+      try{
+        const res = await fetch(ep.url, {
+          method:"POST", headers: ep.headers,
+          body: JSON.stringify(Object.assign(
+            { model: ep.model || "", temperature: 0.3, max_tokens: 1300,
+              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, state.material) } ] },
+            ep.json || ep.proxy ? { response_format: { type: "json_object" }, reasoning_effort: "low" } : {}
+          )),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if(!res.ok){
+          const t = await res.text();
+          lastErr = res.status + " " + t.slice(0,60);
+          if(res.status === 402 || res.status === 429) lastErr = "LIMIT: " + lastErr;
+          continue;
+        }
+        const data = await res.json();
+        const content = data && data.choices && data.choices[0] && data.choices[0].message
+          ? data.choices[0].message.content : (data && data.text ? data.text : null);
+        let items = parseActions(content);
+        if(!items && !content){
+          const res2 = await fetch(ep.url, { method:"POST", headers: ep.headers,
+            body: JSON.stringify(Object.assign({ model: ep.model || "", temperature: 0.3, max_tokens: 2400,
+              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, state.material) } ] },
+              ep.json || ep.proxy ? { response_format: { type: "json_object" }, reasoning_effort: "low" } : {})) });
+          if(res2.ok){
+            const d2 = await res2.json();
+            const c2 = d2 && d2.choices && d2.choices[0] && d2.choices[0].message ? d2.choices[0].message.content : null;
+            items = parseActions(c2);
+          }
+        }
+        if(items){
+          writeCache(key, items);
+          const dur = parseFloat(res.headers.get("X-Duration") || "0");
+          return { items: items, via: ep.url, model: res.headers.get("X-Model") || ep.model || "", dur: dur };
+        }
+        lastErr = "unparsable";
+      }catch(e){
+        clearTimeout(timer);
+        lastErr = (e && e.name === "AbortError") ? "timeout" : String(e && e.message || e);
+      }
+    }
+    throw new Error(lastErr);
+  }
+
+  let statusKind = "idle", statusNote = "";
+  function setStatus(kind, note){
+    const el = $("#modelState"); if(!el) return;
+    statusKind = kind; if(note !== undefined) statusNote = note;
+    if(kind==="live"){ el.textContent = t("status.live", statusNote); el.className="pill ok"; }
+    else if(kind==="cache"){ el.textContent = t("status.cache"); el.className="pill ok"; }
+    else if(kind==="thinking"){ el.textContent = t("status.thinking"); el.className="pill"; }
+    else if(kind==="warm"){ el.textContent = t("status.warm"); el.className="pill"; }
+    else if(kind==="server"){ el.textContent = t("status.server", statusNote); el.className="pill ok"; }
+    else if(kind==="limit"){ el.textContent = t("status.limit"); el.className="pill warn"; }
+    else if(kind==="idle"){ el.textContent = statusNote || t("status.idle"); el.className="pill"; }
+    else { el.textContent = statusNote || t("status.script"); el.className="pill warn"; }
+  }
+
+  function applyLang(){
+    try{ localStorage.setItem("uc_lang", LANG); }catch(e){}
+    document.documentElement.lang = (LANG === "zh") ? "zh-CN" : "en";
+    $$("[data-i18n]").forEach(function(el){
+      const v = I18N[LANG][el.getAttribute("data-i18n")];
+      if(typeof v === "string") el.textContent = v;
+    });
+    $$("[data-i18n-html]").forEach(function(el){
+      const v = I18N[LANG][el.getAttribute("data-i18n-html")];
+      if(typeof v === "string") el.innerHTML = v;
+    });
+    $$("[data-i18n-ph]").forEach(function(el){
+      const v = I18N[LANG][el.getAttribute("data-i18n-ph")];
+      if(typeof v === "string") el.placeholder = v;
+    });
+    $$(".lang-opt").forEach(function(b){
+      const on = b.getAttribute("data-lang") === LANG;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    const sb = $("#soundBtn"); if(sb) sb.textContent = state.sound ? t("btn.soundOn") : t("btn.soundOff");
+    $$(".chip").forEach(function(c){
+      const k = c.getAttribute("data-preset");
+      const pr = presets()[k];
+      if(pr) c.textContent = pr.label;
+    });
+    setStatus(statusKind, statusNote);
+    if($("#feedBox") && !$("#feedBox").hidden){
+      renderActions();
+      if(state.done > 0){
+        $("#pageSub").textContent = t("page.subDone", state.done, $("#statChars").textContent);
+        $("#sheetTitle").textContent = state.sheet;
+      }
+      if(state.actions.length && state.done >= state.actions.length){
+        $("#doneStrip").textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(state.elapsed));
+      }
+    }else{
+      $("#pageSub").textContent = t("page.sub");
+      $("#sheetTitle").textContent = t("sheet.draft");
+    }
+    if(!state.actions.length){
+      $("#counter").textContent = t("feed.counter0");
+      $("#foldLeft").textContent = t("fold.leftIdle");
+      $("#foldLabel").textContent = t("fold.rightIdle");
+    }
+    syncMatCount();
+  }
+
+  let preBusy = false, preTimer = null;
+  function prefetch(task){
+    const t = (task || "").trim();
+    if(t.length < 2 || preBusy) return;
+    if(readCache(t + matKey())) return;
+    preBusy = true;
+    askModel(t).then(function(){
+      setStatus("warm");
+    }).catch(function(){}).then(function(){ preBusy = false; });
+  }
+  function prefetchSoon(task){
+    clearTimeout(preTimer);
+    preTimer = setTimeout(function(){ prefetch(task); }, 700);
+  }
+
+  function guessKey(v){
+    if(/实验|lab|experiment/i.test(v)) return "lab";
+    if(/PPT|ppt|展示|汇报|pre|slide|presentation|deck/i.test(v)) return "deck";
+    if(/复习|期末|考试|exam|revis|final/i.test(v)) return "exam";
+    return "generic";
+  }
+
+  function applyPreset(key, task){
+    const p = key === "generic" ? generic(task) : (presets()[key] || PRESETS[key]);
+    state.task = task || p.label;
+    state.sheet = p.sheet;
+    state.actions = p.actions.map(function(a,i){
+      return { t:a[0], out:a[1], sec:a[2], done:false, block:p.blocks[i] || { kind:"out", text:a[1] } };
+    });
+    state.blocks = [];
+    resetRun();
+  }
+
+  function applyModel(task, items){
+    state.task = task;
+    state.sheet = task + t("sheet.v1");
+    state.actions = items.map(function(a){
+      return { t:a.t, out:a.out || t("out.none"), sec:a.sec, done:false,
+               block:{ kind:"out", tag:a.t, text:(a.out || t("out.some")) } };
+    });
+    state.blocks = [];
+    resetRun();
+  }
+
+  function resetRun(){
+    state.cursor = 0; state.done = 0; state.elapsed = 0; state.running = false;
+    stopTimer();
+  }
+
+  function begin(task){
+    state.cancelled = false;
+    state.task = task;
+    const mi = $("#matInput");
+    state.material = mi ? mi.value.trim() : "";
+    state.outline = outlineFrom(state.material);
+    renderSlots();
+    const t0c = Date.now();
+    clearInterval(window.__thinkTick);
+    window.__thinkTick = setInterval(function(){
+      const el = $("#thinkClock");
+      if(el) el.textContent = Math.round((Date.now()-t0c)/1000);
+    }, 500);
+    $("#entryBox").hidden = true;
+    $("#feedBox").hidden = false;
+    $("#taskLabel").textContent = task;
+    $("#actList").innerHTML = "";
+    $("#thinking").hidden = false;
+    $("#live").classList.remove("on");
+    $("#blocks").innerHTML = "";
+    $("#emptyHint").style.display = "block";
+    $("#pageTitle").textContent = task;
+    $("#pageSub").textContent = t("page.sub");
+    $("#sheetTitle").textContent = t("sheet.draft");
+    $("#statCount").textContent = "0";
+    $("#statChars").textContent = "0";
+    $("#doneStrip").classList.remove("on");
+    setStatus("thinking");
+
+    const lines = $$(".tl");
+    lines.forEach(function(el){ el.classList.remove("show"); });
+    lines.forEach(function(el,i){ setTimeout(function(){ el.classList.add("show"); beep(660+i*80,0.1); }, 300 + i*440); });
+
+    const t0 = Date.now();
+    askModel(task).then(function(r){
+      const ms = r.dur ? Math.round(r.dur * 1000) : (Date.now() - t0);
+      finishBegin(task, r.items, r.via === "cache" ? "cache" : "live", ms, r.model);
+    }).catch(function(e){
+      const err = String(e && e.message || e);
+      const limited = err.indexOf("LIMIT") === 0;
+      finishBegin(task, null, limited ? "limit" : "script", Date.now() - t0);
+    });
+  }
+
+  function finishBegin(task, items, mode, elapsedMs, modelName){
+    const wait = Math.max(0, 1500 - elapsedMs);
+    setTimeout(function(){
+      clearInterval(window.__thinkTick);
+      if(state.cancelled) return;
+      $("#thinking").hidden = true;
+      if(items && items.length >= 2){
+        applyModel(task, items);
+        if(mode === "cache"){
+          setStatus("cache");
+        }else{
+          const secs = elapsedMs ? (elapsedMs / 1000).toFixed(1) + "s" : "";
+          setStatus("live", (modelName || "在线") + (secs ? "（" + secs + "）" : ""));
+        }
+      }else{
+        applyPreset(guessKey(task), task);
+        setStatus(mode === "limit" ? "limit" : "fail");
+        flash(mode === "limit" ? t("flash.limit") : t("flash.fail"));
+      }
+      $("#sheetTitle").textContent = state.sheet;
+      $("#pageTitle").textContent = state.task;
+      renderActions();
+    }, wait);
+  }
+
+  function renderSlots(){
+    const box = $("#slots");
+    if(!box) return;
+    if(!state.outline.length){ box.hidden = true; box.innerHTML = ""; $("#blocks").hidden = false; return; }
+    box.hidden = false;
+    $("#emptyHint").style.display = "none";
+    state.slotCursor = 0;
+    $("#blocks").hidden = true;
+    box.innerHTML = '<div class="matlabel"><span>' + t("meta.slots", state.outline.length) + '</span></div>' +
+      state.outline.map(function(t, i){
+        return '<div class="slot" data-slot="' + i + '">' +
+          '<div class="idx">' + (i + 1) + '</div>' +
+          '<div class="scol"><div class="stitle">' + t + '</div><div class="sbody"></div></div>' +
+        '</div>';
+      }).join("");
+  }
+
+  function fillSlot(i, block){
+    const el = $('.slot[data-slot="' + i + '"]');
+    if(!el) return;
+    el.classList.add("filled");
+    const body = el.querySelector(".sbody");
+    if(body){ body.innerHTML = blockHTML(block); }
+    $("#emptyHint").style.display = "none";
+  }
+
+  function renderRail(){
+    const box = $("#rail"); if(!box) return;
+    const n = state.outline.length || state.actions.length || 0;
+    if(!n){ box.innerHTML = ""; return; }
+    let html = "";
+    for(let i = 0; i < n; i++){ html += '<i class="' + (i < state.done ? "on" : "") + '"></i>'; }
+    box.innerHTML = html;
+  }
+
+  function renderActions(){
+    const list = $("#actList");
+    const pending = state.actions.filter(function(a){ return !a.done; }).slice(0,3);
+    list.innerHTML = "";
+
+    pending.forEach(function(a, n){
+      const isNow = n === 0;
+      const idx = state.actions.indexOf(a);
+      const el = document.createElement("div");
+      el.className = "act " + (isNow ? "now" : "later");
+      el.innerHTML =
+        '<div class="acthead">' +
+          '<div class="num">' + (idx + 1) + '</div>' +
+          '<div><div class="txt">' + a.t + '</div>' +
+          '<div class="out"><b>' + t("act.out") + '</b>' + (a.out || t("out.none")) + '</div></div>' +
+        '</div>' +
+        (isNow
+          ? '<button class="go">' + t("act.go") + '</button>' +
+            '<div class="tools-row">' +
+              '<button class="tmicro" data-act="swap">' + t("act.swap") + '</button>' +
+              '<button class="tmicro" data-act="up">' + t("act.up") + '</button>' +
+              '<button class="tmicro" data-act="down">' + t("act.down") + '</button>' +
+              '<button class="tmicro" data-act="edit">' + t("act.edit") + '</button>' +
+              '<button class="tmicro warn" data-act="del">' + t("act.del") + '</button>' +
+            '</div>'
+          : '');
+      list.appendChild(el);
+
+      if(isNow){
+        el.querySelector(".go").addEventListener("click", function(){ startStep(idx); });
+        el.querySelector('[data-act="swap"]').addEventListener("click", function(){ swapStep(idx); });
+        el.querySelector('[data-act="edit"]').addEventListener("click", function(){ editStep(idx); });
+        el.querySelector('[data-act="del"]').addEventListener("click", function(){ delStep(idx); });
+        el.querySelector('[data-act="up"]').addEventListener("click", function(){ moveStep(idx, -1); });
+        el.querySelector('[data-act="down"]').addEventListener("click", function(){ moveStep(idx, 1); });
+      }
+    });
+
+    if(!pending.length){
+      list.innerHTML = '<div class="act done"><div class="acthead"><div class="num">✓</div><div><div class="txt">' + t("act.allDone") + '</div><div class="out">' + t("act.again") + '</div></div></div></div>';
+    }
+
+    $("#counter").textContent = t("meta.counter", state.done, state.actions.length);
+    $("#foldLeft").textContent = t("meta.foldLeft", state.actions.length, 3);
+    $("#foldLabel").textContent = t("meta.foldLabel", Math.max(0, state.actions.filter(function(a){return !a.done;}).length - 3));
+    renderRail();
+  }
+
+  function localVariant(t){
+    const s = t.replace(/^只做 30 秒：/, "");
+    if(LANG === "en"){
+      if(/table|matrix|list|sheet/i.test(s)) return { t:"Draw only the table header, leave the rows empty", out:"an empty table header" };
+      if(/write|copy|calc|draft|edit|summar/i.test(s)) return { t:"Write only the first sentence of this section, a bad one is fine", out:"one sentence holding the place" };
+      return { t:"Do only a third of this step, wherever it lands", out:"a small piece, but not zero" };
+    }
+    if(/表|矩阵|清单/.test(s)) return { t:"只画表格的表头，数据先空着", out:"一张空表头" };
+    if(/写|抄|算|改|整理/.test(s)) return { t:"只写这一节的第一句，允许很烂", out:"一句先占住位置的话" };
+    return { t:"只做这一步的三分之一，做到哪算哪", out:"一小块，但不再是零" };
+  }
+
+  async function swapStep(i){
+    const a = state.actions[i];
+    if(!a) return;
+    const btn = document.querySelector('[data-act="swap"]');
+    if(btn){ btn.textContent = t("flash.swapBusy"); btn.disabled = true; }
+
+    const others = state.actions.filter(function(x){ return x !== a; }).slice(0, 6)
+      .map(function(x){ return "- " + x.t; }).join("\n");
+    const ask = (LANG === "en") ? [
+      "The user does not like this step. Offer a different one that is smaller and easier to start.",
+      "Original step: " + a.t,
+      "Original output: " + (a.out || ""),
+      "Other existing steps (do not repeat):\n" + others,
+      "Return exactly one JSON object with your own wording, never the literal placeholder text: {\"t\":\"<the step>\",\"out\":\"<what appears>\",\"sec\":60}"
+    ].join("\n") : [
+      "这一步用户不喜欢，换一种更小、更好开始的做法。",
+      "原步骤：" + a.t,
+      "原产出：" + (a.out || ""),
+      "已经有的其它步骤（不要重复）：\n" + others,
+      "只输出一个 JSON 对象，内容你必须自己写，不要照抄占位文字：{\"t\":\"<步骤>\",\"out\":\"<做完多出什么>\",\"sec\":60}"
+    ].join("\n");
+
+    let picked = null;
+    try{
+      const r = await fetchAny([
+        { role:"system", content: (LANG === "en") ? "You break tasks into 2-minute actions. Output JSON only." : "你是把任务拆成 2 分钟动作的助手，只输出 JSON。" },
+        { role:"user", content: ask }
+      ], 9000);
+      if(r && r.length >= 1) picked = r[0];
+    }catch(e){}
+
+    if(!picked){
+      const v = localVariant(a.t);
+      picked = { t: v.t, out: v.out, sec: 45 };
+    }
+    a.t = capT(picked.t) || a.t;
+    a.out = capO(picked.out) || t("out.smaller");
+    a.sec = picked.sec || 60;
+    renderActions();
+    flash(t("flash.swapped"));
+    beep(520, 0.08);
+    syncTail(i);
+  }
+
+  async function syncTail(i){
+    const tail = state.actions.slice(i + 1);
+    if(!tail.length) return;
+    if(tail.some(function(a){ return a.done; })) return;
+    $("#foldLabel").textContent = t("fold.syncing", tail.length);
+
+    const fixed = state.actions.slice(0, i + 1);
+    const ask = (LANG === "en") ? [
+      "Steps already fixed (do not repeat):",
+      fixed.map(function(a, k){ return (k + 1) + ". " + a.t + " (output: " + (a.out || "") + ")"; }).join("\n"),
+      "Give the next " + tail.length + " steps, continuing from the last one. Do not repeat any step above.",
+      "Output only: {\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":90}]}"
+    ].join("\n") : [
+      "已经确定的步骤（不要重复）：",
+      fixed.map(function(a, k){ return (k + 1) + ". " + a.t + "（产出：" + (a.out || "") + "）"; }).join("\n"),
+      "请给出接下来 " + tail.length + " 步，要承接最后一步的结果，不要重复上面任何一步。",
+      "只输出 JSON 对象：{\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":90}]}"
+    ].join("\n");
+
+    try{
+      const items = await fetchAny([
+        { role:"system", content: (LANG === "en") ? "You break tasks into 2-minute actions, continuing from existing steps. Output JSON only." : "你把任务拆成 2 分钟动作，承接已有步骤继续往下排，只输出 JSON。" },
+        { role:"user", content: ask }
+      ], 22000);
+      if(items && items.length){
+        const fresh = items.slice(0, tail.length).map(function(x){
+          const t = capT(x.t);
+          const o = capO(x.out) || t("out.none");
+          return { t: t, out: capO(x.out), sec: x.sec || 90,
+                   done: false, block: { kind:"out", tag: t, text: o } };
+        });
+        while(fresh.length < tail.length) fresh.push(tail[fresh.length]);
+        state.actions = state.actions.slice(0, i + 1).concat(fresh);
+        renderActions();
+        flash(t("flash.tailSynced"));
+        return;
+      }
+    }catch(e){}
+    renderActions();
+    flash(t("flash.tailFailed"));
+  }
+
+  function isCreate(t){ return /新建|创建|建一|画表|画两行|打开|列一/.test(t); }
+  function isFill(t){ return /填|抄|写|导出|排|粘|贴/.test(t); }
+
+  function moveStep(i, dir){
+    const a = state.actions[i];
+    if(!a) return;
+    const pend = state.actions.map(function(x, k){ return k; }).filter(function(k){ return !state.actions[k].done; });
+    const pos = pend.indexOf(i);
+    const tgt = pend[pos + dir];
+    if(tgt === undefined){ flash(dir < 0 ? t("flash.firstStep") : t("flash.lastStep")); return; }
+    if(dir < 0 && isFill(a.t) && isCreate(state.actions[tgt].t)){
+      flash(t("flash.orderBlocked", state.actions[tgt].t));
+      return;
+    }
+    const tmp = state.actions[i];
+    state.actions[i] = state.actions[tgt];
+    state.actions[tgt] = tmp;
+    renderActions();
+    flash(t("flash.orderOk"));
+  }
+
+  function parseOne(content){
+    if(!content) return null;
+    const m = String(content).match(/\{[\s\S]*\}/);
+    if(!m) return null;
+    try{
+      const o = JSON.parse(m[0]);
+      const t = o.t || o.text || o.action || o.步骤;
+      if(!t) return null;
+      const tt = capT(t), oo = capO(o.out || o.output || o.产出 || "");
+      if(JUNK_T.test(tt)) return null;
+      return [{ t:tt, out:(JUNK_O.test(oo) ? "" : oo), sec:parseInt(o.sec, 10) || 60 }];
+    }catch(e){ return null; }
+  }
+
+  async function fetchAny(messages, timeout){
+    // 先用云模型（快、稳、免密钥），失败再走原来的 HTTP 通道
+    try{
+      const cr = await cloudChat(messages, 0.5);
+      if(cr){
+        const citems = parseOne(cr.text) || parseActions(cr.text);
+        if(citems && citems.length) return citems;
+      }
+    }catch(e){}
+    const eps = endpoints();
+    for(let i = 0; i < eps.length; i++){
+      const ep = eps[i];
+      const ctrl = new AbortController();
+      const timer = setTimeout(function(){ ctrl.abort(); }, timeout || 12000);
+      try{
+        const res = await fetch(ep.url, {
+          method:"POST", headers: ep.headers,
+          body: JSON.stringify(Object.assign(
+            { model: ep.model || "", temperature: 0.5, max_tokens: 1300, messages: messages },
+            ep.json || ep.proxy ? { response_format: { type: "json_object" }, reasoning_effort: "low" } : {}
+          )),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if(!res.ok) continue;
+        const data = await res.json();
+        const content = data && data.choices && data.choices[0] && data.choices[0].message
+          ? data.choices[0].message.content : (data && data.text ? data.text : null);
+        const items = parseOne(content) || parseActions(content);
+        if(items && items.length) return items;
+      }catch(e){ clearTimeout(timer); }
+    }
+    return null;
+  }
+
+  function editStep(i){
+    const el = document.querySelector(".act.now .txt");
+    if(!el) return;
+    el.setAttribute("contenteditable", "true");
+    el.style.outline = "1px dashed var(--clay)";
+    el.style.padding = "2px 5px";
+    el.style.borderRadius = "6px";
+    el.focus();
+    const r = document.createRange(); r.selectNodeContents(el);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    const save = function(){
+      const v = el.textContent.replace(/\s+/g, " ").trim();
+      if(v) state.actions[i].t = v;
+      el.removeAttribute("contenteditable");
+      renderActions();
+      flash(t("flash.edited"));
+    };
+    el.addEventListener("blur", save, { once: true });
+    el.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); el.blur(); } });
+  }
+
+  function delStep(i){
+    if(state.actions.length <= 1) { flash(t("flash.onlyOne")); return; }
+    stopTimer(); state.running = false; $("#live").classList.remove("on");
+    state.actions.splice(i, 1);
+    state.cursor = 0;
+    renderActions();
+    updateStats();
+    flash(t("flash.deleted"));
+  }
+
+  function startStep(i){
+    state.cursor = i;
+    state.running = true;
+    state.elapsed = 0;
+    $("#live").classList.add("on");
+    $("#clock").textContent = "00:00";
+    beep(520, 0.12);
+    startTimer();
+    $$(".act.now .go").forEach(function(b){ b.textContent = t("act.doing"); b.disabled = true; b.style.opacity = .55; });
+  }
+
+  function startTimer(){
+    stopTimer();
+    state.timer = setInterval(function(){
+      state.elapsed++;
+      $("#clock").textContent = fmt(state.elapsed);
+    }, 1000);
+  }
+  function stopTimer(){ if(state.timer){ clearInterval(state.timer); state.timer = null; } }
+
+  function complete(){
+    stopTimer();
+    state.running = false;
+    const a = state.actions[state.cursor];
+    if(!a || a.done) return;
+    a.done = true;
+    state.done++;
+    state.blocks.push(a.block);
+    if(state.outline.length){
+      if(a.block.kind !== "file" && state.slotCursor < state.outline.length){
+        fillSlot(state.slotCursor, a.block);
+        state.slotCursor++;
+      }
+    }else{
+      renderBlock(a.block);
+    }
+    beep(720, 0.12); beep(980, 0.15, 0.09);
+    $("#live").classList.remove("on");
+    updateStats();
+    if(state.done >= state.actions.length){ finishAll(); }
+    else { renderActions(); }
+  }
+
+  function stuck(){
+    stopTimer();
+    const a = state.actions[state.cursor];
+    if(!a) return;
+    a.t = t("stuck.prefix") + a.t;
+    a.sec = 30;
+    a.out = t("stuck.out");
+    renderActions();
+    const btn = $(".act.now .go");
+    if(btn){ btn.textContent = t("act.rebuilding"); }
+    state.elapsed = 0;
+    $("#clock").textContent = "00:00";
+    startTimer();
+    flash(t("flash.stuck"));
+    beep(392, 0.1);
+  }
+
+  function blockHTML(b){
+    if(b.kind === "file") return '<div class="filetag">' + b.text + '</div>';
+    if(b.kind === "head") return '<h3>' + b.head + '</h3><p>' + b.text + '</p>';
+    if(b.kind === "table"){
+      let rows = "";
+      b.rows.forEach(function(r, i){
+        const tag = i === 0 ? "th" : "td";
+        rows += "<tr>" + r.map(function(c){ return "<" + tag + ">" + c + "</" + tag + ">"; }).join("") + "</tr>";
+      });
+      return '<h3>' + b.head + '</h3><table>' + rows + '</table>';
+    }
+    if(b.kind === "list") return '<h3>' + b.head + '</h3><ul>' + b.items.map(function(x){ return "<li>" + x + "</li>"; }).join("") + '</ul>';
+    return '<div class="outcard"><b>' + (b.tag || t("act.out")) + '</b><span>' + b.text + '</span></div>';
+  }
+
+  function renderBlock(b){
+    const box = $("#blocks");
+    const el = document.createElement("div");
+    el.className = "blk";
+    el.innerHTML = blockHTML(b);
+    box.appendChild(el);
+    $("#emptyHint").style.display = "none";
+  }
+
+  function plainText(b){
+    if(b.text) return b.text;
+    if(b.items) return b.items.join("");
+    if(b.rows) return b.rows.map(function(r){ return r.join(""); }).join("");
+    return "";
+  }
+
+  function bumpStat(el){
+    if(!el) return;
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+  }
+
+  function setStat(el, value){
+    if(!el) return;
+    const target = Number(value) || 0;
+    const from = parseInt(el.textContent, 10);
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+    if(isNaN(from) || from === target || window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      el.textContent = target;
+      return;
+    }
+    const dur = 380;
+    const t0 = performance.now();
+    window.__statRaf = window.__statRaf || {};
+    const key = el.id;
+    (function tick(now){
+      const k = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(from + (target - from) * eased);
+      if(k < 1) window.__statRaf[key] = requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  function updateStats(){
+    const chars = state.blocks.reduce(function(n,b){ return n + plainText(b).replace(/\s/g,"").length; }, 0);
+    setStat($("#statCount"), state.done);
+    setStat($("#statChars"), chars);
+    if(state.done > 0){
+      $("#sheetTitle").textContent = state.sheet;
+      $("#pageSub").textContent = t("page.subDone", state.done, chars);
+    }
+  }
+
+  function finishAll(){
+    const strip = $("#doneStrip");
+    strip.textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(state.elapsed));
+    strip.classList.add("on");
+    beep(660,0.12); beep(880,0.14,0.1); beep(1180,0.2,0.22);
+    renderActions();
+  }
+
+  function resetAll(){
+    stopTimer();
+    state.running = false;
+    $("#entryBox").hidden = false;
+    $("#feedBox").hidden = true;
+    $("#taskInput").value = "";
+    $("#startBtn").disabled = true;
+    $("#thinking").hidden = true;
+    $("#blocks").innerHTML = "";
+    state.outline = [];
+    $("#slots").hidden = true;
+    $("#slots").innerHTML = "";
+    $("#emptyHint").style.display = "block";
+    $("#sheetTitle").textContent = t("sheet.draft");
+    $("#pageTitle").textContent = "";
+    $("#pageSub").textContent = t("page.sub");
+    $("#statCount").textContent = "0";
+    $("#statChars").textContent = "0";
+    $("#doneStrip").classList.remove("on");
+    setStatus("idle");
+  }
+
+  function syncMatCount(){
+    const v = $("#matInput").value.trim();
+    if(!v){ $("#matCount").textContent = t("mat.count", 0, false); return; }
+    $("#matCount").textContent = v.length > 1200
+      ? t("mat.count", v.length, true)
+      : t("mat.count", v.length, false);
+  }
+
+  $("#matInput").addEventListener("input", syncMatCount);
+
+  $("#matDemo").addEventListener("click", function(){
+    $("#matInput").value = (LANG === "en") ? DEMO_MATERIAL_EN : DEMO_MATERIAL;
+    syncMatCount();
+    if(!$("#taskInput").value.trim()){
+      $("#taskInput").value = t("auto.task");
+      $("#startBtn").disabled = false;
+    }
+  });
+
+  async function pdfToText(file){
+    const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs";
+    const buf = await file.arrayBuffer();
+    const doc = await pdfjs.getDocument({ data: buf }).promise;
+    const pages = Math.min(doc.numPages, 4);
+    let out = "";
+    for(let i = 1; i <= pages; i++){
+      const page = await doc.getPage(i);
+      const content = await page.getTextContent();
+      out += content.items.map(function(it){ return it.text; }).join(" ") + "\n";
+    }
+    return out.trim();
+  }
+
+  $("#matFile").addEventListener("change", async function(e){
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    const name = file.name.toLowerCase();
+    try{
+      let text = "";
+      if(name.endsWith(".pdf")){
+        text = await pdfToText(file);
+        if(!text) throw new Error("这份 PDF 没有文字层，可能是扫描件");
+      }else{
+        text = await file.text();
+      }
+      $("#matInput").value = text.slice(0, 4000);
+      syncMatCount();
+      flash(t("flash.fileOk", file.name, text.length));
+      if(!$("#taskInput").value.trim()){
+        $("#taskInput").value = file.name.replace(/\.[^.]+$/, "");
+        $("#startBtn").disabled = false;
+      }
+    }catch(err){
+      flash(t("flash.fileFail", err.message || "unknown"));
+    }
+  });
+
+  $("#taskInput").addEventListener("input", function(e){
+    const v = e.target.value.trim();
+    $("#startBtn").disabled = v.length === 0;
+    if(v.length >= 4) prefetchSoon(v);
+  });
+  $("#taskInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter" && $("#taskInput").value.trim()) begin($("#taskInput").value.trim());
+  });
+  $("#startBtn").addEventListener("click", function(){
+    const v = $("#taskInput").value.trim();
+    if(v) begin(v);
+  });
+  $$(".chip").forEach(function(c){
+    c.addEventListener("click", function(){
+      const label = presets()[c.getAttribute("data-preset")].label;
+      $("#taskInput").value = label;
+      $("#startBtn").disabled = false;
+      prefetch(label);
+      flash(t("flash.chip"));
+    });
+  });
+  $("#rebuild").addEventListener("click", function(){
+    if(!state.task) return;
+    flash(t("flash.rebuild"));
+    begin(state.task);
+  });
+
+  $("#skipToScript").addEventListener("click", function(){
+    state.cancelled = true;
+    clearInterval(window.__thinkTick);
+    $("#thinking").hidden = true;
+    applyPreset(guessKey(state.task || $("#taskInput").value.trim()), state.task || $("#taskInput").value.trim());
+    setStatus("fail", "模型：脚本");
+    $("#sheetTitle").textContent = state.sheet;
+    $("#pageTitle").textContent = state.task;
+    renderActions();
+    flash(t("flash.skip"));
+  });
+
+  $("#doneBtn").addEventListener("click", complete);
+  $("#stuckBtn").addEventListener("click", stuck);
+  $("#resetBtn").addEventListener("click", resetAll);
+
+  $$(".lang-opt").forEach(function(b){
+    b.addEventListener("click", function(){
+      const next = b.getAttribute("data-lang");
+      if(next === LANG) return;
+      LANG = next;
+      applyLang();
+      const inFlow = !document.querySelector("#feedBox").hidden && state.task;
+      if(inFlow && state.actions.length){
+        if(state.done === 0){
+          flash(LANG === "zh" ? "已切换为中文，正在按中文重新拆解" : "Language: English, re-breaking it down in English");
+          begin(state.task);
+        }else{
+          flash(t("flash.langHint"));
+        }
+      }else{
+        flash(LANG === "zh" ? "已切换为中文" : "Language: English");
+      }
+    });
+  });
+
+  $("#soundBtn").addEventListener("click", function(){
+    state.sound = !state.sound;
+    this.textContent = state.sound ? t("btn.soundOn") : t("btn.soundOff");
+    this.classList.toggle("on", state.sound);
+    if(state.sound) beep(600, 0.1);
+  });
+
+  $("#cfgBtn").addEventListener("click", function(){
+    const p = $("#cfgPanel"), cfg = readCfg();
+    $("#cfgUrl").value = cfg.url || "";
+    $("#cfgModel").value = cfg.model || "";
+    $("#cfgKey").value = cfg.key || "";
+    p.hidden = !p.hidden;
+  });
+  $("#cfgSave").addEventListener("click", function(){
+    const cfg = { url:$("#cfgUrl").value.trim(), model:$("#cfgModel").value.trim(), key:$("#cfgKey").value.trim() };
+    if(!cfg.url && !cfg.model && !cfg.key) localStorage.removeItem("uc_cfg_v1");
+    else localStorage.setItem("uc_cfg_v1", JSON.stringify(cfg));
+    $("#cfgHint").textContent = t("cfg.saved");
+    setStatus("idle", "模型：待命");
+  });
+  $("#cfgClear").addEventListener("click", function(){
+    localStorage.removeItem("uc_cfg_v1"); localStorage.removeItem("uc_cache_v3");
+    $("#cfgUrl").value=""; $("#cfgModel").value=""; $("#cfgKey").value="";
+    $("#cfgHint").textContent = t("cfg.cleared");
+    setStatus("idle", "模型：待命");
+  });
+
+  $("#autoBtn").addEventListener("click", function(){
+    resetAll();
+    $("#entryBox").hidden = true;
+    $("#feedBox").hidden = false;
+    $("#thinking").hidden = true;
+    $("#taskInput").value = t("auto.task");
+    $("#startBtn").disabled = false;
+    $("#taskLabel").textContent = t("auto.task");
+    applyPreset("lab", t("auto.task"));
+    $("#sheetTitle").textContent = state.sheet;
+    $("#pageTitle").textContent = state.task;
+    renderActions();
+    setStatus("fail", "模型：脚本");
+    let step = 0;
+    const tick = setInterval(function(){
+      if(step >= 4){ clearInterval(tick); return; }
+      startStep(step);
+      state.elapsed = 14 + step * 12;
+      $("#clock").textContent = fmt(state.elapsed);
+      setTimeout(function(){ complete(); }, 900);
+      step++;
+    }, 2100);
+  });
+
+  applyLang();
+  setStatus("idle");
+  fetch("/api/config", { cache: "no-store" }).then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(c){
+      if(c && c.hasKey){ SERVER_CFG = c; setStatus("server", c.model); }
+    })
+    .catch(function(){});
+})();
+</script>
+</body>
+</html>

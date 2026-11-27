@@ -1,0 +1,30 @@
+# 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本机的模型配置，里面可能有 key，绝对不要提交
+config.json
+config.local.json
+config.local.js
+*.local.*
+
+# 分享包、临时导出
+*.zip
+_t.html
+
+# 旧版本归档
+_archive/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 设计留痕（截图和改版记录，占体积，不需要进仓库）
+.hallmark/
+
+# 编辑器
+.vscode/
+.idea/
