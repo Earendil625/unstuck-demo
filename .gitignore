@@ -28,3 +28,6 @@ venv/
 # 编辑器
 .vscode/
 .idea/
+
+# 可选的前端回归测试依赖
+node_modules/

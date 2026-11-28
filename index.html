@@ -229,6 +229,10 @@ svg { display: block; }
 .secondary { flex: 0 0 auto; height: 48px; padding: 0 var(--space-md); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 500; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
 .secondary:hover { border-color: var(--color-muted); color: var(--color-ink); transform: translateY(-1px); }
 .secondary:active { transform: translateY(1px); }
+.live .row { flex-wrap: wrap; }
+.live .row .primary { flex-basis: 100%; }
+.live .row .secondary { flex: 1; }
+.secondary:disabled, .tmicro:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 
 .fold { display: flex; align-items: baseline; gap: var(--space-md); margin-top: auto; padding-top: var(--space-md); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); }
 .fold button { margin-left: auto; }
@@ -441,9 +445,10 @@ svg { display: block; }
       </div>
       <div id="actList"></div>
       <div class="live" id="live">
-        <div class="livetime"><b id="clock">00:00</b><span data-i18n="live.timer">正向计时，不倒数</span></div>
+        <div class="livetime"><b id="clock">00:00</b><span id="timerStatus" role="status" data-i18n="live.timer">正向计时，不倒数</span></div>
         <div class="row">
           <button type="button" class="primary" id="doneBtn" data-i18n="btn.done">做完了</button>
+          <button type="button" class="secondary" id="pauseBtn" data-i18n="btn.pause">暂停任务</button>
           <button type="button" class="secondary" id="stuckBtn" data-i18n="btn.stuck">卡住了</button>
         </div>
       </div>
@@ -611,6 +616,7 @@ svg { display: block; }
       "brand.tag":"左边动手，右边长东西","btn.soundOn":"音效 开","btn.soundOff":"音效 关",
       "side.title":"任务","side.new":"+ 新任务","side.note":"每条任务各走各的，切换不会丢进度，后台的计时也不会停。",
       "side.untitled":"未命名任务","side.draft":"还没开始","side.thinking":"拆解中…",
+      "side.paused":"已暂停",
       "side.progress":function(d,n){ return d + " / " + n + " 件"; },"side.done":"已完成",
       "side.aria":"任务列表","side.delete":"删除这条任务","side.confirm":"删除这条任务？删掉的步骤和记录不能恢复。",
       "btn.auto":"自动演示","btn.cfg":"模型设置","btn.reset":"重来",
@@ -642,6 +648,7 @@ svg { display: block; }
       "think.0":"先看这件事最后要交什么","think.1":"切成一块一块能交出去的东西","think.2":"把第一块压到 2 分钟以内",
       "think.note":"模型正在拆，通常 5 到 12 秒，已用","think.noteAfter":"秒","think.skip":"先看预置版本",
       "live.timer":"正向计时，不倒数","btn.done":"做完了","btn.stuck":"卡住了","btn.rebuild":"整批重拆",
+      "live.paused":"已暂停，进度已保存","btn.pause":"暂停任务","btn.resume":"继续任务",
       "stat.count":"产物","stat.chars":"字数",
       "empty.0":"一段字","empty.1":"一张表","empty.2":"一行结论",
       "empty.cap":"右边现在是空的，因为它还没有发生。<br>每完成一步，这里就真的多一块。",
@@ -655,6 +662,7 @@ svg { display: block; }
       "act.edit":"我自己改","act.del":"删掉","act.out":"产出",
       "act.allDone":"全部走完了，纸上有东西了。","act.again":"要不要再来一件？",
       "act.doing":"正在做…","act.rebuilding":"重新计时",
+      "act.paused":"这一步已暂停",
       "meta.counter":function(d,n){ return d + " / " + n + " 件产物"; },
       "meta.foldLeft":function(n,shown){ return "共 " + n + " 步，一屏给 " + shown + " 条"; },
       "meta.foldLabel":function(n){ return "其余 " + n + " 条已折叠"; },
@@ -693,6 +701,7 @@ svg { display: block; }
       "brand.tag":"actions left, output right","btn.soundOn":"Sound on","btn.soundOff":"Sound off",
       "side.title":"Tasks","side.new":"+ New task","side.note":"Each task keeps its own progress. Switching never loses it, and background timers keep running.",
       "side.untitled":"Untitled task","side.draft":"not started","side.thinking":"breaking down…",
+      "side.paused":"paused",
       "side.progress":function(d,n){ return d + " / " + n + " done"; },"side.done":"finished",
       "side.aria":"Task list","side.delete":"Delete this task","side.confirm":"Delete this task? Its steps and record cannot be recovered.",
       "btn.auto":"Auto demo","btn.cfg":"Model settings","btn.reset":"Restart",
@@ -724,6 +733,7 @@ svg { display: block; }
       "think.0":"First: what has to be handed in","think.1":"Cut it into pieces you can hand in","think.2":"Squeeze the first piece under 2 minutes",
       "think.note":"The model is breaking it down, usually 5 to 12 seconds, elapsed","think.noteAfter":"s","think.skip":"See the preset version",
       "live.timer":"counts up, never down","btn.done":"Done","btn.stuck":"Stuck","btn.rebuild":"Re-break all",
+      "live.paused":"Paused — progress saved","btn.pause":"Pause task","btn.resume":"Resume task",
       "stat.count":"outputs","stat.chars":"words",
       "empty.0":"a paragraph","empty.1":"a table","empty.2":"a line of conclusion",
       "empty.cap":"The right side is empty because it has not happened yet.<br>Each finished step adds a real block.",
@@ -737,6 +747,7 @@ svg { display: block; }
       "act.edit":"Edit it","act.del":"Delete","act.out":"Output",
       "act.allDone":"All steps cleared. There is something on the page now.","act.again":"Go again?",
       "act.doing":"Working…","act.rebuilding":"Restart timer",
+      "act.paused":"This step is paused",
       "meta.counter":function(d,n){ return d + " / " + n + " outputs"; },
       "meta.foldLeft":function(n,shown){ return n + " steps, " + shown + " on screen"; },
       "meta.foldLabel":function(n){ return n + " more folded"; },
@@ -963,6 +974,7 @@ svg { display: block; }
       id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "s" + Date.now() + Math.random().toString(16).slice(2),
       title: "", task: "", sheet: "", actions: [], blocks: [],
       cursor: 0, done: 0, elapsed: 0, running: false,
+      paused: false, elapsedMs: 0, timerStartedAt: 0,
       material: "", outline: [], slotCursor: 0, cancelled: false,
       started: false, status: "draft", thinkStartedAt: 0,
       statusKind: "idle", statusNote: "", runId: 0, updatedAt: Date.now()
@@ -981,6 +993,13 @@ svg { display: block; }
         s.blocks = Array.isArray(r.blocks) ? r.blocks.filter(function(b){ return b && typeof b === "object"; }) : [];
         s.outline = Array.isArray(r.outline) ? r.outline : [];
         s.running = false;
+        s.timerStartedAt = 0;
+        s.elapsedMs = Math.max(0, Number(r.elapsedMs) || (Number(s.elapsed) || 0) * 1000);
+        s.elapsed = Math.floor(s.elapsedMs / 1000);
+        const current = s.actions[s.cursor];
+        // Older saves have startedAt but no pause flag or active-time accumulator.
+        s.paused = !!(current && !current.done && (r.paused || current.startedAt));
+        if(s.paused && !Number.isFinite(current.activeMs)) current.activeMs = s.elapsedMs;
         s.cancelled = false;
         s.thinkStartedAt = 0;
         s.done = s.actions.filter(function(a){ return a && a.done; }).length;
@@ -1018,9 +1037,11 @@ svg { display: block; }
   }
   function saveSessions(){
     try{
+      sessions.forEach(function(s){ syncTimer(s); });
       localStorage.setItem(SESSION_STORE, JSON.stringify(sessions.map(function(s){
         return { id:s.id, title:s.title, task:s.task, sheet:s.sheet, actions:s.actions, blocks:s.blocks,
                  cursor:s.cursor, done:s.done, elapsed:s.elapsed, material:s.material, outline:s.outline,
+                 elapsedMs:s.elapsedMs, paused:s.paused || s.running,
                  slotCursor:s.slotCursor, started:s.started, status:s.status,
                  statusKind:s.statusKind, statusNote:s.statusNote, updatedAt:s.updatedAt };
       })));
@@ -1379,6 +1400,7 @@ svg { display: block; }
 
   function resetRun(s){
     s.cursor = 0; s.done = 0; s.elapsed = 0; s.running = false;
+    s.paused = false; s.elapsedMs = 0; s.timerStartedAt = 0;
     stopTimer(s);
   }
 
@@ -1500,6 +1522,7 @@ svg { display: block; }
   function sessionMeta(s){
     if(s.status === "thinking") return t("side.thinking");
     if(s.actions.length && s.done >= s.actions.length) return t("side.done");
+    if(s.paused) return t("side.paused") + " · " + fmt(s.elapsed) + " · " + t("side.progress", s.done, s.actions.length);
     if(s.running) return fmt(s.elapsed) + " · " + t("side.progress", s.done, s.actions.length);
     if(s.actions.length) return t("side.progress", s.done, s.actions.length);
     return t("side.draft");
@@ -1561,6 +1584,7 @@ svg { display: block; }
     if(idx < 0) return;
     if(!window.confirm(t("side.confirm"))) return;
     const gone = sessions[idx];
+    cancelAuto(gone);
     gone.cancelled = true;
     stopTimer(gone);
     if(sessions.length === 1){
@@ -1599,6 +1623,7 @@ svg { display: block; }
 
   function renderSession(){
     const s = state;
+    renderLive();
     renderSessionList();
     const started = !!s.started;
     $("#entryBox").hidden = started;
@@ -1676,8 +1701,7 @@ svg { display: block; }
       renderRecord();
       renderActions();
     }
-    $("#live").classList.toggle("on", !!s.running);
-    $("#clock").textContent = fmt(s.elapsed || 0);
+    renderLive();
     const chars = sessionChars(s);
     $("#statCount").textContent = s.done || 0;
     $("#statChars").textContent = chars;
@@ -1710,6 +1734,7 @@ svg { display: block; }
       const isNow = n === 0;
       const idx = state.actions.indexOf(a);
       const runningNow = state.running && state.cursor === idx;
+      const pausedNow = state.paused && state.cursor === idx;
       const el = document.createElement("div");
       el.className = "act " + (isNow ? "now" : "later");
       el.innerHTML =
@@ -1719,7 +1744,7 @@ svg { display: block; }
           '<div class="out"><b>' + t("act.out") + '</b>' + esc(a.out || t("out.none")) + '</div></div>' +
         '</div>' +
         (isNow
-          ? '<button class="go"' + (runningNow ? ' disabled style="opacity:.55"' : '') + '>' + (runningNow ? t("act.doing") : t("act.go")) + '</button>' +
+          ? '<button class="go"' + (runningNow || pausedNow ? ' disabled style="opacity:.55"' : '') + '>' + (pausedNow ? t("act.paused") : (runningNow ? t("act.doing") : t("act.go"))) + '</button>' +
             '<div class="tools-row">' +
               '<button class="tmicro" data-act="swap">' + t("act.swap") + '</button>' +
               '<button class="tmicro" data-act="up">' + t("act.up") + '</button>' +
@@ -1731,6 +1756,7 @@ svg { display: block; }
       list.appendChild(el);
 
       if(isNow){
+        if(state.paused) el.querySelectorAll('[data-act]').forEach(function(b){ b.disabled = true; });
         el.querySelector(".go").addEventListener("click", function(){ startStep(idx); });
         el.querySelector('[data-act="swap"]').addEventListener("click", function(){ swapStep(idx); });
         el.querySelector('[data-act="edit"]').addEventListener("click", function(){ editStep(idx); });
@@ -1748,6 +1774,17 @@ svg { display: block; }
     $("#foldLeft").textContent = t("meta.foldLeft", state.actions.length, 3);
     $("#foldLabel").textContent = t("meta.foldLabel", Math.max(0, state.actions.filter(function(a){return !a.done;}).length - 3));
     renderRail();
+    renderLive();
+  }
+
+  function renderLive(){
+    $("#live").classList.toggle("on", state.running || state.paused);
+    $("#clock").textContent = fmt(state.elapsed || 0);
+    $("#timerStatus").textContent = t(state.paused ? "live.paused" : "live.timer");
+    $("#pauseBtn").textContent = t(state.paused ? "btn.resume" : "btn.pause");
+    $("#doneBtn").disabled = state.paused;
+    $("#stuckBtn").disabled = state.paused;
+    $("#rebuild").disabled = state.paused;
   }
 
   function localVariant(t){
@@ -1878,8 +1915,10 @@ svg { display: block; }
       return;
     }
     const tmp = state.actions[i];
+    const active = state.actions[state.cursor];
     state.actions[i] = state.actions[tgt];
     state.actions[tgt] = tmp;
+    if(state.running || state.paused) state.cursor = state.actions.indexOf(active);
     state.updatedAt = Date.now();
     renderActions();
     scheduleSave();
@@ -1960,6 +1999,7 @@ svg { display: block; }
   function delStep(i){
     if(state.actions.length <= 1) { flash(t("flash.onlyOne")); return; }
     stopTimer(); state.running = false; $("#live").classList.remove("on");
+    state.paused = false;
     state.actions.splice(i, 1);
     state.cursor = 0;
     state.updatedAt = Date.now();
@@ -1971,21 +2011,67 @@ svg { display: block; }
   }
 
   function startStep(i){
-    state.cursor = i;
     const a = state.actions[i];
+    if(!a || a.done || state.running) return;
+    if(state.paused){ if(state.cursor === i) resumeTask(); return; }
+    state.cursor = i;
     if(a){
       a.startedAt = Date.now();
       a.finishedAt = 0;
       a.duration = 0;
+      a.activeMs = 0;
     }
     state.running = true;
     state.elapsed = 0;
+    state.elapsedMs = 0;
     $("#live").classList.add("on");
     $("#clock").textContent = "00:00";
     beep(520, 0.12);
     startTimer();
     renderSessionList();
-    $$(".act.now .go").forEach(function(b){ b.textContent = t("act.doing"); b.disabled = true; b.style.opacity = .55; });
+    renderActions();
+  }
+
+  function pauseTask(){
+    if(!state.running) return;
+    cancelAuto(state);
+    stopTimer();
+    state.paused = true;
+    state.updatedAt = Date.now();
+    renderActions();
+    renderSessionList();
+    saveSessions();
+  }
+
+  function resumeTask(){
+    const a = state.actions[state.cursor];
+    if(!state.paused || !a || a.done) return;
+    state.paused = false;
+    state.updatedAt = Date.now();
+    startTimer();
+    renderActions();
+    renderSessionList();
+    saveSessions();
+  }
+
+  function cancelAuto(s){
+    clearInterval(s.autoInterval);
+    clearTimeout(s.autoTimeout);
+    s.autoInterval = null;
+    s.autoTimeout = null;
+  }
+
+  // Accumulate only active intervals. Wall-clock time between start and finish
+  // includes breaks, and therefore must not be used as the work duration.
+  function syncTimer(s){
+    if(!s.running || !s.timerStartedAt) return;
+    const now = Date.now();
+    const delta = Math.max(0, now - s.timerStartedAt);
+    const a = s.actions[s.cursor];
+    if(a && !a.done) a.activeMs = (Number(a.activeMs) || 0) + delta;
+    s.elapsedMs = (Number(s.elapsedMs) || 0) + delta;
+    s.elapsed = Math.floor(s.elapsedMs / 1000);
+    s.timerStartedAt = now;
   }
 
   let elapsedTicker = null;
@@ -1993,7 +2079,7 @@ svg { display: block; }
     let any = false;
     sessions.forEach(function(s){
       if(s.running){
-        s.elapsed++;
+        syncTimer(s);
         any = true;
         const meta = document.querySelector('.sess[data-id="' + s.id + '"] .sess-meta');
         if(meta) meta.textContent = sessionMeta(s);
@@ -2009,13 +2095,17 @@ svg { display: block; }
     }
   }
   function startTimer(){
+    if(state.running && state.timerStartedAt) return;
     state.running = true;
+    state.timerStartedAt = Date.now();
     if(!elapsedTicker) elapsedTicker = setInterval(tickElapsed, 1000);
     scheduleSave();
   }
   function stopTimer(s){
     const x = s || state;
+    syncTimer(x);
     x.running = false;
+    x.timerStartedAt = 0;
     if(!sessions.some(function(v){ return v.running; }) && elapsedTicker){
       clearInterval(elapsedTicker);
       elapsedTicker = null;
@@ -2023,14 +2113,13 @@ svg { display: block; }
   }
 
   function complete(){
+    if(state.paused) return;
     const a = state.actions[state.cursor];
     if(!a || a.done){ stopTimer(); state.running = false; return; }
     const now = Date.now();
-    const timerSec = state.running ? (Number(state.elapsed) || 0) : 0;
     stopTimer();
     state.running = false;
-    const wallSec = a.startedAt ? Math.max(0, Math.round((now - a.startedAt) / 1000)) : 0;
-    const dur = Math.max(wallSec, timerSec);
+    const dur = Math.floor((Number(a.activeMs) || 0) / 1000);
     if(!a.startedAt) a.startedAt = now - dur * 1000;
     a.duration = dur;
     a.finishedAt = now;
@@ -2064,6 +2153,7 @@ svg { display: block; }
   }
 
   function stuck(){
+    if(state.paused) return;
     stopTimer();
     const a = state.actions[state.cursor];
     if(!a) return;
@@ -2076,8 +2166,10 @@ svg { display: block; }
     const btn = $(".act.now .go");
     if(btn){ btn.textContent = t("act.rebuilding"); }
     state.elapsed = 0;
+    state.elapsedMs = 0;
     $("#clock").textContent = "00:00";
     startTimer();
+    renderActions();
     scheduleSave();
     flash(t("flash.stuck"));
     beep(392, 0.1);
@@ -2185,6 +2277,7 @@ svg { display: block; }
 
   function resetAll(){
     const s = state;
+    cancelAuto(s);
     s.cancelled = true;
     stopTimer(s);
     s.task = "";
@@ -2195,6 +2288,8 @@ svg { display: block; }
     s.cursor = 0;
     s.done = 0;
     s.elapsed = 0;
+    s.elapsedMs = 0;
+    s.paused = false;
     s.material = "";
     s.outline = [];
     s.slotCursor = 0;
@@ -2653,6 +2748,9 @@ svg { display: block; }
   });
 
   $("#doneBtn").addEventListener("click", complete);
+  $("#pauseBtn").addEventListener("click", function(){
+    if(state.paused) resumeTask(); else pauseTask();
+  });
   $("#stuckBtn").addEventListener("click", stuck);
   $("#resetBtn").addEventListener("click", resetAll);
 
@@ -2664,7 +2762,7 @@ svg { display: block; }
       applyLang();
       const inFlow = !document.querySelector("#feedBox").hidden && state.task;
       if(inFlow && state.actions.length){
-        if(state.done === 0 && state.status !== "thinking"){
+        if(state.done === 0 && !state.running && !state.paused && state.status !== "thinking"){
           flash(LANG === "zh" ? "已切换为中文，正在按中文重新拆解" : "Language: English, re-breaking it down in English");
           begin(state.task);
         }else{
@@ -2715,15 +2813,21 @@ svg { display: block; }
     let step = 0;
     const tick = setInterval(function(){
       if(state !== demo){ clearInterval(tick); return; }
+      if(demo.paused || !demo.started){ clearInterval(tick); return; }
       if(step >= 4){ clearInterval(tick); return; }
       startStep(step);
       state.elapsed = 14 + step * 12;
+      state.elapsedMs = state.elapsed * 1000;
       const autoStep = state.actions[step];
-      if(autoStep) autoStep.startedAt = Date.now() - state.elapsed * 1000 + 900;
+      if(autoStep){
+        autoStep.startedAt = Date.now() - state.elapsed * 1000 + 900;
+        autoStep.activeMs = Math.max(0, state.elapsedMs - 900);
+      }
       $("#clock").textContent = fmt(state.elapsed);
-      setTimeout(function(){ if(state === demo) complete(); }, 900);
+      demo.autoTimeout = setTimeout(function(){ if(state === demo && demo.running && !demo.paused) complete(); }, 900);
       step++;
     }, 2100);
+    demo.autoInterval = tick;
   });
 
   setInterval(function(){
