@@ -301,3 +301,172 @@ test('restart clears only the selected paused task and permits starting again', 
   await a.clock.tickAsync(250);
   assert.equal(a.active().actions[0].duration, 1);
 });
+
+function chooseTarget(a, value) {
+  a.el('#stepTarget').value = value;
+  a.el('#stepTarget').dispatchEvent(new a.w.Event('change', { bubbles: true }));
+}
+
+test('step targets default to 2 minutes; presets and validated custom targets persist', async t => {
+  const a = app(t);
+  await a.begin();
+  assert.equal(a.el('#stepTarget').value, '2');
+  chooseTarget(a, '5');
+  assert.equal(a.active().actions[0].targetSec, 300);
+  chooseTarget(a, 'custom');
+  for(const invalid of ['', '0', '-1', '1.5', '1441']) {
+    a.input('#customTarget', invalid);
+    a.click('#applyTarget');
+    assert.equal(a.active().actions[0].targetSec, 300);
+    assert.match(a.el('#targetError').textContent, /1.*1440/);
+  }
+  a.input('#customTarget', '7');
+  a.click('#applyTarget');
+  assert.equal(a.active().actions[0].targetSec, 420);
+  const requests = a.requests();
+  a.click('[data-lang="en"]');
+  await a.clock.tickAsync(250);
+  assert.equal(a.requests(), requests);
+  assert.equal(a.el('#customTarget').value, '7');
+  const b = app(t, a.snapshot());
+  assert.equal(b.el('#customTarget').value, '7');
+  b.click('.act.now .go');
+  assert.match(b.el('#targetSummary').textContent, /00:00.*07:00/);
+});
+
+test('reaching a target reminds once, keeps timing and never completes the step', async t => {
+  const a = app(t);
+  await a.begin();
+  a.click('.act.now .go');
+  await a.clock.tickAsync(119000);
+  assert.equal(a.el('#timeNotice').hidden, true);
+  await a.clock.tickAsync(1000);
+  assert.equal(a.el('#timeNotice').hidden, false);
+  assert.match(a.el('#timeNoticeText').textContent, /时间到了/);
+  assert.equal(a.el('#doneBtn').disabled, false);
+  a.click('#dismissTimeNotice');
+  await a.clock.tickAsync(30000);
+  assert.equal(a.el('#timeNotice').hidden, true);
+  assert.match(a.el('#timeOvertime').textContent, /00:30/);
+  assert.equal(a.el('#clock').textContent, '02:30');
+  a.click('#pauseBtn');
+  assert.equal(a.active().done, 0);
+  const b = app(t, a.snapshot());
+  assert.equal(b.el('#timeNotice').hidden, true);
+  assert.match(b.el('#timeOvertime').textContent, /00:30/);
+  b.click('#pauseBtn');
+  b.click('#doneBtn');
+  await b.clock.tickAsync(250);
+  assert.equal(b.active().actions[0].duration, 150);
+  assert.equal(b.el('#stepTarget').value, '2');
+});
+
+test('extensions before and after target grant time without losing progress; repeated extensions suggest smaller steps', async t => {
+  const a = app(t);
+  await a.begin('实验报告', '原始材料');
+  a.click('.act.now .go');
+  await a.clock.tickAsync(10000);
+  a.click('#extendTwo');
+  assert.equal(a.active().actions[0].targetSec, 240);
+  await a.clock.tickAsync(245000);
+  assert.equal(a.el('#timeNotice').hidden, false);
+  const startedAt = a.active().actions[0].startedAt;
+  a.click('#extendFive');
+  assert.equal(a.active().actions[0].targetSec, 555);
+  assert.equal(a.el('#timeNotice').hidden, true);
+  a.click('#pauseBtn');
+  a.click('#extendTwo');
+  const s = a.active();
+  assert.equal(s.actions[0].targetSec, 675);
+  assert.equal(s.actions[0].activeMs, 255000);
+  assert.equal(s.actions[0].startedAt, startedAt);
+  assert.equal(s.material, '原始材料');
+  assert.equal(s.done, 0);
+  assert.equal(s.paused, true);
+  assert.equal(a.el('#timeHint').hidden, false);
+  const b = app(t, a.snapshot());
+  assert.equal(b.el('#timeHint').hidden, false);
+  assert.match(b.el('#targetSummary').textContent, /04:15.*11:15/);
+  b.click('#pauseBtn');
+  await b.clock.tickAsync(420000);
+  assert.equal(b.el('#timeNotice').hidden, false);
+});
+
+test('paused and offline intervals consume no target time', async t => {
+  const a = app(t);
+  await a.begin();
+  a.click('.act.now .go');
+  await a.clock.tickAsync(60000);
+  a.click('#pauseBtn');
+  await a.clock.tickAsync(120000);
+  const b = app(t, a.snapshot());
+  await b.clock.tickAsync(120000);
+  assert.match(b.el('#targetSummary').textContent, /01:00.*02:00/);
+  assert.equal(b.el('#timeNotice').hidden, true);
+  b.click('#pauseBtn');
+  await b.clock.tickAsync(60000);
+  assert.equal(b.el('#timeNotice').hidden, false);
+});
+
+test('background targets and reminders belong to their own tasks', async t => {
+  const a = app(t);
+  await a.begin('任务 A');
+  a.click('.act.now .go');
+  await a.clock.tickAsync(100000);
+  a.click('#newTaskBtn');
+  const idA = a.sessions().find(s => s.task === '任务 A').id;
+  await a.begin('任务 B');
+  chooseTarget(a, '10');
+  a.click('.act.now .go');
+  await a.clock.tickAsync(20000);
+  assert.equal(a.el('#timeNotice').hidden, true);
+  assert.match(a.el(`[data-id="${idA}"] .sess-meta`).textContent, /已到目标时长/);
+  a.click(`[data-id="${idA}"] .sess-open`);
+  assert.equal(a.el('#timeNotice').hidden, false);
+  a.click('#extendTwo');
+  assert.equal(a.active().actions[0].extensionCount, 1);
+  assert.equal(a.sessions().find(s => s.task === '任务 B').actions[0].targetSec, 600);
+});
+
+test('Stuck preserves cumulative target use and language changes preserve reminder state', async t => {
+  const a = app(t);
+  await a.begin();
+  a.click('.act.now .go');
+  await a.clock.tickAsync(90000);
+  a.click('#stuckBtn');
+  assert.equal(a.el('#clock').textContent, '00:00');
+  assert.match(a.el('#targetSummary').textContent, /01:30.*02:00/);
+  await a.clock.tickAsync(30000);
+  assert.equal(a.el('#timeNotice').hidden, false);
+  const requests = a.requests();
+  a.click('[data-lang="en"]');
+  assert.match(a.el('#timeNoticeText').textContent, /Time is up/);
+  assert.match(a.el('#targetSummary').textContent, /02:00.*02:00/);
+  assert.equal(a.requests(), requests);
+  a.click('#dismissTimeNotice');
+  a.click('[data-lang="zh"]');
+  assert.equal(a.el('#timeNotice').hidden, true);
+});
+
+test('older saves get a safe default; invalid targets are repaired and extensions respect the maximum', async t => {
+  const a = app(t);
+  await a.begin();
+  a.click('.act.now .go');
+  await a.clock.tickAsync(1000);
+  a.click('#pauseBtn');
+  const saved = a.snapshot();
+  const rows = JSON.parse(saved.uc_sessions_v1);
+  rows[0].actions[0].targetSec = -100;
+  delete rows[0].actions[0].extensionCount;
+  saved.uc_sessions_v1 = JSON.stringify(rows);
+  const b = app(t, saved);
+  assert.match(b.el('#targetSummary').textContent, /00:01.*02:00/);
+  b.click('#resetBtn');
+  await b.begin();
+  chooseTarget(b, 'custom');
+  b.input('#customTarget', '1440');
+  b.click('#applyTarget');
+  b.click('.act.now .go');
+  assert.equal(b.el('#extendTwo').disabled, true);
+  assert.match(b.el('#targetSummary').textContent, /1440:00/);
+});
