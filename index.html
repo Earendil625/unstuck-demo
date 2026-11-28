@@ -272,6 +272,8 @@ svg { display: block; }
 #blocks:empty::after { display: none; }
 
 .blk { position: relative; padding: var(--space-md) 0 var(--space-md) var(--space-xl); border-top: 1px solid var(--color-rule); counter-increment: blk; animation: rise var(--dur-long) var(--ease-out) both; }
+.blk-time { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-sm); margin-top: var(--space-xs); font-family: var(--font-outlier); font-size: var(--text-xs); line-height: 1.6; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.blk-time .bt-dur { color: var(--color-ink-2); font-weight: 600; }
 .blk:first-child { border-top: 0; }
 .blk::before { content: counter(blk, decimal-leading-zero); position: absolute; left: 0; top: var(--space-md); width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-outlier); font-size: var(--text-xs); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-key); animation: stamp-in 260ms var(--ease-out) both; }
 .blk h3 { margin-bottom: var(--space-2xs); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; line-height: 26px; color: var(--color-ink); }
@@ -674,6 +676,8 @@ svg { display: block; }
       "flash.lastStep":"已经是最后一步了。",
       "flash.orderBlocked":function(n){ return "这一步得排在「" + n + "」之后，提前会卡住。"; },
       "out.smaller":"比刚才更小的一块",
+      "blk.time":function(d){ return "用时 " + d; },
+      "blk.range":function(a,b){ return a + " → " + b; },
       "flash.fileOk":function(n,c){ return "已读入 " + n + "，共 " + c + " 字，超出部分只取前 4000 字。"; },
       "flash.fileFail":function(m){ return "读不了这个文件：" + m; },
       "sheet.draft":"初稿，还没有东西","page.sub":"你完成一步，这里就多一块。",
@@ -754,6 +758,8 @@ svg { display: block; }
       "flash.lastStep":"This is already the last step.",
       "flash.orderBlocked":function(n){ return "This step has to come after \u201c" + n + "\u201d; moving it up would block you."; },
       "out.smaller":"a smaller piece",
+      "blk.time":function(d){ return "took " + d; },
+      "blk.range":function(a,b){ return a + " → " + b; },
       "flash.fileOk":function(n,c){ return "Read " + n + ", " + c + " characters; only the first 4000 are used."; },
       "flash.fileFail":function(m){ return "Cannot read this file: " + m; },
       "sheet.draft":"First draft, nothing yet","page.sub":"Finish a step and a block appears here.",
@@ -1097,6 +1103,19 @@ svg { display: block; }
     return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
   }
 
+  function clockTime(ms){
+    const d = new Date(Number(ms));
+    if(!isFinite(d.getTime())) return "";
+    return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + ":" + String(d.getSeconds()).padStart(2,"0");
+  }
+
+  function totalDuration(s){
+    const total = (s && Array.isArray(s.actions) ? s.actions : []).reduce(function(n, a){
+      return n + (Number(a && a.duration) || 0);
+    }, 0);
+    return total || (Number(s && s.elapsed) || 0);
+  }
+
   function readCfg(){ try{ return JSON.parse(localStorage.getItem("uc_cfg_v1")||"{}"); }catch(e){ return {}; } }
   function readCache(k){ try{ const a=JSON.parse(localStorage.getItem("uc_cache_v3")||"{}"); return a[k]||null; }catch(e){ return null; } }
   function writeCache(k,v){ try{ const a=JSON.parse(localStorage.getItem("uc_cache_v3")||"{}"); a[k]=v; localStorage.setItem("uc_cache_v3", JSON.stringify(a)); }catch(e){} }
@@ -1322,12 +1341,17 @@ svg { display: block; }
     return "generic";
   }
 
+  function cloneBlock(b){
+    if(!b) return null;
+    try{ return JSON.parse(JSON.stringify(b)); }catch(e){ return Object.assign({}, b); }
+  }
+
   function applyPreset(s, key, task){
     const p = key === "generic" ? generic(task) : (presets()[key] || PRESETS[key]);
     s.task = task || p.label;
     s.sheet = p.sheet;
     s.actions = p.actions.map(function(a,i){
-      return { t:a[0], out:a[1], sec:a[2], done:false, block:p.blocks[i] || { kind:"out", text:a[1] } };
+      return { t:a[0], out:a[1], sec:a[2], done:false, block:cloneBlock(p.blocks[i]) || { kind:"out", text:a[1] } };
     });
     s.blocks = [];
     s.started = true;
@@ -1554,7 +1578,18 @@ svg { display: block; }
   function renderRecord(){
     const s = state;
     $("#blocks").innerHTML = "";
-    if(s.outline.length){ renderSlots(); return; }
+    if(s.outline.length){
+      renderSlots();
+      const files = s.blocks.filter(function(b){ return b && b.kind === "file"; });
+      if(files.length){
+        $("#blocks").hidden = false;
+        files.forEach(function(b){ renderBlock(b); });
+        $("#emptyHint").style.display = "none";
+      }else{
+        $("#blocks").hidden = true;
+      }
+      return;
+    }
     $("#slots").hidden = true;
     $("#slots").innerHTML = "";
     $("#blocks").hidden = false;
@@ -1648,7 +1683,7 @@ svg { display: block; }
     $("#statChars").textContent = chars;
     $("#pageSub").textContent = (s.done > 0) ? t("page.subDone", s.done, chars) : t("page.sub");
     if(s.actions.length && s.done >= s.actions.length){
-      $("#doneStrip").textContent = t("strip.done", s.actions.length, chars, fmt(s.elapsed || 0));
+      $("#doneStrip").textContent = t("strip.done", s.actions.length, chars, fmt(totalDuration(s)));
       $("#doneStrip").classList.add("on");
     }else{
       $("#doneStrip").classList.remove("on");
@@ -1937,6 +1972,12 @@ svg { display: block; }
 
   function startStep(i){
     state.cursor = i;
+    const a = state.actions[i];
+    if(a){
+      a.startedAt = Date.now();
+      a.finishedAt = 0;
+      a.duration = 0;
+    }
     state.running = true;
     state.elapsed = 0;
     $("#live").classList.add("on");
@@ -1982,15 +2023,30 @@ svg { display: block; }
   }
 
   function complete(){
+    const a = state.actions[state.cursor];
+    if(!a || a.done){ stopTimer(); state.running = false; return; }
+    const now = Date.now();
+    const timerSec = state.running ? (Number(state.elapsed) || 0) : 0;
     stopTimer();
     state.running = false;
-    const a = state.actions[state.cursor];
-    if(!a || a.done) return;
+    const wallSec = a.startedAt ? Math.max(0, Math.round((now - a.startedAt) / 1000)) : 0;
+    const dur = Math.max(wallSec, timerSec);
+    if(!a.startedAt) a.startedAt = now - dur * 1000;
+    a.duration = dur;
+    a.finishedAt = now;
+    if(!a.block) a.block = { kind:"out", tag:a.t, text:(a.out || t("out.none")) };
+    a.block.startedAt = a.startedAt;
+    a.block.finishedAt = now;
+    a.block.elapsed = dur;
+    state.elapsed = dur;
     a.done = true;
     state.done++;
     state.blocks.push(a.block);
     if(state.outline.length){
-      if(a.block.kind !== "file" && state.slotCursor < state.outline.length){
+      if(a.block.kind === "file"){
+        $("#blocks").hidden = false;
+        renderBlock(a.block);
+      }else if(state.slotCursor < state.outline.length){
         fillSlot(state.slotCursor, a.block);
         state.slotCursor++;
       }
@@ -2011,6 +2067,7 @@ svg { display: block; }
     stopTimer();
     const a = state.actions[state.cursor];
     if(!a) return;
+    if(!a.startedAt) a.startedAt = Date.now();
     a.t = t("stuck.prefix") + a.t;
     a.sec = 30;
     a.out = t("stuck.out");
@@ -2026,19 +2083,34 @@ svg { display: block; }
     beep(392, 0.1);
   }
 
+  function blockTimeHTML(b){
+    if(!b || (b.elapsed == null && !b.startedAt && !b.finishedAt)) return "";
+    const dur = (b.elapsed != null)
+      ? Number(b.elapsed)
+      : ((b.startedAt && b.finishedAt) ? Math.round((b.finishedAt - b.startedAt) / 1000) : 0);
+    const start = b.startedAt ? clockTime(b.startedAt) : "";
+    const end = b.finishedAt ? clockTime(b.finishedAt) : "";
+    let html = '<div class="blk-time">';
+    if(start && end) html += '<span>' + t("blk.range", start, end) + '</span>';
+    html += '<span class="bt-dur">' + t("blk.time", fmt(isFinite(dur) ? dur : 0)) + '</span>';
+    return html + '</div>';
+  }
+
   function blockHTML(b){
-    if(b.kind === "file") return '<div class="filetag">' + b.text + '</div>';
-    if(b.kind === "head") return '<h3>' + b.head + '</h3><p>' + b.text + '</p>';
-    if(b.kind === "table"){
+    let html;
+    if(b.kind === "file") html = '<div class="filetag">' + b.text + '</div>';
+    else if(b.kind === "head") html = '<h3>' + b.head + '</h3><p>' + b.text + '</p>';
+    else if(b.kind === "table"){
       let rows = "";
       b.rows.forEach(function(r, i){
         const tag = i === 0 ? "th" : "td";
         rows += "<tr>" + r.map(function(c){ return "<" + tag + ">" + c + "</" + tag + ">"; }).join("") + "</tr>";
       });
-      return '<h3>' + b.head + '</h3><table>' + rows + '</table>';
+      html = '<h3>' + b.head + '</h3><table>' + rows + '</table>';
     }
-    if(b.kind === "list") return '<h3>' + b.head + '</h3><ul>' + b.items.map(function(x){ return "<li>" + x + "</li>"; }).join("") + '</ul>';
-    return '<div class="outcard"><b>' + (b.tag || t("act.out")) + '</b><span>' + b.text + '</span></div>';
+    else if(b.kind === "list") html = '<h3>' + b.head + '</h3><ul>' + b.items.map(function(x){ return "<li>" + x + "</li>"; }).join("") + '</ul>';
+    else html = '<div class="outcard"><b>' + (b.tag || t("act.out")) + '</b><span>' + b.text + '</span></div>';
+    return html + blockTimeHTML(b);
   }
 
   function renderBlock(b){
@@ -2103,7 +2175,7 @@ svg { display: block; }
     state.statusNote = "";
     state.updatedAt = Date.now();
     const strip = $("#doneStrip");
-    strip.textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(state.elapsed));
+    strip.textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(totalDuration(state)));
     strip.classList.add("on");
     beep(660,0.12); beep(880,0.14,0.1); beep(1180,0.2,0.22);
     renderActions();
@@ -2646,6 +2718,8 @@ svg { display: block; }
       if(step >= 4){ clearInterval(tick); return; }
       startStep(step);
       state.elapsed = 14 + step * 12;
+      const autoStep = state.actions[step];
+      if(autoStep) autoStep.startedAt = Date.now() - state.elapsed * 1000 + 900;
       $("#clock").textContent = fmt(state.elapsed);
       setTimeout(function(){ if(state === demo) complete(); }, 900);
       step++;
