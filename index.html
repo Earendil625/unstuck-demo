@@ -66,6 +66,7 @@ svg { display: block; }
 @keyframes fill-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 /* ---------- the shell ---------- */
 .frame { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }
@@ -99,8 +100,32 @@ svg { display: block; }
 .cfg-foot .ghost { height: 36px; padding: 0 var(--space-md); border-color: var(--color-rule-strong); color: var(--color-ink-2); background: var(--color-paper-2); }
 .cfg-foot span { font-size: var(--text-xs); color: var(--color-muted); }
 
-/* ---------- the two columns ---------- */
-.app { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-lg); width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); padding-block: var(--space-lg) 0; }
+/* ---------- task sidebar ---------- */
+.sidebar { display: flex; flex-direction: column; gap: var(--space-sm); min-height: 560px; padding: var(--space-md) var(--space-md) var(--space-lg) 0; border-right: 1px solid var(--color-rule); }
+.side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); }
+.side-title { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
+.new-task { height: 32px; padding: 0 var(--space-sm); border: 1px solid var(--color-accent-strong); border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-xs); font-weight: 600; cursor: pointer; box-shadow: var(--shadow-key); white-space: nowrap; transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.new-task:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
+.new-task:active { transform: translateY(1px); }
+.session-list { display: flex; flex-direction: column; gap: var(--space-3xs); min-height: 0; max-height: calc(100dvh - 260px); overflow-y: auto; }
+.sess { display: flex; align-items: stretch; border-left: 3px solid transparent; border-radius: var(--radius-key); transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out); }
+.sess:hover { background: var(--color-paper-3); }
+.sess.on { border-left-color: var(--color-accent); background: var(--color-paper-2); box-shadow: var(--shadow-key); }
+.sess-open { display: flex; flex: 1; gap: var(--space-xs); align-items: flex-start; min-width: 0; padding: 9px 4px 9px 9px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.sess-dot { flex: 0 0 auto; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--color-rule-strong); }
+.sess-dot.think { background: var(--color-accent); animation: blink 1.4s var(--ease-out) infinite; }
+.sess-dot.run, .sess-dot.done { background: var(--color-green); }
+.sess-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sess-name { display: block; overflow: hidden; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-2); white-space: nowrap; text-overflow: ellipsis; }
+.sess.on .sess-name { color: var(--color-ink); }
+.sess-meta { display: block; overflow: hidden; font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.sess-x { flex: 0 0 auto; width: 26px; border: 0; background: none; color: var(--color-muted); font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.sess:hover .sess-x, .sess:focus-within .sess-x, .sess.on .sess-x { opacity: 0.7; }
+.sess-x:hover { color: var(--color-ink); opacity: 1; }
+.side-note { margin-top: auto; padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); line-height: 1.7; color: var(--color-muted); }
+
+/* ---------- the three columns ---------- */
+.app { display: grid; grid-template-columns: 216px minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-lg); width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); padding-block: var(--space-lg) 0; }
 .col-task { display: flex; flex-direction: column; padding: var(--space-md) var(--space-2xs) var(--space-xl) 0; min-height: 560px; }
 .col-record { display: flex; flex-direction: column; padding-bottom: var(--space-lg); min-height: 560px; }
 
@@ -288,9 +313,17 @@ svg { display: block; }
   .thinking::after { display: none; }
 }
 
+@media (max-width: 72rem) {
+  .app { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .sidebar { min-height: 0; padding: 0 0 var(--space-xs); border-right: 0; border-bottom: 1px solid var(--color-rule); }
+  .side-head { padding-top: var(--space-sm); }
+  .session-list { flex-direction: row; gap: var(--space-2xs); max-height: none; overflow-x: auto; overflow-y: hidden; padding-bottom: var(--space-2xs); }
+  .sess { flex: 0 0 200px; }
+  .side-note { display: none; }
+}
+
 @media (max-width: 60rem) {
   :root { --gutter: 24px; }
-  .app { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
   .col-task { min-height: 0; padding: var(--space-lg) 0 0; }
   .col-record { min-height: 0; padding-bottom: var(--space-md); }
   .top-inner { flex-wrap: wrap; gap: var(--space-xs) var(--space-md); padding-block: var(--space-sm); }
@@ -305,6 +338,7 @@ svg { display: block; }
 
 @media (max-width: 40rem) {
   :root { --gutter: 16px; }
+  .sess { flex-basis: 172px; }
   .entry h1 { font-size: var(--text-xl); }
   .feedtitle { font-size: var(--text-xl); }
   .record { padding: var(--space-md); }
@@ -351,6 +385,15 @@ svg { display: block; }
 </div>
 
 <main class="app">
+  <aside class="sidebar" aria-label="任务列表">
+    <div class="side-head">
+      <span class="side-title" data-i18n="side.title">任务</span>
+      <button type="button" class="new-task" id="newTaskBtn" data-i18n="side.new">+ 新任务</button>
+    </div>
+    <div class="session-list" id="sessionList"></div>
+    <p class="side-note" data-i18n="side.note">每条任务各走各的，切换不会丢进度，后台的计时也不会停。</p>
+  </aside>
+
   <section class="col-task">
 
     <div class="entry" id="entryBox">
@@ -540,11 +583,11 @@ svg { display: block; }
     if(lastErr) throw lastErr;
     return null;
   }
-  async function askCloud(task){
+  async function askCloud(task, material){
     const t0 = performance.now();
     const r = await cloudChat([
       { role: "system", content: sysBase() },
-      { role: "user", content: userPrompt(task, state.material) }
+      { role: "user", content: userPrompt(task, material) }
     ]);
     if(!r) return null;
     const items = parseActions(r.text);
@@ -562,6 +605,10 @@ svg { display: block; }
   const I18N = {
     zh: {
       "brand.tag":"左边动手，右边长东西","btn.soundOn":"音效 开","btn.soundOff":"音效 关",
+      "side.title":"任务","side.new":"+ 新任务","side.note":"每条任务各走各的，切换不会丢进度，后台的计时也不会停。",
+      "side.untitled":"未命名任务","side.draft":"还没开始","side.thinking":"拆解中…",
+      "side.progress":function(d,n){ return d + " / " + n + " 件"; },"side.done":"已完成",
+      "side.aria":"任务列表","side.delete":"删除这条任务","side.confirm":"删除这条任务？删掉的步骤和记录不能恢复。",
       "btn.auto":"自动演示","btn.cfg":"模型设置","btn.reset":"重来",
       "cfg.url":"接口地址 endpoint","cfg.urlPh":"默认：text.pollinations.ai/openai（免密钥）",
       "cfg.model":"模型 model","cfg.modelPh":"默认：openai",
@@ -630,6 +677,10 @@ svg { display: block; }
     },
     en: {
       "brand.tag":"actions left, output right","btn.soundOn":"Sound on","btn.soundOff":"Sound off",
+      "side.title":"Tasks","side.new":"+ New task","side.note":"Each task keeps its own progress. Switching never loses it, and background timers keep running.",
+      "side.untitled":"Untitled task","side.draft":"not started","side.thinking":"breaking down…",
+      "side.progress":function(d,n){ return d + " / " + n + " done"; },"side.done":"finished",
+      "side.aria":"Task list","side.delete":"Delete this task","side.confirm":"Delete this task? Its steps and record cannot be recovered.",
       "btn.auto":"Auto demo","btn.cfg":"Model settings","btn.reset":"Restart",
       "cfg.url":"Endpoint","cfg.urlPh":"default: text.pollinations.ai/openai (no key)",
       "cfg.model":"Model","cfg.modelPh":"default: openai",
@@ -879,11 +930,85 @@ svg { display: block; }
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.prototype.slice.call(document.querySelectorAll(s));
 
-  const state = {
-    task: "", sheet: "", actions: [], blocks: [],
-    cursor: 0, done: 0, elapsed: 0, timer: null, sound: true, running: false,
-    material: "", outline: [], slotCursor: 0, cancelled: false
-  };
+  const SESSION_STORE = "uc_sessions_v1";
+  const ACTIVE_STORE = "uc_active_v1";
+  let soundOn = true;
+
+  function newSessionData(){
+    return {
+      id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "s" + Date.now() + Math.random().toString(16).slice(2),
+      title: "", task: "", sheet: "", actions: [], blocks: [],
+      cursor: 0, done: 0, elapsed: 0, running: false,
+      material: "", outline: [], slotCursor: 0, cancelled: false,
+      started: false, status: "draft", thinkStartedAt: 0,
+      statusKind: "idle", statusNote: "", runId: 0, updatedAt: Date.now()
+    };
+  }
+
+  function loadSessions(){
+    try{
+      const raw = JSON.parse(localStorage.getItem(SESSION_STORE) || "[]");
+      if(!Array.isArray(raw) || !raw.length) return [newSessionData()];
+      return raw.slice(0, 40).map(function(r){
+        if(!r || typeof r !== "object") return newSessionData();
+        const s = Object.assign(newSessionData(), r);
+        s.id = (typeof r.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(r.id)) ? r.id : s.id;
+        s.actions = Array.isArray(r.actions) ? r.actions.filter(function(a){ return a && typeof a === "object" && a.t; }) : [];
+        s.blocks = Array.isArray(r.blocks) ? r.blocks.filter(function(b){ return b && typeof b === "object"; }) : [];
+        s.outline = Array.isArray(r.outline) ? r.outline : [];
+        s.running = false;
+        s.cancelled = false;
+        s.thinkStartedAt = 0;
+        s.done = s.actions.filter(function(a){ return a && a.done; }).length;
+        if(s.actions.length){
+          s.started = true;
+          s.status = (s.done >= s.actions.length) ? "done" : "ready";
+          if(s.statusKind === "thinking" || s.statusKind === "warm"){
+            s.statusKind = "idle";
+            s.statusNote = "";
+          }
+        }else{
+          s.started = false;
+          s.status = "draft";
+          s.done = 0;
+          s.statusKind = "idle";
+          s.statusNote = "";
+        }
+        return s;
+      });
+    }catch(e){ return [newSessionData()]; }
+  }
+
+  let sessions = loadSessions();
+  let state = (function(){
+    try{
+      const id = localStorage.getItem(ACTIVE_STORE);
+      return sessions.find(function(s){ return s.id === id; }) || sessions[0];
+    }catch(e){ return sessions[0]; }
+  })();
+
+  let saveTimer = null;
+  function scheduleSave(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveSessions, 200);
+  }
+  function saveSessions(){
+    try{
+      localStorage.setItem(SESSION_STORE, JSON.stringify(sessions.map(function(s){
+        return { id:s.id, title:s.title, task:s.task, sheet:s.sheet, actions:s.actions, blocks:s.blocks,
+                 cursor:s.cursor, done:s.done, elapsed:s.elapsed, material:s.material, outline:s.outline,
+                 slotCursor:s.slotCursor, started:s.started, status:s.status,
+                 statusKind:s.statusKind, statusNote:s.statusNote, updatedAt:s.updatedAt };
+      })));
+      localStorage.setItem(ACTIVE_STORE, state.id);
+    }catch(e){}
+  }
+
+  function esc(v){
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
 
   const DEMO_MATERIAL_EN = [
     "Physics Lab Report requirements (20% of the final grade)",
@@ -920,13 +1045,13 @@ svg { display: block; }
     return short.slice(0, 6);
   }
 
-  function matKey(){
-    const m = (state.material || "").trim();
+  function matKey(material){
+    const m = String(material === undefined ? (state.material || "") : (material || "")).trim();
     return m ? ("|" + m.length + "|" + m.slice(0, 24)) : "";
   }
 
   function beep(freq, dur, delay){
-    if(!state.sound) return;
+    if(!soundOn) return;
     try{
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if(!Ctx) return;
@@ -1039,15 +1164,16 @@ svg { display: block; }
     return items.slice(0,8);
   }
 
-  async function askModel(task){
-    const key = LANG + "|" + task + matKey();
+  async function askModel(task, material){
+    material = material || "";
+    const key = LANG + "|" + task + matKey(material);
     const cached = readCache(key);
     if(cached && cached.length >= 2) return { items: cached, via: "cache" };
 
     // 0) WorkBuddy 云模型（免密钥，优先级最高）
     let lastErr = "no endpoint";
     try{
-      const r = await askCloud(task);
+      const r = await askCloud(task, material);
       if(r && r.items){
         writeCache(key, r.items);
         return { items: r.items, via: "cloud", model: r.model, dur: r.dur };
@@ -1066,7 +1192,7 @@ svg { display: block; }
           method:"POST", headers: ep.headers,
           body: JSON.stringify(Object.assign(
             { model: ep.model || "", temperature: 0.3, max_tokens: 1300,
-              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, state.material) } ] },
+              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, material) } ] },
             ep.json || ep.proxy ? { response_format: { type: "json_object" }, reasoning_effort: "low" } : {}
           )),
           signal: ctrl.signal
@@ -1085,7 +1211,7 @@ svg { display: block; }
         if(!items && !content){
           const res2 = await fetch(ep.url, { method:"POST", headers: ep.headers,
             body: JSON.stringify(Object.assign({ model: ep.model || "", temperature: 0.3, max_tokens: 2400,
-              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, state.material) } ] },
+              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, material) } ] },
               ep.json || ep.proxy ? { response_format: { type: "json_object" }, reasoning_effort: "low" } : {})) });
           if(res2.ok){
             const d2 = await res2.json();
@@ -1109,8 +1235,9 @@ svg { display: block; }
 
   let statusKind = "idle", statusNote = "";
   function setStatus(kind, note){
-    const el = $("#modelState"); if(!el) return;
     statusKind = kind; if(note !== undefined) statusNote = note;
+    if(state){ state.statusKind = kind; state.statusNote = statusNote; }
+    const el = $("#modelState"); if(!el) return;
     if(kind==="live"){ el.textContent = t("status.live", statusNote); el.className="pill ok"; }
     else if(kind==="cache"){ el.textContent = t("status.cache"); el.className="pill ok"; }
     else if(kind==="thinking"){ el.textContent = t("status.thinking"); el.className="pill"; }
@@ -1141,42 +1268,24 @@ svg { display: block; }
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    const sb = $("#soundBtn"); if(sb) sb.textContent = state.sound ? t("btn.soundOn") : t("btn.soundOff");
+    const sb = $("#soundBtn"); if(sb) sb.textContent = soundOn ? t("btn.soundOn") : t("btn.soundOff");
+    const side = $(".sidebar"); if(side) side.setAttribute("aria-label", t("side.aria"));
     $$(".chip").forEach(function(c){
       const k = c.getAttribute("data-preset");
       const pr = presets()[k];
       if(pr) c.textContent = pr.label;
     });
-    setStatus(statusKind, statusNote);
-    if($("#feedBox") && !$("#feedBox").hidden){
-      renderActions();
-      if(state.done > 0){
-        $("#pageSub").textContent = t("page.subDone", state.done, $("#statChars").textContent);
-        $("#sheetTitle").textContent = state.sheet;
-      }
-      if(state.actions.length && state.done >= state.actions.length){
-        $("#doneStrip").textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(state.elapsed));
-      }
-    }else{
-      $("#pageSub").textContent = t("page.sub");
-      $("#sheetTitle").textContent = t("sheet.draft");
-    }
-    if(!state.actions.length){
-      $("#counter").textContent = t("feed.counter0");
-      $("#foldLeft").textContent = t("fold.leftIdle");
-      $("#foldLabel").textContent = t("fold.rightIdle");
-    }
-    syncMatCount();
+    renderSession();
   }
 
   let preBusy = false, preTimer = null;
   function prefetch(task){
     const t = (task || "").trim();
     if(t.length < 2 || preBusy) return;
-    if(readCache(t + matKey())) return;
+    if(readCache(t + matKey(state.material))) return;
     preBusy = true;
-    askModel(t).then(function(){
-      setStatus("warm");
+    askModel(t, state.material).then(function(){
+      if(state.status === "draft") setStatus("warm");
     }).catch(function(){}).then(function(){ preBusy = false; });
   }
   function prefetchSoon(task){
@@ -1191,99 +1300,116 @@ svg { display: block; }
     return "generic";
   }
 
-  function applyPreset(key, task){
+  function applyPreset(s, key, task){
     const p = key === "generic" ? generic(task) : (presets()[key] || PRESETS[key]);
-    state.task = task || p.label;
-    state.sheet = p.sheet;
-    state.actions = p.actions.map(function(a,i){
+    s.task = task || p.label;
+    s.sheet = p.sheet;
+    s.actions = p.actions.map(function(a,i){
       return { t:a[0], out:a[1], sec:a[2], done:false, block:p.blocks[i] || { kind:"out", text:a[1] } };
     });
-    state.blocks = [];
-    resetRun();
+    s.blocks = [];
+    s.started = true;
+    s.status = "ready";
+    s.title = s.title || String(s.task).slice(0, 40);
+    resetRun(s);
+    s.updatedAt = Date.now();
   }
 
-  function applyModel(task, items){
-    state.task = task;
-    state.sheet = task + t("sheet.v1");
-    state.actions = items.map(function(a){
+  function applyModel(s, task, items){
+    s.task = task;
+    s.sheet = task + t("sheet.v1");
+    s.actions = items.map(function(a){
       return { t:a.t, out:a.out || t("out.none"), sec:a.sec, done:false,
                block:{ kind:"out", tag:a.t, text:(a.out || t("out.some")) } };
     });
-    state.blocks = [];
-    resetRun();
+    s.blocks = [];
+    s.done = 0;
+    s.started = true;
+    s.status = "ready";
+    s.title = String(task).slice(0, 40);
+    resetRun(s);
+    s.updatedAt = Date.now();
   }
 
-  function resetRun(){
-    state.cursor = 0; state.done = 0; state.elapsed = 0; state.running = false;
-    stopTimer();
+  function resetRun(s){
+    s.cursor = 0; s.done = 0; s.elapsed = 0; s.running = false;
+    stopTimer(s);
   }
 
   function begin(task){
-    state.cancelled = false;
-    state.task = task;
+    const s = state;
+    const runId = (s.runId || 0) + 1;
+    s.runId = runId;
+    s.cancelled = false;
+    s.started = true;
+    s.task = task;
+    s.title = String(task).slice(0, 40);
     const mi = $("#matInput");
-    state.material = mi ? mi.value.trim() : "";
-    state.outline = outlineFrom(state.material);
-    renderSlots();
-    const t0c = Date.now();
-    clearInterval(window.__thinkTick);
-    window.__thinkTick = setInterval(function(){
-      const el = $("#thinkClock");
-      if(el) el.textContent = Math.round((Date.now()-t0c)/1000);
-    }, 500);
-    $("#entryBox").hidden = true;
-    $("#feedBox").hidden = false;
-    $("#taskLabel").textContent = task;
-    $("#actList").innerHTML = "";
-    $("#thinking").hidden = false;
-    $("#live").classList.remove("on");
-    $("#blocks").innerHTML = "";
-    $("#emptyHint").style.display = "block";
-    $("#pageTitle").textContent = task;
-    $("#pageSub").textContent = t("page.sub");
-    $("#sheetTitle").textContent = t("sheet.draft");
-    $("#statCount").textContent = "0";
-    $("#statChars").textContent = "0";
-    $("#doneStrip").classList.remove("on");
+    s.material = mi ? mi.value.trim() : (s.material || "");
+    s.outline = outlineFrom(s.material);
+    s.status = "thinking";
+    s.sheet = "";
+    s.thinkStartedAt = Date.now();
+    s.actions = [];
+    s.blocks = [];
+    s.done = 0;
+    s.slotCursor = 0;
+    resetRun(s);
+    renderSession();
     setStatus("thinking");
+    renderSessionList();
+    scheduleSave();
 
     const lines = $$(".tl");
     lines.forEach(function(el){ el.classList.remove("show"); });
     lines.forEach(function(el,i){ setTimeout(function(){ el.classList.add("show"); beep(660+i*80,0.1); }, 300 + i*440); });
 
     const t0 = Date.now();
-    askModel(task).then(function(r){
+    const material = s.material;
+    askModel(task, material).then(function(r){
+      if(s.cancelled || s.runId !== runId || sessions.indexOf(s) < 0) return;
       const ms = r.dur ? Math.round(r.dur * 1000) : (Date.now() - t0);
-      finishBegin(task, r.items, r.via === "cache" ? "cache" : "live", ms, r.model);
+      finishBegin(s, task, r.items, r.via === "cache" ? "cache" : "live", ms, r.model, runId);
     }).catch(function(e){
+      if(s.cancelled || s.runId !== runId || sessions.indexOf(s) < 0) return;
       const err = String(e && e.message || e);
       const limited = err.indexOf("LIMIT") === 0;
-      finishBegin(task, null, limited ? "limit" : "script", Date.now() - t0);
+      finishBegin(s, task, null, limited ? "limit" : "script", Date.now() - t0, "", runId);
     });
   }
 
-  function finishBegin(task, items, mode, elapsedMs, modelName){
+  function finishBegin(s, task, items, mode, elapsedMs, modelName, runId){
     const wait = Math.max(0, 1500 - elapsedMs);
     setTimeout(function(){
-      clearInterval(window.__thinkTick);
-      if(state.cancelled) return;
-      $("#thinking").hidden = true;
+      if(s.cancelled || s.runId !== runId || sessions.indexOf(s) < 0) return;
+      s.thinkStartedAt = 0;
+      s.status = "ready";
+      let kind = "fail", note = "";
       if(items && items.length >= 2){
-        applyModel(task, items);
+        applyModel(s, task, items);
         if(mode === "cache"){
-          setStatus("cache");
+          kind = "cache"; note = "";
         }else{
           const secs = elapsedMs ? (elapsedMs / 1000).toFixed(1) + "s" : "";
-          setStatus("live", (modelName || "在线") + (secs ? "（" + secs + "）" : ""));
+          kind = "live"; note = (modelName || "在线") + (secs ? "（" + secs + "）" : "");
         }
       }else{
-        applyPreset(guessKey(task), task);
-        setStatus(mode === "limit" ? "limit" : "fail");
-        flash(mode === "limit" ? t("flash.limit") : t("flash.fail"));
+        applyPreset(s, guessKey(task), task);
+        kind = (mode === "limit") ? "limit" : "fail";
+        note = "";
       }
-      $("#sheetTitle").textContent = state.sheet;
-      $("#pageTitle").textContent = state.task;
-      renderActions();
+      s.statusKind = kind;
+      s.statusNote = note;
+      s.updatedAt = Date.now();
+      renderSessionList();
+      scheduleSave();
+      if(s === state){
+        renderSession();
+        if(!(items && items.length >= 2)){
+          flash(mode === "limit" ? t("flash.limit") : t("flash.fail"));
+        }
+        setStatus(kind, note);
+      }
     }, wait);
   }
 
@@ -1292,16 +1418,23 @@ svg { display: block; }
     if(!box) return;
     if(!state.outline.length){ box.hidden = true; box.innerHTML = ""; $("#blocks").hidden = false; return; }
     box.hidden = false;
-    $("#emptyHint").style.display = "none";
-    state.slotCursor = 0;
     $("#blocks").hidden = true;
     box.innerHTML = '<div class="matlabel"><span>' + t("meta.slots", state.outline.length) + '</span></div>' +
-      state.outline.map(function(t, i){
+      state.outline.map(function(title, i){
         return '<div class="slot" data-slot="' + i + '">' +
           '<div class="idx">' + (i + 1) + '</div>' +
-          '<div class="scol"><div class="stitle">' + t + '</div><div class="sbody"></div></div>' +
+          '<div class="scol"><div class="stitle">' + title + '</div><div class="sbody"></div></div>' +
         '</div>';
       }).join("");
+    let filled = 0;
+    state.blocks.forEach(function(b){
+      if(filled >= state.outline.length || !b) return;
+      if(b.kind === "file") return;
+      fillSlot(filled, b);
+      filled++;
+    });
+    state.slotCursor = filled;
+    $("#emptyHint").style.display = state.blocks.length ? "none" : "block";
   }
 
   function fillSlot(i, block){
@@ -1311,6 +1444,194 @@ svg { display: block; }
     const body = el.querySelector(".sbody");
     if(body){ body.innerHTML = blockHTML(block); }
     $("#emptyHint").style.display = "none";
+  }
+
+  function sessionChars(s){
+    return s.blocks.reduce(function(n, b){ return n + plainText(b).replace(/\s/g, "").length; }, 0);
+  }
+
+  function sessionMeta(s){
+    if(s.status === "thinking") return t("side.thinking");
+    if(s.actions.length && s.done >= s.actions.length) return t("side.done");
+    if(s.running) return fmt(s.elapsed) + " · " + t("side.progress", s.done, s.actions.length);
+    if(s.actions.length) return t("side.progress", s.done, s.actions.length);
+    return t("side.draft");
+  }
+
+  function renderSessionList(){
+    const box = $("#sessionList");
+    if(!box) return;
+    box.innerHTML = "";
+    sessions.forEach(function(s){
+      const label = s.title || s.task || t("side.untitled");
+      const dot = s.status === "thinking" ? "think" : (s.running ? "run" : (s.status === "done" ? "done" : ""));
+      const row = document.createElement("div");
+      row.className = "sess" + (s === state ? " on" : "");
+      row.setAttribute("data-id", s.id);
+      row.innerHTML =
+        '<button type="button" class="sess-open" title="' + esc(label) + '"' + (s === state ? ' aria-current="true"' : '') + '>' +
+          '<i class="sess-dot ' + dot + '"></i>' +
+          '<span class="sess-txt"><span class="sess-name">' + esc(label) + '</span>' +
+          '<span class="sess-meta">' + esc(sessionMeta(s)) + '</span></span>' +
+        '</button>' +
+        '<button type="button" class="sess-x" aria-label="' + esc(t("side.delete")) + '" title="' + esc(t("side.delete")) + '">×</button>';
+      row.querySelector(".sess-open").addEventListener("click", function(){ switchSession(s.id); });
+      row.querySelector(".sess-x").addEventListener("click", function(e){ e.stopPropagation(); deleteSession(s.id); });
+      box.appendChild(row);
+    });
+  }
+
+  function switchSession(id){
+    if(id === state.id) return;
+    clearTimeout(preTimer);
+    saveSessions();
+    const next = sessions.filter(function(s){ return s.id === id; })[0];
+    if(!next) return;
+    state = next;
+    saveSessions();
+    renderSession();
+  }
+
+  function newSession(){
+    clearTimeout(preTimer);
+    if(!state.started && !state.task && !state.material && !state.actions.length){
+      const input = $("#taskInput");
+      if(input){ input.focus(); input.select(); }
+      return;
+    }
+    saveSessions();
+    const s = newSessionData();
+    sessions.unshift(s);
+    state = s;
+    saveSessions();
+    renderSession();
+    const input = $("#taskInput");
+    if(input) input.focus();
+  }
+
+  function deleteSession(id){
+    const idx = sessions.map(function(s){ return s.id; }).indexOf(id);
+    if(idx < 0) return;
+    if(!window.confirm(t("side.confirm"))) return;
+    const gone = sessions[idx];
+    gone.cancelled = true;
+    stopTimer(gone);
+    if(sessions.length === 1){
+      sessions[0] = newSessionData();
+      state = sessions[0];
+    }else{
+      sessions.splice(idx, 1);
+      if(state.id === id) state = sessions[Math.min(idx, sessions.length - 1)];
+    }
+    saveSessions();
+    renderSession();
+    renderSessionList();
+  }
+
+  function renderRecord(){
+    const s = state;
+    $("#blocks").innerHTML = "";
+    if(s.outline.length){ renderSlots(); return; }
+    $("#slots").hidden = true;
+    $("#slots").innerHTML = "";
+    $("#blocks").hidden = false;
+    s.blocks.forEach(function(b){ renderBlock(b); });
+    $("#emptyHint").style.display = s.blocks.length ? "none" : "block";
+  }
+
+  function renderSession(){
+    const s = state;
+    renderSessionList();
+    const started = !!s.started;
+    $("#entryBox").hidden = started;
+    $("#feedBox").hidden = !started;
+    $("#taskInput").value = s.task || "";
+    $("#matInput").value = s.material || "";
+    $("#startBtn").disabled = !String(s.task || "").trim();
+    syncMatCount();
+
+    if(!started){
+      $("#thinking").hidden = true;
+      $("#actList").innerHTML = "";
+      $("#taskLabel").textContent = "";
+      $("#pageTitle").textContent = "";
+      $("#pageSub").textContent = t("page.sub");
+      $("#sheetTitle").textContent = t("sheet.draft");
+      $("#statCount").textContent = "0";
+      $("#statChars").textContent = "0";
+      $("#doneStrip").classList.remove("on");
+      $("#doneStrip").textContent = "";
+      $("#blocks").innerHTML = "";
+      $("#blocks").hidden = false;
+      $("#slots").innerHTML = "";
+      $("#slots").hidden = true;
+      $("#emptyHint").style.display = "block";
+      $("#rail").innerHTML = "";
+      $("#live").classList.remove("on");
+      setStatus(s.statusKind || "idle", s.statusNote || "");
+      return;
+    }
+
+    $("#taskLabel").textContent = s.task;
+    $("#pageTitle").textContent = s.task;
+    $("#sheetTitle").textContent = s.sheet || t("sheet.draft");
+    const thinking = s.status === "thinking";
+    $("#thinking").hidden = !thinking;
+
+    if(thinking){
+      $("#actList").innerHTML = "";
+      $("#live").classList.remove("on");
+      $("#blocks").innerHTML = "";
+      $("#blocks").hidden = false;
+      $("#slots").innerHTML = "";
+      $("#slots").hidden = true;
+      $("#emptyHint").style.display = "block";
+      $("#rail").innerHTML = "";
+      $("#clock").textContent = "00:00";
+      $("#statCount").textContent = "0";
+      $("#statChars").textContent = "0";
+      $("#pageSub").textContent = t("page.sub");
+      $("#sheetTitle").textContent = t("sheet.draft");
+      $("#doneStrip").classList.remove("on");
+      $("#doneStrip").textContent = "";
+      $("#counter").textContent = t("feed.counter0");
+      $("#foldLeft").textContent = t("fold.leftIdle");
+      $("#foldLabel").textContent = t("fold.rightIdle");
+      $$(".tl").forEach(function(el){ el.classList.add("show"); });
+      $("#thinkClock").textContent = s.thinkStartedAt ? Math.round((Date.now() - s.thinkStartedAt) / 1000) : 0;
+      setStatus("thinking");
+      return;
+    }
+
+    if(!s.actions.length){
+      $("#actList").innerHTML = "";
+      $("#blocks").innerHTML = "";
+      $("#blocks").hidden = false;
+      $("#slots").innerHTML = "";
+      $("#slots").hidden = true;
+      $("#emptyHint").style.display = "block";
+      $("#rail").innerHTML = "";
+      $("#counter").textContent = t("feed.counter0");
+      $("#foldLeft").textContent = t("fold.leftIdle");
+      $("#foldLabel").textContent = t("fold.rightIdle");
+    }else{
+      renderRecord();
+      renderActions();
+    }
+    $("#live").classList.toggle("on", !!s.running);
+    $("#clock").textContent = fmt(s.elapsed || 0);
+    const chars = sessionChars(s);
+    $("#statCount").textContent = s.done || 0;
+    $("#statChars").textContent = chars;
+    $("#pageSub").textContent = (s.done > 0) ? t("page.subDone", s.done, chars) : t("page.sub");
+    if(s.actions.length && s.done >= s.actions.length){
+      $("#doneStrip").textContent = t("strip.done", s.actions.length, chars, fmt(s.elapsed || 0));
+      $("#doneStrip").classList.add("on");
+    }else{
+      $("#doneStrip").classList.remove("on");
+      $("#doneStrip").textContent = "";
+    }
+    setStatus(s.statusKind || "idle", s.statusNote || "");
   }
 
   function renderRail(){
@@ -1330,16 +1651,17 @@ svg { display: block; }
     pending.forEach(function(a, n){
       const isNow = n === 0;
       const idx = state.actions.indexOf(a);
+      const runningNow = state.running && state.cursor === idx;
       const el = document.createElement("div");
       el.className = "act " + (isNow ? "now" : "later");
       el.innerHTML =
         '<div class="acthead">' +
           '<div class="num">' + (idx + 1) + '</div>' +
-          '<div><div class="txt">' + a.t + '</div>' +
-          '<div class="out"><b>' + t("act.out") + '</b>' + (a.out || t("out.none")) + '</div></div>' +
+          '<div><div class="txt">' + esc(a.t) + '</div>' +
+          '<div class="out"><b>' + t("act.out") + '</b>' + esc(a.out || t("out.none")) + '</div></div>' +
         '</div>' +
         (isNow
-          ? '<button class="go">' + t("act.go") + '</button>' +
+          ? '<button class="go"' + (runningNow ? ' disabled style="opacity:.55"' : '') + '>' + (runningNow ? t("act.doing") : t("act.go")) + '</button>' +
             '<div class="tools-row">' +
               '<button class="tmicro" data-act="swap">' + t("act.swap") + '</button>' +
               '<button class="tmicro" data-act="up">' + t("act.up") + '</button>' +
@@ -1383,12 +1705,13 @@ svg { display: block; }
   }
 
   async function swapStep(i){
-    const a = state.actions[i];
+    const s = state;
+    const a = s.actions[i];
     if(!a) return;
     const btn = document.querySelector('[data-act="swap"]');
     if(btn){ btn.textContent = t("flash.swapBusy"); btn.disabled = true; }
 
-    const others = state.actions.filter(function(x){ return x !== a; }).slice(0, 6)
+    const others = s.actions.filter(function(x){ return x !== a; }).slice(0, 6)
       .map(function(x){ return "- " + x.t; }).join("\n");
     const ask = (LANG === "en") ? [
       "The user does not like this step. Offer a different one that is smaller and easier to start.",
@@ -1413,6 +1736,7 @@ svg { display: block; }
       if(r && r.length >= 1) picked = r[0];
     }catch(e){}
 
+    if(sessions.indexOf(s) < 0) return;
     if(!picked){
       const v = localVariant(a.t);
       picked = { t: v.t, out: v.out, sec: 45 };
@@ -1420,19 +1744,25 @@ svg { display: block; }
     a.t = capT(picked.t) || a.t;
     a.out = capO(picked.out) || t("out.smaller");
     a.sec = picked.sec || 60;
-    renderActions();
-    flash(t("flash.swapped"));
-    beep(520, 0.08);
-    syncTail(i);
+    s.updatedAt = Date.now();
+    if(s === state){
+      renderActions();
+      flash(t("flash.swapped"));
+      beep(520, 0.08);
+    }
+    scheduleSave();
+    renderSessionList();
+    syncTail(i, s);
   }
 
-  async function syncTail(i){
-    const tail = state.actions.slice(i + 1);
+  async function syncTail(i, owner){
+    const s = owner || state;
+    const tail = s.actions.slice(i + 1);
     if(!tail.length) return;
     if(tail.some(function(a){ return a.done; })) return;
-    $("#foldLabel").textContent = t("fold.syncing", tail.length);
+    if(s === state) $("#foldLabel").textContent = t("fold.syncing", tail.length);
 
-    const fixed = state.actions.slice(0, i + 1);
+    const fixed = s.actions.slice(0, i + 1);
     const ask = (LANG === "en") ? [
       "Steps already fixed (do not repeat):",
       fixed.map(function(a, k){ return (k + 1) + ". " + a.t + " (output: " + (a.out || "") + ")"; }).join("\n"),
@@ -1450,22 +1780,29 @@ svg { display: block; }
         { role:"system", content: (LANG === "en") ? "You break tasks into 2-minute actions, continuing from existing steps. Output JSON only." : "你把任务拆成 2 分钟动作，承接已有步骤继续往下排，只输出 JSON。" },
         { role:"user", content: ask }
       ], 22000);
-      if(items && items.length){
+      if(items && items.length && sessions.indexOf(s) >= 0){
         const fresh = items.slice(0, tail.length).map(function(x){
-          const t = capT(x.t);
+          const step = capT(x.t);
           const o = capO(x.out) || t("out.none");
-          return { t: t, out: capO(x.out), sec: x.sec || 90,
-                   done: false, block: { kind:"out", tag: t, text: o } };
+          return { t: step, out: capO(x.out), sec: x.sec || 90,
+                   done: false, block: { kind:"out", tag: step, text: o } };
         });
         while(fresh.length < tail.length) fresh.push(tail[fresh.length]);
-        state.actions = state.actions.slice(0, i + 1).concat(fresh);
-        renderActions();
-        flash(t("flash.tailSynced"));
+        s.actions = s.actions.slice(0, i + 1).concat(fresh);
+        s.updatedAt = Date.now();
+        if(s === state){
+          renderActions();
+          flash(t("flash.tailSynced"));
+        }
+        renderSessionList();
+        scheduleSave();
         return;
       }
     }catch(e){}
-    renderActions();
-    flash(t("flash.tailFailed"));
+    if(s === state){
+      renderActions();
+      flash(t("flash.tailFailed"));
+    }
   }
 
   function isCreate(t){ return /新建|创建|建一|画表|画两行|打开|列一/.test(t); }
@@ -1485,7 +1822,9 @@ svg { display: block; }
     const tmp = state.actions[i];
     state.actions[i] = state.actions[tgt];
     state.actions[tgt] = tmp;
+    state.updatedAt = Date.now();
     renderActions();
+    scheduleSave();
     flash(t("flash.orderOk"));
   }
 
@@ -1539,6 +1878,7 @@ svg { display: block; }
   }
 
   function editStep(i){
+    const s = state;
     const el = document.querySelector(".act.now .txt");
     if(!el) return;
     el.setAttribute("contenteditable", "true");
@@ -1550,10 +1890,10 @@ svg { display: block; }
     const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
     const save = function(){
       const v = el.textContent.replace(/\s+/g, " ").trim();
-      if(v) state.actions[i].t = v;
+      if(v && s.actions[i]) s.actions[i].t = v;
       el.removeAttribute("contenteditable");
-      renderActions();
-      flash(t("flash.edited"));
+      if(s === state){ renderActions(); flash(t("flash.edited")); }
+      scheduleSave();
     };
     el.addEventListener("blur", save, { once: true });
     el.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); el.blur(); } });
@@ -1564,8 +1904,11 @@ svg { display: block; }
     stopTimer(); state.running = false; $("#live").classList.remove("on");
     state.actions.splice(i, 1);
     state.cursor = 0;
+    state.updatedAt = Date.now();
     renderActions();
     updateStats();
+    renderSessionList();
+    scheduleSave();
     flash(t("flash.deleted"));
   }
 
@@ -1577,17 +1920,43 @@ svg { display: block; }
     $("#clock").textContent = "00:00";
     beep(520, 0.12);
     startTimer();
+    renderSessionList();
     $$(".act.now .go").forEach(function(b){ b.textContent = t("act.doing"); b.disabled = true; b.style.opacity = .55; });
   }
 
-  function startTimer(){
-    stopTimer();
-    state.timer = setInterval(function(){
-      state.elapsed++;
-      $("#clock").textContent = fmt(state.elapsed);
-    }, 1000);
+  let elapsedTicker = null;
+  function tickElapsed(){
+    let any = false;
+    sessions.forEach(function(s){
+      if(s.running){
+        s.elapsed++;
+        any = true;
+        const meta = document.querySelector('.sess[data-id="' + s.id + '"] .sess-meta');
+        if(meta) meta.textContent = sessionMeta(s);
+      }
+    });
+    if(state.running){
+      const el = $("#clock");
+      if(el) el.textContent = fmt(state.elapsed);
+    }
+    if(!any){
+      clearInterval(elapsedTicker);
+      elapsedTicker = null;
+    }
   }
-  function stopTimer(){ if(state.timer){ clearInterval(state.timer); state.timer = null; } }
+  function startTimer(){
+    state.running = true;
+    if(!elapsedTicker) elapsedTicker = setInterval(tickElapsed, 1000);
+    scheduleSave();
+  }
+  function stopTimer(s){
+    const x = s || state;
+    x.running = false;
+    if(!sessions.some(function(v){ return v.running; }) && elapsedTicker){
+      clearInterval(elapsedTicker);
+      elapsedTicker = null;
+    }
+  }
 
   function complete(){
     stopTimer();
@@ -1607,7 +1976,10 @@ svg { display: block; }
     }
     beep(720, 0.12); beep(980, 0.15, 0.09);
     $("#live").classList.remove("on");
+    state.updatedAt = Date.now();
     updateStats();
+    renderSessionList();
+    scheduleSave();
     if(state.done >= state.actions.length){ finishAll(); }
     else { renderActions(); }
   }
@@ -1619,12 +1991,14 @@ svg { display: block; }
     a.t = t("stuck.prefix") + a.t;
     a.sec = 30;
     a.out = t("stuck.out");
+    state.updatedAt = Date.now();
     renderActions();
     const btn = $(".act.now .go");
     if(btn){ btn.textContent = t("act.rebuilding"); }
     state.elapsed = 0;
     $("#clock").textContent = "00:00";
     startTimer();
+    scheduleSave();
     flash(t("flash.stuck"));
     beep(392, 0.1);
   }
@@ -1691,7 +2065,7 @@ svg { display: block; }
   }
 
   function updateStats(){
-    const chars = state.blocks.reduce(function(n,b){ return n + plainText(b).replace(/\s/g,"").length; }, 0);
+    const chars = sessionChars(state);
     setStat($("#statCount"), state.done);
     setStat($("#statChars"), chars);
     if(state.done > 0){
@@ -1701,33 +2075,42 @@ svg { display: block; }
   }
 
   function finishAll(){
+    state.status = "done";
+    state.statusKind = "idle";
+    state.statusNote = "";
+    state.updatedAt = Date.now();
     const strip = $("#doneStrip");
     strip.textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(state.elapsed));
     strip.classList.add("on");
     beep(660,0.12); beep(880,0.14,0.1); beep(1180,0.2,0.22);
     renderActions();
+    renderSessionList();
+    scheduleSave();
   }
 
   function resetAll(){
-    stopTimer();
-    state.running = false;
-    $("#entryBox").hidden = false;
-    $("#feedBox").hidden = true;
-    $("#taskInput").value = "";
-    $("#startBtn").disabled = true;
-    $("#thinking").hidden = true;
-    $("#blocks").innerHTML = "";
-    state.outline = [];
-    $("#slots").hidden = true;
-    $("#slots").innerHTML = "";
-    $("#emptyHint").style.display = "block";
-    $("#sheetTitle").textContent = t("sheet.draft");
-    $("#pageTitle").textContent = "";
-    $("#pageSub").textContent = t("page.sub");
-    $("#statCount").textContent = "0";
-    $("#statChars").textContent = "0";
-    $("#doneStrip").classList.remove("on");
-    setStatus("idle");
+    const s = state;
+    s.cancelled = true;
+    stopTimer(s);
+    s.task = "";
+    s.sheet = "";
+    s.title = "";
+    s.actions = [];
+    s.blocks = [];
+    s.cursor = 0;
+    s.done = 0;
+    s.elapsed = 0;
+    s.material = "";
+    s.outline = [];
+    s.slotCursor = 0;
+    s.started = false;
+    s.status = "draft";
+    s.statusKind = "idle";
+    s.statusNote = "";
+    s.thinkStartedAt = 0;
+    s.updatedAt = Date.now();
+    renderSession();
+    scheduleSave();
   }
 
   function syncMatCount(){
@@ -1738,15 +2121,26 @@ svg { display: block; }
       : t("mat.count", v.length, false);
   }
 
-  $("#matInput").addEventListener("input", syncMatCount);
+  $("#matInput").addEventListener("input", function(e){
+    state.material = e.target.value;
+    syncMatCount();
+    scheduleSave();
+  });
 
   $("#matDemo").addEventListener("click", function(){
-    $("#matInput").value = (LANG === "en") ? DEMO_MATERIAL_EN : DEMO_MATERIAL;
+    const demo = (LANG === "en") ? DEMO_MATERIAL_EN : DEMO_MATERIAL;
+    $("#matInput").value = demo;
+    state.material = demo;
     syncMatCount();
     if(!$("#taskInput").value.trim()){
-      $("#taskInput").value = t("auto.task");
+      const label = t("auto.task");
+      $("#taskInput").value = label;
+      state.task = label;
+      state.title = label;
       $("#startBtn").disabled = false;
     }
+    scheduleSave();
+    renderSessionList();
   });
 
   async function pdfToText(file){
@@ -1777,12 +2171,18 @@ svg { display: block; }
         text = await file.text();
       }
       $("#matInput").value = text.slice(0, 4000);
+      state.material = $("#matInput").value;
       syncMatCount();
       flash(t("flash.fileOk", file.name, text.length));
       if(!$("#taskInput").value.trim()){
-        $("#taskInput").value = file.name.replace(/\.[^.]+$/, "");
+        const label = file.name.replace(/\.[^.]+$/, "");
+        $("#taskInput").value = label;
+        state.task = label;
+        state.title = label;
         $("#startBtn").disabled = false;
       }
+      scheduleSave();
+      renderSessionList();
     }catch(err){
       flash(t("flash.fileFail", err.message || "unknown"));
     }
@@ -1790,12 +2190,18 @@ svg { display: block; }
 
   $("#taskInput").addEventListener("input", function(e){
     const v = e.target.value.trim();
+    state.task = v;
+    state.title = v.slice(0, 40);
+    state.updatedAt = Date.now();
     $("#startBtn").disabled = v.length === 0;
     if(v.length >= 4) prefetchSoon(v);
+    scheduleSave();
+    renderSessionList();
   });
   $("#taskInput").addEventListener("keydown", function(e){
     if(e.key === "Enter" && $("#taskInput").value.trim()) begin($("#taskInput").value.trim());
   });
+  $("#newTaskBtn").addEventListener("click", newSession);
   $("#startBtn").addEventListener("click", function(){
     const v = $("#taskInput").value.trim();
     if(v) begin(v);
@@ -1804,8 +2210,12 @@ svg { display: block; }
     c.addEventListener("click", function(){
       const label = presets()[c.getAttribute("data-preset")].label;
       $("#taskInput").value = label;
+      state.task = label;
+      state.title = label;
       $("#startBtn").disabled = false;
       prefetch(label);
+      scheduleSave();
+      renderSessionList();
       flash(t("flash.chip"));
     });
   });
@@ -1816,14 +2226,15 @@ svg { display: block; }
   });
 
   $("#skipToScript").addEventListener("click", function(){
-    state.cancelled = true;
-    clearInterval(window.__thinkTick);
-    $("#thinking").hidden = true;
-    applyPreset(guessKey(state.task || $("#taskInput").value.trim()), state.task || $("#taskInput").value.trim());
-    setStatus("fail", "模型：脚本");
-    $("#sheetTitle").textContent = state.sheet;
-    $("#pageTitle").textContent = state.task;
-    renderActions();
+    const s = state;
+    s.cancelled = true;
+    s.thinkStartedAt = 0;
+    const task = s.task || $("#taskInput").value.trim();
+    applyPreset(s, guessKey(task), task);
+    s.statusKind = "fail";
+    s.statusNote = (LANG === "en") ? "Model: script" : "模型：脚本";
+    scheduleSave();
+    renderSession();
     flash(t("flash.skip"));
   });
 
@@ -1839,7 +2250,7 @@ svg { display: block; }
       applyLang();
       const inFlow = !document.querySelector("#feedBox").hidden && state.task;
       if(inFlow && state.actions.length){
-        if(state.done === 0){
+        if(state.done === 0 && state.status !== "thinking"){
           flash(LANG === "zh" ? "已切换为中文，正在按中文重新拆解" : "Language: English, re-breaking it down in English");
           begin(state.task);
         }else{
@@ -1852,10 +2263,10 @@ svg { display: block; }
   });
 
   $("#soundBtn").addEventListener("click", function(){
-    state.sound = !state.sound;
-    this.textContent = state.sound ? t("btn.soundOn") : t("btn.soundOff");
-    this.classList.toggle("on", state.sound);
-    if(state.sound) beep(600, 0.1);
+    soundOn = !soundOn;
+    this.textContent = soundOn ? t("btn.soundOn") : t("btn.soundOff");
+    this.classList.toggle("on", soundOn);
+    if(soundOn) beep(600, 0.1);
   });
 
   $("#cfgBtn").addEventListener("click", function(){
@@ -1881,33 +2292,43 @@ svg { display: block; }
 
   $("#autoBtn").addEventListener("click", function(){
     resetAll();
-    $("#entryBox").hidden = true;
-    $("#feedBox").hidden = false;
-    $("#thinking").hidden = true;
-    $("#taskInput").value = t("auto.task");
-    $("#startBtn").disabled = false;
-    $("#taskLabel").textContent = t("auto.task");
-    applyPreset("lab", t("auto.task"));
-    $("#sheetTitle").textContent = state.sheet;
-    $("#pageTitle").textContent = state.task;
-    renderActions();
-    setStatus("fail", "模型：脚本");
+    const demo = state;
+    applyPreset(demo, "lab", t("auto.task"));
+    demo.statusKind = "fail";
+    demo.statusNote = (LANG === "en") ? "Model: script" : "模型：脚本";
+    renderSession();
+    setStatus("fail", demo.statusNote);
     let step = 0;
     const tick = setInterval(function(){
+      if(state !== demo){ clearInterval(tick); return; }
       if(step >= 4){ clearInterval(tick); return; }
       startStep(step);
       state.elapsed = 14 + step * 12;
       $("#clock").textContent = fmt(state.elapsed);
-      setTimeout(function(){ complete(); }, 900);
+      setTimeout(function(){ if(state === demo) complete(); }, 900);
       step++;
     }, 2100);
   });
 
+  setInterval(function(){
+    if(state.status === "thinking" && state.thinkStartedAt){
+      const el = $("#thinkClock");
+      if(el) el.textContent = Math.round((Date.now() - state.thinkStartedAt) / 1000);
+    }
+  }, 500);
+  setInterval(function(){
+    if(sessions.some(function(s){ return s.running; })) scheduleSave();
+  }, 5000);
+  window.addEventListener("beforeunload", saveSessions);
+
   applyLang();
-  setStatus("idle");
+  if(state.status === "draft") setStatus("idle");
   fetch("/api/config", { cache: "no-store" }).then(function(r){ return r.ok ? r.json() : null; })
     .then(function(c){
-      if(c && c.hasKey){ SERVER_CFG = c; setStatus("server", c.model); }
+      if(c && c.hasKey){
+        SERVER_CFG = c;
+        if(state.status === "draft") setStatus("server", c.model);
+      }
     })
     .catch(function(){});
 })();
