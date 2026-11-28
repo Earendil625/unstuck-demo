@@ -2176,7 +2176,7 @@ svg { display: block; }
     for(let i = 1; i <= pages; i++){
       const page = await doc.getPage(i);
       const content = await page.getTextContent();
-      out += content.items.map(function(it){ return it.text; }).join(" ") + "\n";
+      out += content.items.map(function(it){ return it.str || it.text || ""; }).join(" ") + "\n";
     }
     return out.trim();
   }
