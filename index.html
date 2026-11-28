@@ -229,6 +229,16 @@ svg { display: block; }
 .secondary { flex: 0 0 auto; height: 48px; padding: 0 var(--space-md); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 500; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
 .secondary:hover { border-color: var(--color-muted); color: var(--color-ink); transform: translateY(-1px); }
 .secondary:active { transform: translateY(1px); }
+.target-picker, .time-extensions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-top: var(--space-sm); }
+.target-picker label, .target-picker button, .target-picker select, .target-picker input, .time-extensions button { font: inherit; font-size: var(--text-xs); }
+.target-picker select, .target-picker input, .target-picker button, .time-extensions button { min-height: 36px; padding: 6px 10px; border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); color: var(--color-ink); background: var(--color-paper); }
+.target-picker input { width: 90px; }
+.target-picker button, .time-extensions button { cursor: pointer; }
+.target-picker [hidden], .time-notice[hidden], .time-hint[hidden] { display: none; }
+.target-summary, .time-overtime, .time-hint { font-size: var(--text-xs); line-height: 1.6; margin: var(--space-xs) 0; overflow-wrap: anywhere; }
+.time-notice { margin: var(--space-sm) 0; padding: var(--space-sm); border-left: 3px solid var(--color-accent); background: var(--color-accent-soft); font-size: var(--text-sm); line-height: 1.6; }
+.time-notice p { margin: 0 0 var(--space-xs); }
+.livetime { flex-wrap: wrap; }
 .live .row { flex-wrap: wrap; }
 .live .row .primary { flex-basis: 100%; }
 .live .row .secondary { flex: 1; }
@@ -446,6 +456,17 @@ svg { display: block; }
       <div id="actList"></div>
       <div class="live" id="live">
         <div class="livetime"><b id="clock">00:00</b><span id="timerStatus" role="status" data-i18n="live.timer">正向计时，不倒数</span></div>
+        <p class="target-summary" id="targetSummary"></p>
+        <p class="time-overtime" id="timeOvertime"></p>
+        <div class="time-notice" id="timeNotice" hidden>
+          <p id="timeNoticeText" role="status" aria-live="polite"></p>
+          <button type="button" class="tmicro" id="dismissTimeNotice" data-i18n="limit.keep">知道了，继续计时</button>
+        </div>
+        <div class="time-extensions">
+          <button type="button" id="extendTwo" data-i18n="limit.add2">＋2 分钟</button>
+          <button type="button" id="extendFive" data-i18n="limit.add5">＋5 分钟</button>
+        </div>
+        <p class="time-hint" id="timeHint" hidden><span data-i18n="limit.hint">这一步是不是有点大？可以点「卡住了」把它拆小一点。</span></p>
         <div class="row">
           <button type="button" class="primary" id="doneBtn" data-i18n="btn.done">做完了</button>
           <button type="button" class="secondary" id="pauseBtn" data-i18n="btn.pause">暂停任务</button>
@@ -648,6 +669,12 @@ svg { display: block; }
       "think.0":"先看这件事最后要交什么","think.1":"切成一块一块能交出去的东西","think.2":"把第一块压到 2 分钟以内",
       "think.note":"模型正在拆，通常 5 到 12 秒，已用","think.noteAfter":"秒","think.skip":"先看预置版本",
       "live.timer":"正向计时，不倒数","btn.done":"做完了","btn.stuck":"卡住了","btn.rebuild":"整批重拆",
+      "limit.label":"本步目标","limit.min":function(n){ return n + " 分钟"; },"limit.custom":"自定义",
+      "limit.customLabel":"目标分钟数","limit.apply":"设置","limit.invalid":"请输入 1 到 1440 的整数分钟数。",
+      "limit.summary":function(used,goal){ return "本步累计 " + used + " / 目标 " + goal; },
+      "limit.over":function(v){ return "已超出目标 " + v; },"limit.reached":"时间到了，还需要一点时间吗？可以延长、暂停或点击「做完了」。",
+      "limit.keep":"知道了，继续计时","limit.add2":"＋2 分钟","limit.add5":"＋5 分钟",
+      "limit.hint":"这一步是不是有点大？可以点「卡住了」把它拆小一点。","limit.side":"已到目标时长",
       "live.paused":"已暂停，进度已保存","btn.pause":"暂停任务","btn.resume":"继续任务",
       "stat.count":"产物","stat.chars":"字数",
       "empty.0":"一段字","empty.1":"一张表","empty.2":"一行结论",
@@ -733,6 +760,12 @@ svg { display: block; }
       "think.0":"First: what has to be handed in","think.1":"Cut it into pieces you can hand in","think.2":"Squeeze the first piece under 2 minutes",
       "think.note":"The model is breaking it down, usually 5 to 12 seconds, elapsed","think.noteAfter":"s","think.skip":"See the preset version",
       "live.timer":"counts up, never down","btn.done":"Done","btn.stuck":"Stuck","btn.rebuild":"Re-break all",
+      "limit.label":"Step target","limit.min":function(n){ return n + " min"; },"limit.custom":"Custom",
+      "limit.customLabel":"Target in minutes","limit.apply":"Set","limit.invalid":"Enter a whole number from 1 to 1440 minutes.",
+      "limit.summary":function(used,goal){ return "Step total " + used + " / target " + goal; },
+      "limit.over":function(v){ return "Over target by " + v; },"limit.reached":"Time is up. Need a little longer? Extend, pause, or tap Done.",
+      "limit.keep":"Got it, keep timing","limit.add2":"+2 min","limit.add5":"+5 min",
+      "limit.hint":"Is this step too big? Tap Stuck to make it smaller.","limit.side":"target reached",
       "live.paused":"Paused — progress saved","btn.pause":"Pause task","btn.resume":"Resume task",
       "stat.count":"outputs","stat.chars":"words",
       "empty.0":"a paragraph","empty.1":"a table","empty.2":"a line of conclusion",
@@ -990,6 +1023,12 @@ svg { display: block; }
         const s = Object.assign(newSessionData(), r);
         s.id = (typeof r.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(r.id)) ? r.id : s.id;
         s.actions = Array.isArray(r.actions) ? r.actions.filter(function(a){ return a && typeof a === "object" && a.t; }) : [];
+        s.actions.forEach(function(a){
+          if(a.targetSec != null) a.targetSec = stepTarget(a);
+          a.extensionCount = Math.max(0, Math.floor(Number(a.extensionCount) || 0));
+          a.limitNotified = a.limitNotified === true;
+          a.limitDismissed = a.limitDismissed === true;
+        });
         s.blocks = Array.isArray(r.blocks) ? r.blocks.filter(function(b){ return b && typeof b === "object"; }) : [];
         s.outline = Array.isArray(r.outline) ? r.outline : [];
         s.running = false;
@@ -1523,6 +1562,7 @@ svg { display: block; }
     if(s.status === "thinking") return t("side.thinking");
     if(s.actions.length && s.done >= s.actions.length) return t("side.done");
     if(s.paused) return t("side.paused") + " · " + fmt(s.elapsed) + " · " + t("side.progress", s.done, s.actions.length);
+    if(s.running && stepWork(s.actions[s.cursor]) >= stepTarget(s.actions[s.cursor])) return t("limit.side") + " · " + fmt(s.elapsed);
     if(s.running) return fmt(s.elapsed) + " · " + t("side.progress", s.done, s.actions.length);
     if(s.actions.length) return t("side.progress", s.done, s.actions.length);
     return t("side.draft");
@@ -1744,7 +1784,7 @@ svg { display: block; }
           '<div class="out"><b>' + t("act.out") + '</b>' + esc(a.out || t("out.none")) + '</div></div>' +
         '</div>' +
         (isNow
-          ? '<button class="go"' + (runningNow || pausedNow ? ' disabled style="opacity:.55"' : '') + '>' + (pausedNow ? t("act.paused") : (runningNow ? t("act.doing") : t("act.go"))) + '</button>' +
+          ? ((!runningNow && !pausedNow) ? targetPickerHTML(a) : '') + '<button class="go"' + (runningNow || pausedNow ? ' disabled style="opacity:.55"' : '') + '>' + (pausedNow ? t("act.paused") : (runningNow ? t("act.doing") : t("act.go"))) + '</button>' +
             '<div class="tools-row">' +
               '<button class="tmicro" data-act="swap">' + t("act.swap") + '</button>' +
               '<button class="tmicro" data-act="up">' + t("act.up") + '</button>' +
@@ -1756,6 +1796,8 @@ svg { display: block; }
       list.appendChild(el);
 
       if(isNow){
+        const picker = el.querySelector('.target-picker');
+        if(picker) bindTargetPicker(picker, a);
         if(state.paused) el.querySelectorAll('[data-act]').forEach(function(b){ b.disabled = true; });
         el.querySelector(".go").addEventListener("click", function(){ startStep(idx); });
         el.querySelector('[data-act="swap"]').addEventListener("click", function(){ swapStep(idx); });
@@ -1777,7 +1819,82 @@ svg { display: block; }
     renderLive();
   }
 
+  // A soft target belongs to the step, independent of model estimates and retry timers.
+  function stepTarget(a){
+    const n = Number(a && a.targetSec);
+    return Number.isFinite(n) && n >= 60 && n <= 86400 ? Math.floor(n) : 120;
+  }
+  function stepWork(a){ return Math.max(0, Number(a && a.activeMs) || 0) / 1000; }
+  function targetPickerHTML(a){
+    const minutes = stepTarget(a) / 60;
+    const preset = [2,5,10].indexOf(minutes) >= 0;
+    return '<div class="target-picker"><label for="stepTarget">' + t("limit.label") + '</label>' +
+      '<select id="stepTarget">' + [2,5,10].map(function(n){ return '<option value="' + n + '"' + (minutes === n ? ' selected' : '') + '>' + t("limit.min", n) + '</option>'; }).join('') +
+      '<option value="custom"' + (!preset ? ' selected' : '') + '>' + t("limit.custom") + '</option></select>' +
+      '<input id="customTarget" type="number" min="1" max="1440" step="1" aria-label="' + t("limit.customLabel") + '" value="' + Math.ceil(minutes) + '"' + (preset ? ' hidden' : '') + '>' +
+      '<button type="button" id="applyTarget"' + (preset ? ' hidden' : '') + '>' + t("limit.apply") + '</button>' +
+      '<span id="targetError" role="status"></span></div>';
+  }
+  function bindTargetPicker(picker, a){
+    const select = picker.querySelector('select'), input = picker.querySelector('input'), button = picker.querySelector('button');
+    function setTarget(minutes){
+      if(!Number.isInteger(minutes) || minutes < 1 || minutes > 1440){
+        picker.querySelector('#targetError').textContent = t("limit.invalid");
+        input.setAttribute('aria-invalid', 'true');
+        return;
+      }
+      a.targetSec = minutes * 60;
+      a.limitNotified = false; a.limitDismissed = false;
+      state.updatedAt = Date.now();
+      saveSessions(); renderActions();
+    }
+    select.addEventListener('change', function(){
+      const custom = select.value === 'custom';
+      input.hidden = button.hidden = !custom;
+      if(custom) input.focus(); else setTarget(Number(select.value));
+    });
+    button.addEventListener('click', function(){ setTarget(Number(input.value)); });
+    input.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); setTarget(Number(input.value)); } });
+  }
+  function checkTimeLimit(s){
+    const a = s.actions[s.cursor];
+    if(!a || a.done || !a.startedAt || a.limitNotified || stepWork(a) < stepTarget(a)) return;
+    a.limitNotified = true;
+    a.limitDismissed = false;
+    if(s === state && s.running) beep(600, 0.12);
+    scheduleSave();
+  }
+  function extendTime(seconds){
+    const a = state.actions[state.cursor];
+    if(!a || a.done || (!state.running && !state.paused)) return;
+    syncTimer(state);
+    // Late extensions still grant a full interval from now, without resetting work time.
+    const next = Math.min(86400, Math.max(stepTarget(a), Math.ceil(stepWork(a))) + seconds);
+    if(next <= stepTarget(a)) return;
+    a.targetSec = next;
+    a.extensionCount = (Number(a.extensionCount) || 0) + 1;
+    a.limitNotified = false; a.limitDismissed = false;
+    state.updatedAt = Date.now();
+    saveSessions(); renderLive(); renderSessionList();
+  }
+  function renderTimeLimit(){
+    const a = state.actions[state.cursor];
+    const visible = !!(a && !a.done && (state.running || state.paused));
+    const used = stepWork(a), goal = stepTarget(a);
+    $("#targetSummary").textContent = visible ? t("limit.summary", fmt(Math.floor(used)), fmt(goal)) : "";
+    $("#timeOvertime").textContent = visible && used >= goal ? t("limit.over", fmt(Math.floor(used - goal))) : "";
+    const notice = visible && a.limitNotified && !a.limitDismissed;
+    $("#timeNotice").hidden = !notice;
+    const text = notice ? t("limit.reached") : "";
+    // Do not re-announce the same reminder on every timer tick.
+    if($("#timeNoticeText").textContent !== text) $("#timeNoticeText").textContent = text;
+    $("#timeHint").hidden = !visible || (Number(a.extensionCount) || 0) < 3;
+    $("#extendTwo").disabled = $("#extendFive").disabled = !visible || goal >= 86400;
+  }
+
   function renderLive(){
+    checkTimeLimit(state);
+    renderTimeLimit();
     $("#live").classList.toggle("on", state.running || state.paused);
     $("#clock").textContent = fmt(state.elapsed || 0);
     $("#timerStatus").textContent = t(state.paused ? "live.paused" : "live.timer");
@@ -2020,6 +2137,8 @@ svg { display: block; }
       a.finishedAt = 0;
       a.duration = 0;
       a.activeMs = 0;
+      a.targetSec = stepTarget(a);
+      a.extensionCount = 0; a.limitNotified = false; a.limitDismissed = false;
     }
     state.running = true;
     state.elapsed = 0;
@@ -2080,6 +2199,7 @@ svg { display: block; }
     sessions.forEach(function(s){
       if(s.running){
         syncTimer(s);
+        checkTimeLimit(s);
         any = true;
         const meta = document.querySelector('.sess[data-id="' + s.id + '"] .sess-meta');
         if(meta) meta.textContent = sessionMeta(s);
@@ -2088,6 +2208,7 @@ svg { display: block; }
     if(state.running){
       const el = $("#clock");
       if(el) el.textContent = fmt(state.elapsed);
+      renderTimeLimit();
     }
     if(!any){
       clearInterval(elapsedTicker);
@@ -2747,6 +2868,14 @@ svg { display: block; }
     flash(t("flash.skip"));
   });
 
+  $("#extendTwo").addEventListener("click", function(){ extendTime(120); });
+  $("#extendFive").addEventListener("click", function(){ extendTime(300); });
+  $("#dismissTimeNotice").addEventListener("click", function(){
+    const a = state.actions[state.cursor];
+    if(!a || !a.limitNotified) return;
+    a.limitDismissed = true;
+    saveSessions(); renderTimeLimit();
+  });
   $("#doneBtn").addEventListener("click", complete);
   $("#pauseBtn").addEventListener("click", function(){
     if(state.paused) resumeTask(); else pauseTask();
@@ -2762,7 +2891,7 @@ svg { display: block; }
       applyLang();
       const inFlow = !document.querySelector("#feedBox").hidden && state.task;
       if(inFlow && state.actions.length){
-        if(state.done === 0 && !state.running && !state.paused && state.status !== "thinking"){
+        if(state.done === 0 && !state.running && !state.paused && state.status !== "thinking" && !state.actions.some(function(a){ return a.targetSec != null; })){
           flash(LANG === "zh" ? "已切换为中文，正在按中文重新拆解" : "Language: English, re-breaking it down in English");
           begin(state.task);
         }else{
