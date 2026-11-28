@@ -161,6 +161,8 @@ svg { display: block; }
 .matfoot span { flex: 1; min-width: 8ch; margin-right: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .mini { flex: 0 0 auto; white-space: nowrap; border: 0; background: none; padding: 0; color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-rule-strong); transition: color var(--dur-micro) var(--ease-out), text-decoration-color var(--dur-micro) var(--ease-out); }
 .mini:hover { color: var(--color-ink); text-decoration-color: var(--color-ink); }
+.mini.busy { opacity: 0.45; pointer-events: none; text-decoration: none; }
+#matCount.busy { color: var(--color-ink-2); }
 
 .primary { width: 100%; height: 52px; margin-top: var(--space-lg); border: 1px solid var(--color-accent-strong); border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-md); font-weight: 600; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
 .primary:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
@@ -409,12 +411,12 @@ svg { display: block; }
       </div>
       <div class="matbox ticks">
         <div class="matlabel"><span data-i18n="mat.label">作业要求 / 复习资料</span> <span data-i18n="mat.labelNote">可选，但会让拆解准很多</span></div>
-        <textarea id="matInput" rows="4" data-i18n-ph="mat.ph" placeholder="把 PDF 里的评分标准、老师的文字要求、章节或考点标题粘进来……" aria-label="作业要求或复习资料，可选"></textarea>
+        <textarea id="matInput" rows="4" data-i18n-ph="mat.ph" placeholder="把 PDF、ipynb、Word/PPT 或图片里的评分标准、老师要求、章节标题放进来……" aria-label="作业要求或复习资料，可选"></textarea>
         <div class="matfoot">
           <span id="matCount">0 字</span>
           <button type="button" class="mini" id="matDemo" data-i18n="mat.demo">填一段示例要求</button>
-          <label class="mini" for="matFile" data-i18n="mat.file">上传 txt / md / pdf</label>
-          <input type="file" id="matFile" accept=".txt,.md,.pdf,.markdown" hidden>
+          <label class="mini" for="matFile" data-i18n="mat.file" data-i18n-title="mat.fileTitle" title="PDF / ipynb / Word / PPT / Excel / 图片 / txt / md">上传文件（PDF / ipynb / 图片）</label>
+          <input type="file" id="matFile" accept=".txt,.md,.markdown,.pdf,.ipynb,.csv,.tsv,.json,.jsonl,.py,.js,.mjs,.cjs,.ts,.tsx,.jsx,.html,.htm,.css,.xml,.yaml,.yml,.tex,.bib,.rtf,.log,.docx,.pptx,.xlsx,image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
         </div>
       </div>
       <button type="button" class="primary" id="startBtn" data-i18n="btn.start" disabled>拆成几步，每步都留下东西</button>
@@ -622,8 +624,16 @@ svg { display: block; }
       "entry.ph":"比如：物理实验报告",
       "chip.lab":"物理实验报告","chip.deck":"课堂展示 PPT","chip.exam":"期末复习",
       "mat.label":"作业要求 / 复习资料","mat.labelNote":"可选，但会让拆解准很多",
-      "mat.ph":"把 PDF 里的评分标准、老师的文字要求、章节或考点标题粘进来……",
-      "mat.demo":"填一段示例要求","mat.file":"上传 txt / md / pdf",
+      "mat.ph":"把 PDF、ipynb、Word/PPT 或图片里的评分标准、老师要求、章节标题放进来……",
+      "mat.demo":"填一段示例要求","mat.file":"上传文件（PDF / ipynb / 图片）",
+      "mat.fileTitle":"PDF / ipynb / Word / PPT / Excel / 图片 / txt / md",
+      "mat.reading":"正在读取…","mat.ocr":"正在识别图片文字…（首次需下载语言包）",
+      "mat.ocrEmpty":"图片里没识别出文字，换一张更清晰的图，或把要求粘进来。",
+      "mat.ocrFail":"图片识别失败，请检查网络后重试，或把关键文字粘进来。",
+      "mat.empty":"这个文件里没有读到文字。","mat.ipynbBad":"这个 ipynb 文件无法解析，可能已损坏。",
+      "mat.zipFail":"这个 Office 文件读不了，请另存为 PDF 再试。",
+      "mat.unsupported":function(x){ return "暂不支持 " + x + " 格式；可先另存为 PDF / txt / docx。"; },
+      "mat.tooBig":"文件太大（上限 12MB），请压缩或只截取需要的部分。",
       "btn.start":"拆成几步，每步都留下东西",
       "tip":"演示走法：场景 → 拆解 → 开始这一步 → 做完了。<br>右边每多一块，就是你真的做出来的一块。",
       "feed.head":"接下来做什么","feed.task":"任务：",
@@ -665,7 +675,7 @@ svg { display: block; }
       "flash.orderBlocked":function(n){ return "这一步得排在「" + n + "」之后，提前会卡住。"; },
       "out.smaller":"比刚才更小的一块",
       "flash.fileOk":function(n,c){ return "已读入 " + n + "，共 " + c + " 字，超出部分只取前 4000 字。"; },
-      "flash.fileFail":function(m){ return "读不了这个文件：" + m + "（可先把 PDF 里的要求复制成文字）"; },
+      "flash.fileFail":function(m){ return "读不了这个文件：" + m; },
       "sheet.draft":"初稿，还没有东西","page.sub":"你完成一步，这里就多一块。",
       "page.subDone":function(n,c){ return "已经能交出去的部分：" + n + " 块，" + c + " 字。"; },
       "strip.done":function(n,c,tm){ return n + " 件产物，" + c + " 字，用时 " + tm + "。没有写过一个计划。"; },
@@ -694,8 +704,16 @@ svg { display: block; }
       "entry.ph":"e.g. physics lab report",
       "chip.lab":"Physics lab report","chip.deck":"Class presentation","chip.exam":"Exam revision",
       "mat.label":"Assignment brief / material","mat.labelNote":"optional, but makes the breakdown far more accurate",
-      "mat.ph":"Paste the marking rubric, your teacher's wording, chapter or topic titles…",
-      "mat.demo":"Fill a sample brief","mat.file":"Upload txt / md / pdf",
+      "mat.ph":"Put the rubric, your teacher's wording, or chapter titles from a PDF, notebook, Word/PPT file or image here…",
+      "mat.demo":"Fill a sample brief","mat.file":"Upload (PDF / ipynb / image)",
+      "mat.fileTitle":"PDF / ipynb / Word / PPT / Excel / image / txt / md",
+      "mat.reading":"Reading…","mat.ocr":"Reading the image… (first run downloads a language pack)",
+      "mat.ocrEmpty":"No text found in this image. Try a sharper image, or paste the key text.",
+      "mat.ocrFail":"Image recognition failed. Check the network and try again, or paste the key text.",
+      "mat.empty":"No text could be read from this file.","mat.ipynbBad":"This ipynb file cannot be parsed; it may be damaged.",
+      "mat.zipFail":"This Office file could not be read. Save it as PDF and try again.",
+      "mat.unsupported":function(x){ return "This format is not supported yet: " + x + ". Save it as PDF / txt / docx first."; },
+      "mat.tooBig":"This file is too large (12MB limit). Compress it or extract only the part you need.",
       "btn.start":"Break it into steps, each leaves something behind",
       "tip":"How to demo: scenario → breakdown → start this step → done.<br>Every new block on the right is something you really produced.",
       "feed.head":"What to do next","feed.task":"Task:",
@@ -737,7 +755,7 @@ svg { display: block; }
       "flash.orderBlocked":function(n){ return "This step has to come after \u201c" + n + "\u201d; moving it up would block you."; },
       "out.smaller":"a smaller piece",
       "flash.fileOk":function(n,c){ return "Read " + n + ", " + c + " characters; only the first 4000 are used."; },
-      "flash.fileFail":function(m){ return "Cannot read this file: " + m + " (try pasting the text instead)"; },
+      "flash.fileFail":function(m){ return "Cannot read this file: " + m; },
       "sheet.draft":"First draft, nothing yet","page.sub":"Finish a step and a block appears here.",
       "page.subDone":function(n,c){ return "Ready to hand in: " + n + " blocks, " + c + " words."; },
       "strip.done":function(n,c,tm){ return n + " outputs, " + c + " words, " + tm + ". No plan was ever written."; },
@@ -1263,6 +1281,10 @@ svg { display: block; }
       const v = I18N[LANG][el.getAttribute("data-i18n-ph")];
       if(typeof v === "string") el.placeholder = v;
     });
+    $$("[data-i18n-title]").forEach(function(el){
+      const v = I18N[LANG][el.getAttribute("data-i18n-title")];
+      if(typeof v === "string") el.title = v;
+    });
     $$(".lang-opt").forEach(function(b){
       const on = b.getAttribute("data-lang") === LANG;
       b.classList.toggle("on", on);
@@ -1337,6 +1359,7 @@ svg { display: block; }
   }
 
   function begin(task){
+    if(matBusy){ flash(t("mat.reading")); return; }
     const s = state;
     const runId = (s.runId || 0) + 1;
     s.runId = runId;
@@ -1547,7 +1570,7 @@ svg { display: block; }
     $("#feedBox").hidden = !started;
     $("#taskInput").value = s.task || "";
     $("#matInput").value = s.material || "";
-    $("#startBtn").disabled = !String(s.task || "").trim();
+    $("#startBtn").disabled = matBusy || !String(s.task || "").trim();
     syncMatCount();
 
     if(!started){
@@ -2158,33 +2181,350 @@ svg { display: block; }
     return out.trim();
   }
 
-  $("#matFile").addEventListener("change", async function(e){
-    const file = e.target.files && e.target.files[0];
-    if(!file) return;
-    const name = file.name.toLowerCase();
-    try{
-      let text = "";
-      if(name.endsWith(".pdf")){
-        text = await pdfToText(file);
-        if(!text) throw new Error("这份 PDF 没有文字层，可能是扫描件");
-      }else{
-        text = await file.text();
+  let matBusy = false;
+  const TEXT_EXT = /\.(txt|text|md|markdown|csv|tsv|json|jsonl|py|js|mjs|cjs|ts|tsx|jsx|html?|css|xml|ya?ml|tex|bib|log|ini|cfg|conf|toml|srt|vtt)$/i;
+  const IMAGE_EXT = /\.(png|jpe?g|webp|gif|bmp)$/i;
+  const OFFICE_EXT = /\.(docx|pptx|xlsx)$/i;
+
+  function decodeXml(v){
+    const box = document.createElement("textarea");
+    box.innerHTML = v;
+    return box.value;
+  }
+
+  function plainXml(xml){
+    return decodeXml(String(xml)
+      .replace(/<w:tab[^>]*\/>/gi, "\t")
+      .replace(/<(?:w|a):br[^>]*\/>/gi, "\n")
+      .replace(/<\/(?:w|a):p>/gi, "\n")
+      .replace(/<[^>]+>/g, ""))
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  function ipynbToText(raw){
+    let nb;
+    try{ nb = JSON.parse(raw); }catch(e){ throw new Error(t("mat.ipynbBad")); }
+    let cells = Array.isArray(nb.cells) ? nb.cells : [];
+    if(!cells.length && Array.isArray(nb.worksheets)){
+      cells = nb.worksheets.reduce(function(all, w){ return all.concat(w.cells || []); }, []);
+    }
+    const parts = [];
+    cells.forEach(function(cell){
+      if(!cell) return;
+      let src = cell.source;
+      if(src == null) src = cell.input;
+      if(Array.isArray(src)) src = src.join("");
+      src = String(src == null ? "" : src);
+      if(!src.trim()) return;
+      const kind = cell.cell_type || cell.type;
+      parts.push(src.trim());
+      if(kind === "code" && Array.isArray(cell.outputs)){
+        cell.outputs.forEach(function(o){
+          let out = "";
+          if(o && o.text != null) out = Array.isArray(o.text) ? o.text.join("") : String(o.text);
+          else if(o && o.data && o.data["text/plain"] != null){
+            out = Array.isArray(o.data["text/plain"]) ? o.data["text/plain"].join("") : String(o.data["text/plain"]);
+          }
+          if(out.trim()) parts.push(out.trim());
+        });
       }
-      $("#matInput").value = text.slice(0, 4000);
-      state.material = $("#matInput").value;
-      syncMatCount();
-      flash(t("flash.fileOk", file.name, text.length));
-      if(!$("#taskInput").value.trim()){
+    });
+    return parts.join("\n\n").replace(/\n{4,}/g, "\n\n\n").trim();
+  }
+
+  function htmlToText(html){
+    const doc = new DOMParser().parseFromString(String(html), "text/html");
+    doc.querySelectorAll("script,style,noscript,svg,iframe").forEach(function(el){ el.remove(); });
+    doc.querySelectorAll("p,div,li,tr,h1,h2,h3,h4,section,article,br").forEach(function(el){ el.appendChild(doc.createTextNode("\n")); });
+    const body = doc.body || doc.documentElement;
+    return (body ? body.textContent : "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  function rtfToText(rtf){
+    let out = String(rtf);
+    out = out.replace(/\{\\*?\s*(?:fonttbl|colortbl|stylesheet|info)[\s\S]*?\}/gi, " ");
+    out = out.replace(/\\u(-?\d+)\??/g, function(_, n){
+      let c = parseInt(n, 10);
+      if(c < 0) c += 65536;
+      return String.fromCharCode(c);
+    });
+    out = out.replace(/\\'([0-9a-f]{2})/gi, function(_, h){ return String.fromCharCode(parseInt(h, 16)); });
+    out = out.replace(/\\par[d]?/gi, "\n").replace(/\\line/gi, "\n");
+    out = out.replace(/\\[a-z]+-?\d* ?/gi, " ").replace(/[{}]/g, "");
+    return out.replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  async function unzip(file){
+    const buf = await file.arrayBuffer();
+    const dv = new DataView(buf);
+    let eocd = -1;
+    const floor = Math.max(0, buf.byteLength - 22 - 0xffff);
+    for(let i = buf.byteLength - 22; i >= floor; i--){
+      if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+    }
+    if(eocd < 0) throw new Error(t("mat.zipFail"));
+    const count = dv.getUint16(eocd + 10, true);
+    const cdOff = dv.getUint32(eocd + 16, true);
+    if(count === 0xffff || cdOff === 0xffffffff) throw new Error(t("mat.zipFail"));
+    const entries = {};
+    let p = cdOff;
+    for(let i = 0; i < count; i++){
+      if(dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true);
+      const compSize = dv.getUint32(p + 20, true);
+      const uncompSize = dv.getUint32(p + 24, true);
+      const nameLen = dv.getUint16(p + 28, true);
+      const extraLen = dv.getUint16(p + 30, true);
+      const commentLen = dv.getUint16(p + 32, true);
+      const localOff = dv.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nameLen));
+      entries[name] = { method: method, compSize: compSize, uncompSize: uncompSize, localOff: localOff };
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    async function read(name){
+      const e = entries[name];
+      if(!e) return "";
+      if(e.uncompSize > 12 * 1024 * 1024) throw new Error(t("mat.tooBig"));
+      const lp = e.localOff;
+      if(dv.getUint32(lp, true) !== 0x04034b50) throw new Error(t("mat.zipFail"));
+      const nl = dv.getUint16(lp + 26, true);
+      const el = dv.getUint16(lp + 28, true);
+      const start = lp + 30 + nl + el;
+      if(start + e.compSize > buf.byteLength) throw new Error(t("mat.zipFail"));
+      const data = new Uint8Array(buf, start, e.compSize);
+      if(e.method === 0) return new TextDecoder().decode(data);
+      if(e.method === 8){
+        if(typeof DecompressionStream === "undefined") throw new Error(t("mat.zipFail"));
+        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return await new Response(stream).text();
+      }
+      throw new Error(t("mat.zipFail"));
+    }
+    return { names: Object.keys(entries), read: read };
+  }
+
+  async function docxToText(file){
+    const z = await unzip(file);
+    const xml = await z.read("word/document.xml");
+    if(!xml) throw new Error(t("mat.zipFail"));
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    if(doc.getElementsByTagName("parsererror").length) return plainXml(xml);
+    const ps = doc.getElementsByTagNameNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "p");
+    const lines = [];
+    for(let i = 0; i < ps.length; i++) lines.push(ps[i].textContent || "");
+    const out = lines.join("\n").trim();
+    return out || plainXml(xml);
+  }
+
+  async function pptxToText(file){
+    const z = await unzip(file);
+    const names = z.names.filter(function(n){ return /^ppt\/slides\/slide\d+\.xml$/i.test(n); })
+      .sort(function(a, b){
+        const na = parseInt((a.match(/(\d+)\.xml$/i) || [0, 0])[1], 10);
+        const nb = parseInt((b.match(/(\d+)\.xml$/i) || [0, 0])[1], 10);
+        return na - nb;
+      });
+    const parts = [];
+    for(const name of names){
+      const xml = await z.read(name);
+      if(!xml) continue;
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      if(doc.getElementsByTagName("parsererror").length) continue;
+      const ts = doc.getElementsByTagNameNS("http://schemas.openxmlformats.org/drawingml/2006/main", "t");
+      const line = Array.prototype.map.call(ts, function(x){ return x.textContent || ""; }).join(" ").trim();
+      if(line) parts.push(line);
+    }
+    return parts.join("\n\n").trim();
+  }
+
+  async function xlsxToText(file){
+    const z = await unzip(file);
+    const ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const shared = [];
+    const sharedXml = await z.read("xl/sharedStrings.xml");
+    if(sharedXml){
+      const doc = new DOMParser().parseFromString(sharedXml, "application/xml");
+      if(!doc.getElementsByTagName("parsererror").length){
+        const sis = doc.getElementsByTagNameNS(ns, "si");
+        for(let i = 0; i < sis.length; i++){
+          const ts = sis[i].getElementsByTagNameNS(ns, "t");
+          shared.push(Array.prototype.map.call(ts, function(x){ return x.textContent || ""; }).join(""));
+        }
+      }
+    }
+    const names = z.names.filter(function(n){ return /^xl\/worksheets\/sheet\d+\.xml$/i.test(n); })
+      .sort(function(a, b){ return a.localeCompare(b, undefined, { numeric: true }); });
+    const parts = [];
+    for(const name of names){
+      const xml = await z.read(name);
+      if(!xml) continue;
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      if(doc.getElementsByTagName("parsererror").length) continue;
+      const rows = doc.getElementsByTagNameNS(ns, "row");
+      const lines = [];
+      for(let r = 0; r < rows.length; r++){
+        const cells = rows[r].getElementsByTagNameNS(ns, "c");
+        const vals = [];
+        for(let c = 0; c < cells.length; c++){
+          const cell = cells[c];
+          const kind = cell.getAttribute("t");
+          const v = cell.getElementsByTagNameNS(ns, "v")[0];
+          let val = v ? (v.textContent || "") : "";
+          if(kind === "s") val = shared[parseInt(val, 10)] || "";
+          else if(kind === "inlineStr"){
+            const is = cell.getElementsByTagNameNS(ns, "is")[0];
+            val = is ? (is.textContent || "") : "";
+          }
+          vals.push(val);
+        }
+        const line = vals.join("\t").replace(/\s+$/g, "");
+        if(line.trim()) lines.push(line);
+      }
+      if(lines.length) parts.push(lines.join("\n"));
+    }
+    return parts.join("\n\n").trim();
+  }
+
+  async function imageToText(file, onStatus){
+    let worker = null;
+    try{
+      onStatus(t("mat.ocr"));
+      const mod = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
+      const T = mod.default || mod;
+      worker = await T.createWorker(["chi_sim", "eng"], 1, {
+        langPath: "https://tessdata.projectnaptha.com/4.0.0_fast",
+        logger: function(m){
+          if(m && m.status === "recognizing text" && m.progress){
+            onStatus(t("mat.ocr") + " " + Math.round(m.progress * 100) + "%");
+          }
+        }
+      });
+      const r = await worker.recognize(file);
+      return String((r && r.data && r.data.text) || "")
+        .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    }catch(e){
+      throw new Error(t("mat.ocrFail"));
+    }finally{
+      if(worker){
+        try{
+          const p = worker.terminate();
+          if(p && p.catch) p.catch(function(){});
+        }catch(e){}
+      }
+    }
+  }
+
+  async function fileToText(file, onStatus){
+    if(file.size > 12 * 1024 * 1024) throw new Error(t("mat.tooBig"));
+    const name = String(file.name || "").toLowerCase();
+    const ext = (name.match(/\.[^.]+$/) || [""])[0];
+    onStatus(t("mat.reading"));
+    if(ext === ".pdf"){
+      const text = await pdfToText(file);
+      if(!text) throw new Error((LANG === "en") ? "This PDF has no text layer; it may be a scan. Screenshot it and upload the image instead." : "这份 PDF 没有文字层，可能是扫描件；可以截图后按图片上传。");
+      return text;
+    }
+    if(ext === ".ipynb"){
+      const text = ipynbToText(await file.text());
+      if(!text) throw new Error(t("mat.empty"));
+      return text;
+    }
+    if(OFFICE_EXT.test(ext)){
+      let text = "";
+      if(ext === ".docx") text = await docxToText(file);
+      else if(ext === ".pptx") text = await pptxToText(file);
+      else text = await xlsxToText(file);
+      if(!text) throw new Error(t("mat.empty"));
+      return text;
+    }
+    if(ext === ".html" || ext === ".htm"){
+      const text = htmlToText(await file.text());
+      if(!text) throw new Error(t("mat.empty"));
+      return text;
+    }
+    if(ext === ".rtf"){
+      const text = rtfToText(await file.text());
+      if(!text) throw new Error(t("mat.empty"));
+      return text;
+    }
+    if(IMAGE_EXT.test(name) || /^image\//.test(file.type || "")){
+      const text = await imageToText(file, onStatus);
+      if(!text) throw new Error(t("mat.ocrEmpty"));
+      return text;
+    }
+    if(TEXT_EXT.test(name) || /^text\//.test(file.type || "") || /json/.test(file.type || "")){
+      const text = await file.text();
+      if(!text.trim()) throw new Error(t("mat.empty"));
+      return text;
+    }
+    throw new Error(t("mat.unsupported", ext || file.type || name));
+  }
+
+  function showMatStatus(msg){
+    const el = $("#matCount");
+    if(el){ el.textContent = msg; el.classList.add("busy"); }
+  }
+
+  function setMatBusy(){
+    matBusy = true;
+    const lab = document.querySelector('label[for="matFile"]');
+    if(lab){ lab.classList.add("busy"); lab.setAttribute("aria-disabled", "true"); }
+    const input = $("#matFile");
+    if(input) input.disabled = true;
+    const start = $("#startBtn");
+    if(start) start.disabled = true;
+  }
+
+  function clearMatBusy(){
+    matBusy = false;
+    const el = $("#matCount");
+    if(el) el.classList.remove("busy");
+    const lab = document.querySelector('label[for="matFile"]');
+    if(lab){ lab.classList.remove("busy"); lab.removeAttribute("aria-disabled"); }
+    const input = $("#matFile");
+    if(input) input.disabled = false;
+    const start = $("#startBtn");
+    if(start) start.disabled = !$("#taskInput").value.trim();
+  }
+
+  $("#matFile").addEventListener("change", async function(e){
+    const input = e.target;
+    const file = input.files && input.files[0];
+    if(!file) return;
+    const owner = state;
+    setMatBusy();
+    const report = function(msg){ if(owner === state) showMatStatus(msg); };
+    report(t("mat.reading"));
+    try{
+      const text = await fileToText(file, report);
+      if(sessions.indexOf(owner) < 0) return;
+      const clipped = text.slice(0, 4000);
+      owner.material = clipped;
+      owner.updatedAt = Date.now();
+      if(owner === state){
+        $("#matInput").value = clipped;
+        if(!$("#taskInput").value.trim()){
+          const label = file.name.replace(/\.[^.]+$/, "");
+          $("#taskInput").value = label;
+          owner.task = label;
+          owner.title = label;
+        }
+      }else if(!owner.task){
         const label = file.name.replace(/\.[^.]+$/, "");
-        $("#taskInput").value = label;
-        state.task = label;
-        state.title = label;
-        $("#startBtn").disabled = false;
+        owner.task = label;
+        owner.title = label;
       }
       scheduleSave();
       renderSessionList();
+      if(owner === state) flash(t("flash.fileOk", file.name, text.length));
     }catch(err){
-      flash(t("flash.fileFail", err.message || "unknown"));
+      if(owner === state) flash(t("flash.fileFail", err.message || "unknown"));
+    }finally{
+      clearMatBusy();
+      if(owner === state) syncMatCount();
+      input.value = "";
     }
   });
 
