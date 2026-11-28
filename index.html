@@ -29,6 +29,11 @@
   --color-focus: oklch(60% 0.19 40);
   --color-green: oklch(48% 0.11 150); --color-green-soft: oklch(93% 0.045 150);
   --color-grid: oklch(90% 0.014 85); --color-sheet: oklch(99.3% 0.004 85);
+  --color-ice-deep: oklch(23% 0.047 240); --color-ice-blue: oklch(40% 0.085 229);
+  --color-ice-glow: oklch(64% 0.11 211); --color-ice-white: oklch(97% 0.022 205);
+  --color-ice-muted: oklch(86% 0.043 214); --color-ice-edge: oklch(91% 0.06 207 / 0.35);
+  --color-ice-shine: oklch(88% 0.084 194 / 0.32); --color-ice-tide: oklch(64% 0.11 211 / 0.46);
+  --color-ice-water: oklch(42% 0.085 224 / 0.55);
 
   --font-display: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-display);
@@ -100,9 +105,116 @@ svg { display: block; }
 .cfg-foot span { font-size: var(--text-xs); color: var(--color-muted); }
 
 /* ---------- the two columns ---------- */
-.app { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-lg); width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); padding-block: var(--space-lg) 0; }
-.col-task { display: flex; flex-direction: column; padding: var(--space-md) var(--space-2xs) var(--space-xl) 0; min-height: 560px; }
-.col-record { display: flex; flex-direction: column; padding-bottom: var(--space-lg); min-height: 560px; }
+.app { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "task iceberg" "task record"; grid-template-rows: auto 1fr; gap: var(--space-md) var(--space-lg); width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); padding-block: var(--space-lg) 0; }
+.col-task { grid-area: task; display: flex; flex-direction: column; padding: var(--space-md) var(--space-2xs) var(--space-xl) 0; min-height: 560px; }
+.col-record { grid-area: record; display: flex; flex-direction: column; padding-bottom: var(--space-lg); }
+
+/* ---------- task iceberg ---------- */
+.iceberg-dock { grid-area: iceberg; min-width: 0; }
+.iceberg {
+  --melt: 0;
+  --iceberg-horizon: 68%;
+  --iceberg-width: min(57%, 32rem);
+  --iceberg-inset: 5%;
+  --iceberg-ease: 760ms var(--ease-out);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-sm);
+  min-height: clamp(235px, 21vw, 310px);
+  padding: clamp(16px, 2.2vw, 30px);
+  border: 1px solid var(--color-ice-edge);
+  border-radius: var(--radius-card);
+  color: var(--color-ice-white);
+  background:
+    radial-gradient(ellipse at 77% 47%, var(--color-ice-blue), transparent 62%),
+    linear-gradient(120deg, var(--color-ice-deep) 23%, var(--color-ice-blue) 94%);
+  box-shadow: inset 0 1px var(--color-ice-edge);
+}
+.iceberg-view { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.iceberg-view::before {
+  content: "";
+  position: absolute;
+  inset: -45% -18% 20% 18%;
+  background: radial-gradient(ellipse at 69% 49%, var(--color-ice-glow), transparent 53%);
+  opacity: calc(.35 + var(--melt) * .35);
+  transition: opacity var(--iceberg-ease);
+}
+.iceberg-view::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--iceberg-horizon) - 14%) var(--iceberg-inset) 0 auto;
+  width: var(--iceberg-width);
+  background: radial-gradient(ellipse at 56% 45%, var(--color-ice-shine), transparent 62%);
+  opacity: var(--melt);
+  transition: opacity var(--iceberg-ease);
+}
+.iceberg-water {
+  position: absolute;
+  inset: var(--iceberg-horizon) 0 0;
+  background:
+    radial-gradient(ellipse at 71% 1%, var(--color-ice-tide), transparent 70%),
+    linear-gradient(180deg, var(--color-ice-water), var(--color-ice-deep));
+  mask-image: linear-gradient(90deg, transparent 4%, black 57%);
+}
+.iceberg-water::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 29%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-ice-edge) 55%, transparent);
+}
+.iceberg-water::after {
+  content: "";
+  position: absolute;
+  inset: -16% -10% -14% 23%;
+  background: repeating-radial-gradient(ellipse at 56% -12%, transparent 0 13px, var(--color-ice-edge) 15px, transparent 18px 24px);
+  mask-image: radial-gradient(ellipse at 59% 25%, black 10%, transparent 72%);
+  opacity: calc(.37 + var(--melt) * .38);
+  transform: scaleX(calc(.9 + var(--melt) * .14));
+  transition: opacity var(--iceberg-ease), transform var(--iceberg-ease);
+}
+.iceberg-form {
+  position: absolute;
+  bottom: calc(100% - var(--iceberg-horizon) - 3px);
+  right: var(--iceberg-inset);
+  width: var(--iceberg-width);
+  transform-origin: 50% 100%;
+  transform: scale(calc(1 - var(--melt) * .63), calc(1 - var(--melt) * .88));
+  transition: transform var(--iceberg-ease), opacity var(--iceberg-ease);
+}
+.iceberg-form img { display: block; width: 100%; height: auto; }
+.iceberg-form::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 100%;
+  background: url("assets/iceberg.webp") center / 100% 100% no-repeat;
+  mask-image: linear-gradient(0deg, black, transparent 80%);
+  transform: scaleY(-.46) translateY(-100%);
+  transform-origin: center top;
+  opacity: .26;
+}
+.iceberg[data-melted] .iceberg-form { transform: translateY(4px) scale(.26, .03); opacity: 0; }
+.iceberg-ripple {
+  position: absolute;
+  top: var(--iceberg-horizon);
+  right: var(--iceberg-inset);
+  width: var(--iceberg-width);
+  height: 18%;
+  opacity: 0;
+}
+.iceberg-ripple::before, .iceberg-ripple::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--color-ice-edge); border-radius: 50%; }
+.iceberg-ripple::after { inset: 19% 14%; border-color: var(--color-ice-white); }
+.iceberg-title { color: var(--color-ice-muted); font-size: var(--text-xs); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.iceberg-task { max-width: 43%; margin-top: var(--space-xs); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-lg); font-weight: 600; }
+.iceberg-percent { display: block; font-size: clamp(2.625rem, 4.8vw, 4.4rem); line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums; font-weight: 650; }
+.iceberg-percent small { margin-left: .12em; font-size: .47em; font-weight: 550; letter-spacing: 0; }
+.iceberg-meter { width: min(100%, 7.25rem); height: 3px; margin-top: var(--space-sm); border-radius: 2px; overflow: hidden; background: var(--color-ice-edge); }
+.iceberg-meter span { display: block; height: 100%; transform: scaleX(var(--melt)); transform-origin: left; background: var(--color-ice-white); transition: transform var(--iceberg-ease); }
+.iceberg-status { margin-top: var(--space-xs); color: var(--color-ice-muted); font-size: var(--text-xs); }
 
 /* ---------- entry ---------- */
 .entry { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -141,7 +253,7 @@ svg { display: block; }
 .primary:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
 .primary:active { transform: translateY(1px); }
 .primary:disabled { background: var(--color-paper-2); border-color: var(--color-rule-strong); color: var(--color-muted); box-shadow: none; cursor: not-allowed; transform: none; }
-.tip { margin-top: auto; padding-top: var(--space-md); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); line-height: 1.8; color: var(--color-muted); }
+.tip { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); line-height: 1.8; color: var(--color-muted); }
 
 /* ---------- the queue ---------- */
 .feed { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -149,7 +261,7 @@ svg { display: block; }
 .feedtitle { font-size: var(--text-2xl); line-height: 1.2; }
 .counter { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
 .taskline { display: flex; align-items: baseline; gap: var(--space-xs); margin-top: var(--space-sm); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); }
-.taskline b { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
+.taskline b { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
 
 .thinking { display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-md); padding: var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); position: relative; overflow: hidden; }
 .thinking::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--color-accent); opacity: 0.85; animation: sweep 1.5s var(--ease-out) infinite; }
@@ -203,7 +315,7 @@ svg { display: block; }
 .secondary:hover { border-color: var(--color-muted); color: var(--color-ink); transform: translateY(-1px); }
 .secondary:active { transform: translateY(1px); }
 
-.fold { display: flex; align-items: baseline; gap: var(--space-md); margin-top: auto; padding-top: var(--space-md); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); }
+.fold { display: flex; align-items: baseline; gap: var(--space-md); margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); }
 .fold button { margin-left: auto; }
 
 /* ---------- the notebook card ---------- */
@@ -238,7 +350,7 @@ svg { display: block; }
 .ghostrow i { flex: 0 0 auto; width: 12px; height: 12px; border: 1px solid var(--color-rule-strong); border-radius: 3px; }
 .ghostrow span { font-size: var(--text-xs); color: var(--color-muted); }
 .emptycap { margin-top: var(--space-lg); font-size: var(--text-xs); line-height: 1.8; color: var(--color-muted); max-width: 38ch; }
-.empty::after { content: ""; display: block; height: clamp(160px, 24vh, 360px); margin-top: var(--space-lg); background-image: repeating-linear-gradient(to bottom, var(--color-rule) 0 1px, transparent 1px 34px); }
+.empty::after { content: ""; display: block; height: clamp(40px, 9vh, 108px); margin-top: var(--space-lg); background-image: repeating-linear-gradient(to bottom, var(--color-rule) 0 1px, transparent 1px 34px); }
 
 #blocks { display: flex; flex-direction: column; flex: 1; }
 #blocks::after { content: ""; flex: 1; min-height: clamp(120px, 14vh, 280px); margin-top: var(--space-md); background-image: repeating-linear-gradient(to bottom, var(--color-rule) 0 1px, transparent 1px 34px); }
@@ -284,15 +396,18 @@ svg { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .iceberg-form, .iceberg-view::before, .iceberg-view::after, .iceberg-water::after, .iceberg-meter span { transition: none; }
   .js .tl { opacity: 1; transform: none; }
   .thinking::after { display: none; }
 }
 
 @media (max-width: 60rem) {
   :root { --gutter: 24px; }
-  .app { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
-  .col-task { min-height: 0; padding: var(--space-lg) 0 0; }
-  .col-record { min-height: 0; padding-bottom: var(--space-md); }
+  .app { display: block; padding-top: var(--space-md); }
+  .iceberg-dock { margin-bottom: var(--space-md); }
+  .iceberg { min-height: 200px; --iceberg-width: min(54%, 24rem); }
+  .col-task { min-height: 0; padding: var(--space-xs) 0 var(--space-lg); }
+  .col-record { padding-bottom: var(--space-md); }
   .top-inner { flex-wrap: wrap; gap: var(--space-xs) var(--space-md); padding-block: var(--space-sm); }
   .brand .tag { display: none; }
   .tools { margin-left: 0; width: 100%; flex-wrap: wrap; gap: var(--space-2xs); justify-content: space-between; }
@@ -303,8 +418,15 @@ svg { display: block; }
   #sheetTitle { flex: 1 0 100%; }
 }
 
+@media (max-width: 60rem) and (min-height: 34rem) {
+  .iceberg-dock:has(.iceberg[data-active]) { position: sticky; top: 0; z-index: 2; padding-block: var(--space-xs); margin-block: calc(-1 * var(--space-xs)) var(--space-xs); background: var(--color-paper); }
+  .iceberg-dock:has(.iceberg[data-active]) ~ .col-task :is(button, [contenteditable]) { scroll-margin-top: 14rem; }
+}
+
 @media (max-width: 40rem) {
   :root { --gutter: 16px; }
+  .iceberg { min-height: 172px; --iceberg-width: 57%; --iceberg-horizon: 69%; }
+  .iceberg-task { max-width: 52%; font-size: var(--text-md); }
   .entry h1 { font-size: var(--text-xl); }
   .feedtitle { font-size: var(--text-xl); }
   .record { padding: var(--space-md); }
@@ -351,11 +473,30 @@ svg { display: block; }
 </div>
 
 <main class="app">
+  <div class="iceberg-dock">
+    <section class="iceberg" id="iceberg" aria-labelledby="icebergTitle">
+      <div class="iceberg-view" aria-hidden="true">
+        <div class="iceberg-water"></div>
+        <div class="iceberg-form"><img src="assets/iceberg.webp" alt="" width="1000" height="356" decoding="async"></div>
+        <div class="iceberg-ripple" id="icebergRipple"></div>
+      </div>
+      <div>
+        <h2 class="iceberg-title" id="icebergTitle" data-i18n="iceberg.title">任务冰山</h2>
+        <p class="iceberg-task" id="icebergTask" hidden></p>
+      </div>
+      <div>
+        <b class="iceberg-percent" aria-hidden="true"><span id="icebergPercent">0</span><small>%</small></b>
+        <div class="iceberg-meter" id="icebergMeter" role="progressbar" aria-labelledby="icebergTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+        <p class="iceberg-status" id="icebergStatus" role="status" aria-atomic="true">等待任务</p>
+      </div>
+    </section>
+  </div>
+
   <section class="col-task">
 
     <div class="entry" id="entryBox">
       <h1 data-i18n="entry.h1">哪件事，你最不想开始？</h1>
-      <p class="sub" data-i18n="entry.sub">不说计划，不填截止日。右边那张纸会替你说清楚做完了什么。</p>
+      <p class="sub" data-i18n="entry.sub">把难开始的事拆成几步。每完成一步，冰山就融化一点。</p>
       <div class="field">
         <input type="text" id="taskInput" data-i18n-ph="entry.ph" placeholder="比如：物理实验报告" autocomplete="off" aria-label="要先开始的那件事">
         <div class="chips">
@@ -571,7 +712,7 @@ svg { display: block; }
       "cfg.saved":"已保存。下一次拆解优先走你配置的接口。","cfg.cleared":"已恢复默认：免密钥通道。",
       "entry.eyebrow":"第 1 步 · 只需要说一句话",
       "entry.h1":"哪件事，你最不想开始？",
-      "entry.sub":"不说计划，不填截止日。右边那张纸会替你说清楚做完了什么。",
+      "entry.sub":"把难开始的事拆成几步。每完成一步，冰山就融化一点。",
       "entry.ph":"比如：物理实验报告",
       "chip.lab":"物理实验报告","chip.deck":"课堂展示 PPT","chip.exam":"期末复习",
       "mat.label":"作业要求 / 复习资料","mat.labelNote":"可选，但会让拆解准很多",
@@ -583,6 +724,9 @@ svg { display: block; }
       "think.0":"先看这件事最后要交什么","think.1":"切成一块一块能交出去的东西","think.2":"把第一块压到 2 分钟以内",
       "think.note":"模型正在拆，通常 5 到 12 秒，已用","think.noteAfter":"秒","think.skip":"先看预置版本",
       "live.timer":"正向计时，不倒数","btn.done":"做完了","btn.stuck":"卡住了","btn.rebuild":"整批重拆",
+      "iceberg.title":"任务冰山","iceberg.idle":"等待任务","iceberg.preparing":"正在拆解任务…",
+      "iceberg.progress":function(d,n){ return "已完成 " + d + " / " + n + " 步"; },
+      "iceberg.finished":function(d){ return "全部 " + d + " 步已完成"; },
       "stat.count":"产物","stat.chars":"字数",
       "empty.0":"一段字","empty.1":"一张表","empty.2":"一行结论",
       "empty.cap":"右边现在是空的，因为它还没有发生。<br>每完成一步，这里就真的多一块。",
@@ -639,7 +783,7 @@ svg { display: block; }
       "cfg.saved":"Saved. The next breakdown will try your endpoint first.","cfg.cleared":"Back to default: the free channel.",
       "entry.eyebrow":"Step 1 · one sentence is enough",
       "entry.h1":"What is the one thing you least want to start?",
-      "entry.sub":"No plan, no deadline. The sheet on the right speaks for what you actually finished.",
+      "entry.sub":"Break a tough task into small steps. The iceberg melts a little with each one you finish.",
       "entry.ph":"e.g. physics lab report",
       "chip.lab":"Physics lab report","chip.deck":"Class presentation","chip.exam":"Exam revision",
       "mat.label":"Assignment brief / material","mat.labelNote":"optional, but makes the breakdown far more accurate",
@@ -651,6 +795,9 @@ svg { display: block; }
       "think.0":"First: what has to be handed in","think.1":"Cut it into pieces you can hand in","think.2":"Squeeze the first piece under 2 minutes",
       "think.note":"The model is breaking it down, usually 5 to 12 seconds, elapsed","think.noteAfter":"s","think.skip":"See the preset version",
       "live.timer":"counts up, never down","btn.done":"Done","btn.stuck":"Stuck","btn.rebuild":"Re-break all",
+      "iceberg.title":"Task iceberg","iceberg.idle":"Waiting for a task","iceberg.preparing":"Breaking down your task…",
+      "iceberg.progress":function(d,n){ return d + " of " + n + " steps complete"; },
+      "iceberg.finished":function(d){ return "All " + d + " steps complete"; },
       "stat.count":"outputs","stat.chars":"words",
       "empty.0":"a paragraph","empty.1":"a table","empty.2":"a line of conclusion",
       "empty.cap":"The right side is empty because it has not happened yet.<br>Each finished step adds a real block.",
@@ -882,7 +1029,7 @@ svg { display: block; }
   const state = {
     task: "", sheet: "", actions: [], blocks: [],
     cursor: 0, done: 0, elapsed: 0, timer: null, sound: true, running: false,
-    material: "", outline: [], slotCursor: 0, cancelled: false
+    material: "", outline: [], slotCursor: 0, breakdownId: 0
   };
 
   const DEMO_MATERIAL_EN = [
@@ -1148,7 +1295,8 @@ svg { display: block; }
       if(pr) c.textContent = pr.label;
     });
     setStatus(statusKind, statusNote);
-    if($("#feedBox") && !$("#feedBox").hidden){
+    const inFlow = !$("#feedBox").hidden;
+    if(inFlow && $("#thinking").hidden){
       renderActions();
       if(state.done > 0){
         $("#pageSub").textContent = t("page.subDone", state.done, $("#statChars").textContent);
@@ -1158,8 +1306,11 @@ svg { display: block; }
         $("#doneStrip").textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(state.elapsed));
       }
     }else{
-      $("#pageSub").textContent = t("page.sub");
-      $("#sheetTitle").textContent = t("sheet.draft");
+      if(!inFlow){
+        $("#pageSub").textContent = t("page.sub");
+        $("#sheetTitle").textContent = t("sheet.draft");
+      }
+      renderIceberg();
     }
     if(!state.actions.length){
       $("#counter").textContent = t("feed.counter0");
@@ -1219,8 +1370,11 @@ svg { display: block; }
   }
 
   function begin(task){
-    state.cancelled = false;
+    const breakdownId = ++state.breakdownId;
     state.task = task;
+    state.actions = [];
+    state.blocks = [];
+    resetRun();
     const mi = $("#matInput");
     state.material = mi ? mi.value.trim() : "";
     state.outline = outlineFrom(state.material);
@@ -1245,28 +1399,39 @@ svg { display: block; }
     $("#statCount").textContent = "0";
     $("#statChars").textContent = "0";
     $("#doneStrip").classList.remove("on");
+    $("#counter").textContent = t("feed.counter0");
+    $("#foldLeft").textContent = t("fold.leftIdle");
+    $("#foldLabel").textContent = t("fold.rightIdle");
+    renderRail();
+    renderIceberg();
     setStatus("thinking");
 
     const lines = $$(".tl");
     lines.forEach(function(el){ el.classList.remove("show"); });
-    lines.forEach(function(el,i){ setTimeout(function(){ el.classList.add("show"); beep(660+i*80,0.1); }, 300 + i*440); });
+    lines.forEach(function(el,i){
+      setTimeout(function(){
+        if(breakdownId !== state.breakdownId || $("#thinking").hidden) return;
+        el.classList.add("show");
+        beep(660+i*80,0.1);
+      }, 300 + i*440);
+    });
 
     const t0 = Date.now();
     askModel(task).then(function(r){
       const ms = r.dur ? Math.round(r.dur * 1000) : (Date.now() - t0);
-      finishBegin(task, r.items, r.via === "cache" ? "cache" : "live", ms, r.model);
+      finishBegin(breakdownId, task, r.items, r.via === "cache" ? "cache" : "live", ms, r.model);
     }).catch(function(e){
       const err = String(e && e.message || e);
       const limited = err.indexOf("LIMIT") === 0;
-      finishBegin(task, null, limited ? "limit" : "script", Date.now() - t0);
+      finishBegin(breakdownId, task, null, limited ? "limit" : "script", Date.now() - t0);
     });
   }
 
-  function finishBegin(task, items, mode, elapsedMs, modelName){
+  function finishBegin(breakdownId, task, items, mode, elapsedMs, modelName){
     const wait = Math.max(0, 1500 - elapsedMs);
     setTimeout(function(){
+      if(breakdownId !== state.breakdownId) return;
       clearInterval(window.__thinkTick);
-      if(state.cancelled) return;
       $("#thinking").hidden = true;
       if(items && items.length >= 2){
         applyModel(task, items);
@@ -1322,6 +1487,35 @@ svg { display: block; }
     box.innerHTML = html;
   }
 
+  function renderIceberg(){
+    const scene = $("#iceberg");
+    const task = $("#feedBox").hidden ? "" : state.task;
+    const total = task && $("#thinking").hidden ? state.actions.length : 0;
+    const done = total ? state.done : 0;
+    const progress = total ? done / total : 0;
+    const percent = Math.round(progress * 100);
+    const finished = total > 0 && done === total;
+
+    if(!total && scene.hasAttribute("data-active")){
+      $("#icebergRipple").getAnimations().forEach(function(animation){ animation.cancel(); });
+    }
+    scene.toggleAttribute("data-active", total > 0);
+    scene.toggleAttribute("data-melted", finished);
+    scene.style.setProperty("--melt", progress);
+
+    const name = $("#icebergTask");
+    name.hidden = !task;
+    name.textContent = task;
+    name.title = task;
+    $("#icebergPercent").textContent = percent;
+    $("#icebergMeter").setAttribute("aria-valuenow", percent);
+
+    let text = t(task ? "iceberg.preparing" : "iceberg.idle");
+    if(total) text = t(finished ? "iceberg.finished" : "iceberg.progress", done, total);
+    const status = $("#icebergStatus");
+    if(status.textContent !== text) status.textContent = text;
+  }
+
   function renderActions(){
     const list = $("#actList");
     const pending = state.actions.filter(function(a){ return !a.done; }).slice(0,3);
@@ -1368,6 +1562,7 @@ svg { display: block; }
     $("#foldLeft").textContent = t("meta.foldLeft", state.actions.length, 3);
     $("#foldLabel").textContent = t("meta.foldLabel", Math.max(0, state.actions.filter(function(a){return !a.done;}).length - 3));
     renderRail();
+    renderIceberg();
   }
 
   function localVariant(t){
@@ -1413,6 +1608,8 @@ svg { display: block; }
       if(r && r.length >= 1) picked = r[0];
     }catch(e){}
 
+    i = state.actions.indexOf(a);
+    if(i === -1 || a.done) return;
     if(!picked){
       const v = localVariant(a.t);
       picked = { t: v.t, out: v.out, sec: 45 };
@@ -1427,12 +1624,14 @@ svg { display: block; }
   }
 
   async function syncTail(i){
-    const tail = state.actions.slice(i + 1);
+    const breakdownId = state.breakdownId;
+    const actions = state.actions.slice();
+    const tail = actions.slice(i + 1);
     if(!tail.length) return;
     if(tail.some(function(a){ return a.done; })) return;
     $("#foldLabel").textContent = t("fold.syncing", tail.length);
 
-    const fixed = state.actions.slice(0, i + 1);
+    const fixed = actions.slice(0, i + 1);
     const ask = (LANG === "en") ? [
       "Steps already fixed (do not repeat):",
       fixed.map(function(a, k){ return (k + 1) + ". " + a.t + " (output: " + (a.out || "") + ")"; }).join("\n"),
@@ -1450,7 +1649,9 @@ svg { display: block; }
         { role:"system", content: (LANG === "en") ? "You break tasks into 2-minute actions, continuing from existing steps. Output JSON only." : "你把任务拆成 2 分钟动作，承接已有步骤继续往下排，只输出 JSON。" },
         { role:"user", content: ask }
       ], 22000);
-      if(items && items.length){
+      if(breakdownId !== state.breakdownId) return;
+      if(items && items.length && tail.every(function(a){ return !a.done; }) &&
+         state.actions.length === actions.length && state.actions.every(function(a, j){ return a === actions[j]; })){
         const fresh = items.slice(0, tail.length).map(function(x){
           const t = capT(x.t);
           const o = capO(x.out) || t("out.none");
@@ -1458,12 +1659,13 @@ svg { display: block; }
                    done: false, block: { kind:"out", tag: t, text: o } };
         });
         while(fresh.length < tail.length) fresh.push(tail[fresh.length]);
-        state.actions = state.actions.slice(0, i + 1).concat(fresh);
+        state.actions = fixed.concat(fresh);
         renderActions();
         flash(t("flash.tailSynced"));
         return;
       }
     }catch(e){}
+    if(breakdownId !== state.breakdownId) return;
     renderActions();
     flash(t("flash.tailFailed"));
   }
@@ -1610,6 +1812,12 @@ svg { display: block; }
     updateStats();
     if(state.done >= state.actions.length){ finishAll(); }
     else { renderActions(); }
+    if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      $("#icebergRipple").animate([
+        { transform: "translateY(-33%) scale(.5)", opacity: .9 },
+        { transform: "translateY(-33%) scale(1.5)", opacity: 0 }
+      ], { duration: 900, easing: "cubic-bezier(.2,.7,.3,1)" });
+    }
   }
 
   function stuck(){
@@ -1709,13 +1917,19 @@ svg { display: block; }
   }
 
   function resetAll(){
-    stopTimer();
-    state.running = false;
+    state.breakdownId++;
+    clearInterval(window.__thinkTick);
+    state.task = "";
+    state.actions = [];
+    state.blocks = [];
+    resetRun();
     $("#entryBox").hidden = false;
     $("#feedBox").hidden = true;
     $("#taskInput").value = "";
     $("#startBtn").disabled = true;
     $("#thinking").hidden = true;
+    $("#live").classList.remove("on");
+    $("#blocks").hidden = false;
     $("#blocks").innerHTML = "";
     state.outline = [];
     $("#slots").hidden = true;
@@ -1727,6 +1941,8 @@ svg { display: block; }
     $("#statCount").textContent = "0";
     $("#statChars").textContent = "0";
     $("#doneStrip").classList.remove("on");
+    renderRail();
+    renderIceberg();
     setStatus("idle");
   }
 
@@ -1816,11 +2032,11 @@ svg { display: block; }
   });
 
   $("#skipToScript").addEventListener("click", function(){
-    state.cancelled = true;
+    state.breakdownId++;
     clearInterval(window.__thinkTick);
     $("#thinking").hidden = true;
     applyPreset(guessKey(state.task || $("#taskInput").value.trim()), state.task || $("#taskInput").value.trim());
-    setStatus("fail", "模型：脚本");
+    setStatus("fail");
     $("#sheetTitle").textContent = state.sheet;
     $("#pageTitle").textContent = state.task;
     renderActions();
@@ -1838,7 +2054,7 @@ svg { display: block; }
       LANG = next;
       applyLang();
       const inFlow = !document.querySelector("#feedBox").hidden && state.task;
-      if(inFlow && state.actions.length){
+      if(inFlow){
         if(state.done === 0){
           flash(LANG === "zh" ? "已切换为中文，正在按中文重新拆解" : "Language: English, re-breaking it down in English");
           begin(state.task);
@@ -1891,14 +2107,18 @@ svg { display: block; }
     $("#sheetTitle").textContent = state.sheet;
     $("#pageTitle").textContent = state.task;
     renderActions();
-    setStatus("fail", "模型：脚本");
+    setStatus("fail");
+    const breakdownId = state.breakdownId;
     let step = 0;
     const tick = setInterval(function(){
-      if(step >= 4){ clearInterval(tick); return; }
+      if(breakdownId !== state.breakdownId || step >= state.actions.length){ clearInterval(tick); return; }
+      const action = state.actions[step];
       startStep(step);
       state.elapsed = 14 + step * 12;
       $("#clock").textContent = fmt(state.elapsed);
-      setTimeout(function(){ complete(); }, 900);
+      setTimeout(function(){
+        if(breakdownId === state.breakdownId && state.actions[state.cursor] === action) complete();
+      }, 900);
       step++;
     }, 2100);
   });
