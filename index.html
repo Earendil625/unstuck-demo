@@ -1359,7 +1359,7 @@ svg { display: block; }
   }
 
   function begin(task){
-    if(matBusy){ flash(t("mat.reading")); return; }
+    if(matBusy && state === matBusyOwner){ flash(t("mat.reading")); return; }
     const s = state;
     const runId = (s.runId || 0) + 1;
     s.runId = runId;
@@ -1570,7 +1570,7 @@ svg { display: block; }
     $("#feedBox").hidden = !started;
     $("#taskInput").value = s.task || "";
     $("#matInput").value = s.material || "";
-    $("#startBtn").disabled = matBusy || !String(s.task || "").trim();
+    $("#startBtn").disabled = (matBusy && s === matBusyOwner) || !String(s.task || "").trim();
     syncMatCount();
 
     if(!started){
@@ -2181,7 +2181,7 @@ svg { display: block; }
     return out.trim();
   }
 
-  let matBusy = false;
+  let matBusy = false, matBusyOwner = null;
   const TEXT_EXT = /\.(txt|text|md|markdown|csv|tsv|json|jsonl|py|js|mjs|cjs|ts|tsx|jsx|html?|css|xml|ya?ml|tex|bib|log|ini|cfg|conf|toml|srt|vtt)$/i;
   const IMAGE_EXT = /\.(png|jpe?g|webp|gif|bmp)$/i;
   const OFFICE_EXT = /\.(docx|pptx|xlsx)$/i;
@@ -2467,18 +2467,20 @@ svg { display: block; }
     if(el){ el.textContent = msg; el.classList.add("busy"); }
   }
 
-  function setMatBusy(){
+  function setMatBusy(owner){
     matBusy = true;
+    matBusyOwner = owner || null;
     const lab = document.querySelector('label[for="matFile"]');
     if(lab){ lab.classList.add("busy"); lab.setAttribute("aria-disabled", "true"); }
     const input = $("#matFile");
     if(input) input.disabled = true;
     const start = $("#startBtn");
-    if(start) start.disabled = true;
+    if(start && (!owner || owner === state)) start.disabled = true;
   }
 
   function clearMatBusy(){
     matBusy = false;
+    matBusyOwner = null;
     const el = $("#matCount");
     if(el) el.classList.remove("busy");
     const lab = document.querySelector('label[for="matFile"]');
@@ -2494,7 +2496,7 @@ svg { display: block; }
     const file = input.files && input.files[0];
     if(!file) return;
     const owner = state;
-    setMatBusy();
+    setMatBusy(owner);
     const report = function(msg){ if(owner === state) showMatStatus(msg); };
     report(t("mat.reading"));
     try{
