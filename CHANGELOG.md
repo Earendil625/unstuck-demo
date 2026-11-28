@@ -27,12 +27,12 @@
 
 ## 2026-11-28 · li_bojin
 
-- **改了什么**：上传支持从 `txt/md/pdf` 扩到 `ipynb`、`docx/pptx/xlsx`、`html/rtf/csv/json/代码` 等文本格式，以及 `png/jpg/webp/gif/bmp` 图片；图片在浏览器本地用 Tesseract OCR（中文 + 英文）提取文字；统一了 12MB 上限、读取状态和失败提示；上传期间禁止开始拆解。
+- **改了什么**：上传支持从 `txt/md/pdf` 扩到 `ipynb`、`docx/pptx/xlsx`、`html/rtf/csv/json/代码` 等文本格式，以及 `png/jpg/webp/gif/bmp` 图片；图片在浏览器本地用 Tesseract OCR（中文 + 英文）提取文字；统一了 12MB 上限、读取状态和失败提示；上传期间只锁定发起任务。顺带修复了 PDF 文字层读取用错字段、一直读不到文字的问题。
 - **为什么**：作业要求和复习资料经常是 notebook、Word/PPT、Excel 或截图，只支持 PDF 会逼用户先手工转格式。
 - **影响了谁**：只改前端上传解析和文案；拆解提示词、模型通道和多任务状态没有动。
-- **怎么验证的**：用真实生成的 ipynb、docx、pptx、xlsx、html、rtf、py、中文/英文图片逐项上传；Office 表格/幻灯片文字能提取；图片 OCR 中文和英文都能读；断网拦截 OCR 依赖时会提示并恢复上传按钮；手机 390、中英文、12MB 超限和 `.doc` 不支持路径都点过。
-- **提交**：`408ae3c`（后续修正 `5f9b9ed`）
-- **退回去**：`git revert 5f9b9ed && git revert 408ae3c`
+- **怎么验证的**：用真实生成的 ipynb、docx、pptx、xlsx、html、rtf、py、pdf、中文/英文图片逐项上传；PDF 文字层能读；Office 表格/幻灯片文字能提取；图片 OCR 中文和英文都能读；断网拦截 OCR 依赖时会提示并恢复上传按钮；手机 390、中英文、12MB 超限和 `.doc` 不支持路径都点过。
+- **提交**：`408ae3c`（后续修正 `5f9b9ed`、`b8fa93c`）
+- **退回去**：`git revert b8fa93c && git revert 5f9b9ed && git revert 408ae3c`
 
 ---
 
