@@ -152,6 +152,23 @@ svg { display: block; }
 #granCustom { width: 100%; height: 36px; padding: 0 var(--space-sm); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper); color: var(--color-ink); font-size: var(--text-xs); }
 #granCustom::placeholder { color: var(--color-muted); }
 #granCustom:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; border-color: var(--color-ink); }
+
+/* ---------- stuck dialog ---------- */
+.dlg { position: fixed; inset: 0; z-index: 600; display: grid; place-items: center; padding: var(--space-md); background: oklch(18% 0.006 60 / 0.42); animation: rise var(--dur-short) var(--ease-out) both; }
+.dlg-card { width: min(100%, 520px); max-height: min(86dvh, 640px); overflow: auto; padding: var(--space-lg); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-card); background: var(--color-paper-2); box-shadow: var(--shadow-lift); }
+.dlg-card h2 { font-size: var(--text-xl); }
+.dlg-sub { margin-top: var(--space-2xs); font-size: var(--text-xs); line-height: 1.7; color: var(--color-muted); }
+#stuckReason { width: 100%; min-height: 96px; margin-top: var(--space-md); padding: var(--space-sm); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper); color: var(--color-ink); font-size: var(--text-sm); line-height: 1.7; resize: vertical; }
+#stuckReason::placeholder { color: var(--color-muted); }
+#stuckReason:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; border-color: var(--color-ink); }
+.dlg-foot { display: flex; justify-content: flex-end; gap: var(--space-xs); margin-top: var(--space-md); }
+.dlg-foot .ghost { height: 40px; padding: 0 var(--space-md); border-color: var(--color-rule-strong); color: var(--color-ink-2); background: var(--color-paper); }
+.dlg-go { height: 40px; padding: 0 var(--space-md); border: 1px solid var(--color-accent-strong); border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-sm); font-weight: 600; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.dlg-go:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
+.dlg-go:active { transform: translateY(1px); }
+.dlg-go:disabled { background: var(--color-paper-3); border-color: var(--color-rule-strong); color: var(--color-muted); cursor: wait; transform: none; }
+.dlg-note { margin-top: var(--space-sm); font-size: var(--text-xs); line-height: 1.6; color: var(--color-muted); }
+.dlg-note.warn { color: var(--color-ink); font-weight: 500; }
 .mini { flex: 0 0 auto; white-space: nowrap; border: 0; background: none; padding: 0; color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-rule-strong); transition: color var(--dur-micro) var(--ease-out), text-decoration-color var(--dur-micro) var(--ease-out); }
 .mini:hover { color: var(--color-ink); text-decoration-color: var(--color-ink); }
 
@@ -470,6 +487,19 @@ svg { display: block; }
 
 <div class="toast" id="toast"></div>
 
+<div class="dlg" id="stuckDlg" hidden>
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="stuckDlgTitle">
+    <h2 id="stuckDlgTitle" data-i18n="stuck.title">这一步卡在哪了？</h2>
+    <p class="dlg-sub" data-i18n="stuck.sub">说清楚原因，我把这一步拆成几个更小的动作，照着做就能往下走。</p>
+    <textarea id="stuckReason" rows="3" data-i18n-ph="stuck.ph" placeholder="例如：不知道公式怎么套进数据……"></textarea>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" id="stuckCancel" data-i18n="stuck.cancel">取消</button>
+      <button type="button" class="dlg-go" id="stuckOk" data-i18n="stuck.ok">拆成小步骤</button>
+    </div>
+    <p class="dlg-note" id="stuckNote" data-i18n="stuck.note">不写原因也可以，我会按这一步本身来拆。</p>
+  </div>
+</div>
+
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
@@ -507,6 +537,11 @@ svg { display: block; }
   function granPrompt(){
     const map = LANG === "en" ? GRAN_EN : GRAN_ZH;
     return map[state.gran] || map.medium;
+  }
+  function granStepCount(){
+    if(state.gran === "coarse") return 3;
+    if(state.gran === "fine") return 7;
+    return 5;
   }
   function sysBase(){ return (LANG === "en" ? SYS_BASE_EN : SYS_BASE_ZH) + granPrompt(); }
 
@@ -679,7 +714,12 @@ svg { display: block; }
       "fold.syncing":function(n){ return "正在同步后面 " + n + " 步…"; },
       "feed.counter0":"0 / 0 件产物","fold.leftIdle":"一屏只给 3 条","fold.rightIdle":"其余已折叠",
       "sheet.v1":"，第一版","out.none":"一点进展","out.some":"有了一点进展",
-      "stuck.prefix":"只做 30 秒：","stuck.out":"哪怕只多一句，也算","auto.task":"物理实验报告"
+      "stuck.prefix":"只做 30 秒：","stuck.out":"哪怕只多一句，也算","auto.task":"物理实验报告",
+      "stuck.title":"这一步卡在哪了？","stuck.sub":"说清楚原因，我把这一步拆成几个更小的动作，照着做就能往下走。",
+      "stuck.ph":"例如：不知道公式怎么套进数据……","stuck.cancel":"取消","stuck.ok":"拆成小步骤",
+      "stuck.note":"不写原因也可以，我会按这一步本身来拆。","stuck.busy":"正在拆…",
+      "stuck.done":function(n){ return "这一步拆成了 " + n + " 个小动作，照着做就行。"; },
+      "stuck.fallback":"模型没响应，先按本地模板拆了几步，也能用。"
     },
     en: {
       "brand.tag":"actions left, output right","btn.soundOn":"Sound on","btn.soundOff":"Sound off",
@@ -752,7 +792,12 @@ svg { display: block; }
       "fold.syncing":function(n){ return "Syncing the next " + n + " steps…"; },
       "feed.counter0":"0 / 0 outputs","fold.leftIdle":"3 cards on screen","fold.rightIdle":"the rest folded",
       "sheet.v1":", v1","out.none":"a bit of progress","out.some":"some progress",
-      "stuck.prefix":"Just 30 seconds: ","stuck.out":"Even one more sentence counts","auto.task":"Physics lab report"
+      "stuck.prefix":"Just 30 seconds: ","stuck.out":"Even one more sentence counts","auto.task":"Physics lab report",
+      "stuck.title":"Where are you stuck?","stuck.sub":"Tell me why, and I'll split this step into smaller actions you can just follow.",
+      "stuck.ph":"e.g. I don't know how to plug the numbers into the formula…","stuck.cancel":"Cancel","stuck.ok":"Split into small steps",
+      "stuck.note":"You can leave it blank; I'll split the step itself.","stuck.busy":"Splitting…",
+      "stuck.done":function(n){ return "Split into " + n + " small actions. Just follow them."; },
+      "stuck.fallback":"The model did not respond, so I used a local template. Still usable."
     }
   };
   function t(k, a, b, c2){
@@ -1673,19 +1718,101 @@ svg { display: block; }
 
   function stuck(){
     stopTimer();
-    const a = state.actions[state.cursor];
-    if(!a) return;
-    a.t = t("stuck.prefix") + a.t;
-    a.sec = 30;
-    a.out = t("stuck.out");
-    renderActions();
-    const btn = $(".act.now .go");
-    if(btn){ btn.textContent = t("act.rebuilding"); }
+    if(!state.actions[state.cursor]) return;
+    const dlg = $("#stuckDlg");
+    if(!dlg) return;
+    $("#stuckReason").value = "";
+    $("#stuckOk").disabled = false;
+    $("#stuckOk").textContent = t("stuck.ok");
+    const note = $("#stuckNote");
+    note.className = "dlg-note";
+    note.textContent = t("stuck.note");
+    dlg.hidden = false;
+    setTimeout(function(){ $("#stuckReason").focus(); }, 0);
+    beep(392, 0.1);
+  }
+  function closeStuckDlg(){
+    const d = $("#stuckDlg");
+    if(d) d.hidden = true;
+  }
+  function fallbackSplit(a, n){
+    const v = localVariant(a.t);
+    const out = [{ t:v.t, out:v.out, sec:45 }];
+    if(LANG === "en"){
+      out.push({ t:"Write only the first line or heading, even if it is rough", out:"one line down", sec:30 });
+      out.push({ t:"Name the three things this step needs, as a short list", out:"a three-item list", sec:45 });
+      out.push({ t:"Do the first item on that list", out:"one small thing done", sec:45 });
+      out.push({ t:"Write one sentence describing what is now on the page", out:"one sentence of progress", sec:45 });
+      out.push({ t:"Stop here and mark this step as done", out:"this step finished", sec:30 });
+    }else{
+      out.push({ t:"只写这一节的第一行标题，写得糙也没关系", out:"一行标题", sec:30 });
+      out.push({ t:"把这一步需要的三样东西列成清单", out:"三条清单", sec:45 });
+      out.push({ t:"照着清单做完最上面的那一件", out:"一件已完成的小事", sec:45 });
+      out.push({ t:"看看纸上现在多了什么，写一句说明", out:"一句进展说明", sec:45 });
+      out.push({ t:"到这里就停，把这一步标记完成", out:"这一步完成", sec:30 });
+    }
+    return out.slice(0, Math.max(2, n));
+  }
+  async function splitStuck(){
+    const reason = ($("#stuckReason").value || "").trim();
+    const i = state.cursor;
+    const a = state.actions[i];
+    if(!a){ closeStuckDlg(); return; }
+    const ok = $("#stuckOk");
+    ok.disabled = true;
+    ok.textContent = t("stuck.busy");
+    const n = granStepCount();
+    const custom = (state.granCustom || "").trim();
+    const ask = (LANG === "en") ? [
+      "The user is stuck on one step. Split that single step into " + n + " much smaller actions.",
+      "Whole task: " + (state.task || ""),
+      "Stuck step: " + a.t,
+      "What this step should produce: " + (a.out || ""),
+      "Why the user is stuck: " + (reason || "not specified"),
+      custom ? "Extra instruction from the user: " + custom : "",
+      "Rules: each action finishes within 2 minutes, needs no judgement, and leaves something concrete on paper or in a file. Never write 'open / prepare / organise / review'.",
+      "Output only a JSON object: {\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":60}]}"
+    ].filter(Boolean).join("\n") : [
+      "用户在这一步卡住了，请把这一步单独拆成 " + n + " 个更小的动作。",
+      "整个任务：" + (state.task || ""),
+      "卡住的步骤：" + a.t,
+      "这一步原本要产出：" + (a.out || ""),
+      "用户说卡住的原因：" + (reason || "没有说明"),
+      custom ? "用户的额外要求：" + custom : "",
+      "要求：每个动作 2 分钟内完成、不需要任何判断、做完后纸上或文件里多出具体的东西；不要写“打开/准备/整理/查看”。",
+      "只输出 JSON 对象：{\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":60}]}"
+    ].filter(Boolean).join("\n");
+
+    let items = null;
+    try{
+      items = await fetchAny([
+        { role:"system", content: (LANG === "en") ? "You split a stuck step into tiny actions. Output JSON only." : "你是把卡住的一步拆成小动作的助手，只输出 JSON。" },
+        { role:"user", content: ask }
+      ], 12000);
+    }catch(e){}
+    if(!items || items.length < 2){
+      items = fallbackSplit(a, n);
+      const note = $("#stuckNote");
+      note.className = "dlg-note warn";
+      note.textContent = t("stuck.fallback");
+      setTimeout(closeStuckDlg, 900);
+    }else{
+      closeStuckDlg();
+    }
+    const fresh = items.slice(0, 8).map(function(x){
+      return { t:x.t, out:x.out || t("out.none"), sec:x.sec || 60, done:false,
+               block:{ kind:"out", tag:x.t, text:(x.out || t("out.some")) } };
+    });
+    state.actions.splice(i, 1, ...fresh);
+    state.cursor = i;
+    state.running = true;
     state.elapsed = 0;
     $("#clock").textContent = "00:00";
+    renderActions();
+    updateStats();
     startTimer();
-    flash(t("flash.stuck"));
-    beep(392, 0.1);
+    flash(t("stuck.done", fresh.length));
+    beep(660, 0.12);
   }
 
   function blockHTML(b){
@@ -1909,6 +2036,10 @@ svg { display: block; }
 
   $("#doneBtn").addEventListener("click", complete);
   $("#stuckBtn").addEventListener("click", stuck);
+  $("#stuckCancel").addEventListener("click", closeStuckDlg);
+  $("#stuckOk").addEventListener("click", function(){ splitStuck(); });
+  $("#stuckDlg").addEventListener("click", function(e){ if(e.target === $("#stuckDlg")) closeStuckDlg(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeStuckDlg(); });
   $("#resetBtn").addEventListener("click", resetAll);
 
   $$(".lang-opt").forEach(function(b){
