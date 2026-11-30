@@ -19,9 +19,12 @@ unstuck-demo/
 │  ├─ CONTRIBUTING.md        怎么改、怎么存档、怎么回退
 │  └─ CHANGELOG.md           逐次改动记录
 ├─ assets/
-│  └─ qr-share.png           线上版二维码（投屏最后一页）
+│  ├─ qr-share.png           线上版二维码（投屏最后一页）
+│  └─ iceberg.webp           冰山插图（任务冰山组件用）
 ├─ tools/
 │  └─ make-qr.py             重新生成二维码
+├─ tests/
+│  └─ pause-resume.cjs       18 项计时 / 暂停 / 目标时长回归测试（jsdom）
 ├─ .github/
 │  └─ PULL_REQUEST_TEMPLATE.md
 ├─ .gitattributes

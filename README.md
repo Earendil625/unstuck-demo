@@ -17,7 +17,7 @@
 
 Windows 装 Python：去 python.org 下载安装，第一屏记得勾 **Add python.exe to PATH**，装完重新双击 `start-windows.bat`。
 
-界面和逻辑全在 `index.html` 一个文件里。改之前先看下面的「界面约定」，别加圆角卡片和阴影。
+界面和逻辑全在 `index.html` 一个文件里。改之前先看下面的「界面约定」。
 
 改代码之前先读 `docs/CONTRIBUTING.md`（怎么存档、怎么回退、冲突怎么解），每次改完在 `docs/CHANGELOG.md` 记一条。目录长什么样、每个文件干什么，见 `docs/STRUCTURE.md`；现在有哪些功能、哪些还在分支上没合，见 `docs/FEATURES.md`。
 
@@ -149,20 +149,15 @@ python3 server.py --port 8080
 
 ## 界面约定（改样式前先看这段）
 
-界面按 Hallmark 的 Furrow 主题重做过一次，整套规则写在 `index.html` 顶部的 `<style>` 里，改颜色和字只改 `:root` 的令牌，不写死数值。
+界面走玻璃拟态（glassmorphism），规则都写在 `index.html` 顶部 `<style>` 里。改颜色和字只改 `:root` 的令牌，不写死数值。
 
-- **颜色**：全部是 OKLCH 令牌。暖马尼拉纸（`--color-paper`）、近黑墨（`--color-ink`，和纸面约 14:1）、发丝线（`--color-rule`）、一个橘子色信号（`--color-accent`）、一个草绿表示「已完成」（`--color-green`）。
-- **橘子色只能当底，不能当字**：主按钮、当前这一步的序号、进度条、记录里的方印是橘子底配黑字；任何文字都不染成橘子色，否则在浅纸上对比不够。
-- **字体**：只用系统字（PingFang SC + 系统等宽），不引外部字体，投影现场断网也不会卡首屏。所有数字用等宽加 `tabular-nums`。
-- **形状**：卡片圆角 14px，按钮和输入框 6px，按钮带一道内高光（像按得下去的实体键）。纸面是平的，只有记录卡会浮起来，别再加第二层阴影。
-- **两块屏**：左边是工序（输入 / 队列 / 计时），右边是记录（一张会长出东西的纸）。完成一步，右边盖一个橙色方印加一块内容，这是这个产品唯一的「签名」，别改动它。
-- **动效**：入场是 8px 上浮加淡入，卡片和方印各一次；数字变化是滚动计数；进度条从左侧填满；思考时底部有一条扫光。全部只动 `transform` 和 `opacity`，120–420ms，`prefers-reduced-motion` 一律停掉。
-
-改了之后跑一次体检（可选，需要 Node）：
-
-```bash
-node ~/.workbuddy/skills/hallmark/scripts/sloplint.mjs index.html --scope app
-```
+- **令牌**：间距 `--sp-1…--sp-9`、字号 `--t-micro…--t-hero`、圆角 `--r-1…--r-pill`、表面 `--glass` / `--glass-2`、文字 `--ink` / `--ink-2` / `--ink-3`、发丝线 `--hair`、主色 `--accent` / `--accent-hi` / `--accent-ink`、动效 `--d-1…--d-4` 与 `--ease-spring`。
+- **玻璃是三层叠出来的**：`.ambient` 的三颗光斑（g1/g2/g3）打底，`--glass-2` 给表面，`--shadow-glass` + `--inset-hi` 给浮起和上高光。别在玻璃面上再加第二层阴影。
+- **橙色只做主操作**：主按钮、当前步骤序号、选中态。文字不染橙。
+- **字体**：只用系统字（PingFang SC + 系统等宽），不引外部字体；数字用 `--font-num` 加 `tabular-nums`。
+- **三栏**：左侧任务栏（`.sidebar`）、中间工序（`.col-task`）、右侧记录（`.col-record`），冰山（`.iceberg-dock`）占记录纸上方一行，用 `grid-template-areas` 定义。**窄屏把 areas 关掉时，必须同时把子元素的 `grid-area` 重置成 `auto`**，否则残留的命名会生成隐式列，页面横向溢出（已经踩过一次）。
+- **兼容层**：样式末尾有一层 `:root` 别名，把旧的 `--space-*` / `--radius-*` / `--color-*` 指到玻璃令牌上。玻璃版没做过的组件（任务栏、精细度、卡住弹窗、目标时长、冰山）靠这层保持观感一致。改这些组件优先用玻璃令牌，别再引入新的旧令牌。
+- **动效**：入场 `rise`（位移 + 淡入）、数字滚动、方印各一次，只动 `transform` / `opacity`；`prefers-reduced-motion` 一律停掉。
 
 ## 目录
 
@@ -179,8 +174,9 @@ unstuck-demo/
 │  ├─ FEATURES.md        功能汇总 + 分支台账
 │  ├─ CONTRIBUTING.md    怎么改、怎么存档、怎么回退
 │  └─ CHANGELOG.md       逐次改动记录
-├─ assets/               图片素材（qr-share.png 等）
-└─ tools/                一次性脚本（make-qr.py）
+├─ assets/               图片素材（qr-share.png、iceberg.webp）
+├─ tools/                一次性脚本（make-qr.py）
+└─ tests/                回归测试（pause-resume.cjs）
 ```
 
 **根目录只放能直接跑的东西 + 一份 README。** `index.html`、`server.py`、两个启动脚本是一组，必须同级——`server.py` 拿自己所在目录当站点根，挪进子目录页面就全 404。理由和详细规则写在 `docs/STRUCTURE.md`。
