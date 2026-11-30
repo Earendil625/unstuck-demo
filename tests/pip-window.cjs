@@ -8,7 +8,7 @@
  *   npm install --no-save --package-lock=false jsdom@26 @sinonjs/fake-timers@13
  *   node --test tests/pip-window.cjs
  */
-const { test } = require("node:test");
+const { test, after } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -25,9 +25,17 @@ const STEPS = [
   { t: "抄第一行数据", out: "表格第 1 行有数", sec: 60 },
 ];
 
+const OPEN = [];
+
+after(() => {
+  // jsdom 里还挂着 setInterval，不收尾进程不退出
+  OPEN.forEach((w) => { try { w.close(); } catch (e) {} });
+});
+
 function boot() {
   const dom = new JSDOM(BARE, { runScripts: "outside-only", url: "http://localhost/" });
   const w = dom.window;
+  OPEN.push(w);
   const errors = [];
   w.addEventListener("error", (e) => errors.push(e.message || String(e)));
 
