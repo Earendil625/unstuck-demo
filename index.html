@@ -2205,6 +2205,9 @@ svg { display: block; }
   function cloud(){
     if(cloudClient) return cloudClient;
     if(cloudBroken) return null;
+    // 本地已配 key（server.py 有 API_KEY）时，云通道就是多余的一跳：
+    // 那把 publishableKey 已经 401，硬试只会白等三次再降级
+    if(SERVER_CFG && SERVER_CFG.hasKey) return null;
     try{
       if(!window.WorkBuddyCloud || !window.WorkBuddyCloud.createWorkBuddyCloud){ cloudBroken = true; return null; }
       cloudClient = window.WorkBuddyCloud.createWorkBuddyCloud({

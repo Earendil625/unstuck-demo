@@ -137,19 +137,48 @@ python3 server.py --port 8080
 
 ## API key 怎么配（三选一，都行）
 
-页面默认走**免密钥通道**，什么都不填也能演示，只是每 45 秒只能请求 1 次。
+页面优先用**本地 `server.py` 配的 key**：`/api/config` 返回 `hasKey: true` 时，云通道和免密钥通道都会被直接跳过，只打 `/api/chat` 这一条。没配 key 才走免密钥通道，那条**每 IP 45 秒只给 1 次**——连着做「拆解 → 卡住了再拆」第二次基本必挂，退回本地模板。
 
-1. **页面上填（推荐，最安全）**：打开页面 → 右下角「设置」→ 填入 key 与接口地址。只存在你自己浏览器的 localStorage 里，不会写进任何文件，也不会被提交。
-2. **环境变量**（key 不进文件，适合本地长期用）：
+推荐智谱 GLM 的免费档（输入输出全 0 元）：
+
+```json
+{
+  "base": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+  "model": "glm-4.7-flash",
+  "fallback": ["glm-4-flash"],
+  "provider": "zhipu",
+  "key": "你的key"
+}
+```
+
+- `glm-4.7-flash`：200K 上下文，免费档最强的一档，但**高峰期会被平台限流**（429 / `1305 该模型当前访问量过大`）。
+- `fallback`：降级链。4.7 被限流就自动换 `glm-4-flash`，响应头 `X-Fallback` 会注明 `glm-4.7-flash:429`；页面右侧「模型：glm-4-flash（7.9s）」显示的是**真正回答了的那一个**。
+- 免费档要**实名认证**，没实名调不通。
+- 改完 `config.json` 必须**重启 `server.py`**——它只在启动时读一次配置。
+
+三种填法：
+
+1. **config.json**（本地调试最省事）：按上面的格式填。**这个文件已进 `.gitignore`，不会提交**。
+2. **环境变量**（key 不落盘）：
    ```bash
-   API_BASE=https://api.deepseek.com/chat/completions \
-   API_MODEL=deepseek-flash \
+   API_BASE=https://open.bigmodel.cn/api/paas/v4/chat/completions \
+   API_MODEL=glm-4.7-flash \
+   API_FALLBACK=glm-4-flash \
+   API_PROVIDER=zhipu \
    API_KEY=你的key \
    python3 server.py
    ```
-3. **config.json**（本地临时用）：填 `key` 字段即可。**这个文件不要提交到 git**，见下方约定。
+3. **页面上填**：右下角「设置」→ 填 key 与接口地址。只存在你自己浏览器的 localStorage 里，不会写进任何文件，也不会被提交。
 
-> 仓库里的 `config.js`、`config.json` 的 `key` 都是空字符串。这是有意的：key 不随代码走。
+> 仓库里的 `config.js`、`config.example.json` 的 `key` 都是空字符串。这是有意的：key 不随代码走。
+
+配好之后自检：
+
+```bash
+python3 tools/check-model.py          # 用真实的两段 prompt 各打一次
+python3 tools/check-model.py --rounds 3   # 连打 3 轮，看限流情况
+```
+
 
 ## 界面约定（改样式前先看这段）
 
