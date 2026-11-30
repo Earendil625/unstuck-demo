@@ -1701,6 +1701,22 @@ svg { display: block; }
                       box-shadow: inset 0 0 0 1px oklch(30% 0.012 70 / 0.08); }
   .act .go:disabled { height: auto; margin-top: var(--sp-3); padding: 0; background: none; box-shadow: none;
                       color: var(--ink-3); text-align: left; font-weight: 500; }
+
+  /* ---- 弹窗：玻璃版没做这块，不加就是「点了没反应」 ---- */
+  .dlg {
+    position: fixed; inset: 0; z-index: 600; display: grid; place-items: center;
+    padding: var(--sp-5);
+    background: oklch(21% 0.008 70 / 0.38);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  .dlg-card {
+    border: 1px solid var(--hair); border-radius: var(--r-3);
+    background: var(--glass-2);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    box-shadow: var(--shadow-glass), var(--inset-hi);
+  }
+  /* 顶栏是半透明的，没有背景模糊时内容会「穿」上来，看着像压在一起 */
+  .top-inner { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 </style>
 </head>
 <body>
@@ -1715,7 +1731,6 @@ svg { display: block; }
   <div class="shell top-inner">
     <div class="brand">
       <span class="wordmark">Unstuck</span>
-      <span class="tag" data-i18n="brand.tag">左边动手，右边长东西</span>
     </div>
     <div class="tools">
       <div class="lang" id="langSwitch" role="group" aria-label="界面语言 / Language" title="切换界面语言 / Switch language">
@@ -1874,11 +1889,6 @@ svg { display: block; }
     </div>
   </section>
 </main>
-
-<footer class="foot">
-  <p><span data-i18n-html="foot.1">拆解由 WorkBuddy 云模型生成（默认 DeepSeek-V4.1-Flash，通常 2 到 4 秒，免密钥、不限次数）；云模型不可用时依次回落到本地代理与免费通道，全部失败才降级为预置版本，演示不会中断。</span></p>
-  <p><span data-i18n="foot.2">数据来源：3 位深度访谈（2 场），34 份问卷，5 款竞品筛选。</span></p>
-</footer>
 
 </div>
 
