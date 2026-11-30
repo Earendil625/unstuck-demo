@@ -66,6 +66,7 @@ svg { display: block; }
 @keyframes fill-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 /* ---------- the shell ---------- */
 .frame { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }
@@ -99,8 +100,32 @@ svg { display: block; }
 .cfg-foot .ghost { height: 36px; padding: 0 var(--space-md); border-color: var(--color-rule-strong); color: var(--color-ink-2); background: var(--color-paper-2); }
 .cfg-foot span { font-size: var(--text-xs); color: var(--color-muted); }
 
-/* ---------- the two columns ---------- */
-.app { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-lg); width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); padding-block: var(--space-lg) 0; }
+/* ---------- task sidebar ---------- */
+.sidebar { display: flex; flex-direction: column; gap: var(--space-sm); min-height: 560px; padding: var(--space-md) var(--space-md) var(--space-lg) 0; border-right: 1px solid var(--color-rule); }
+.side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); }
+.side-title { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
+.new-task { height: 32px; padding: 0 var(--space-sm); border: 1px solid var(--color-accent-strong); border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-xs); font-weight: 600; cursor: pointer; box-shadow: var(--shadow-key); white-space: nowrap; transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.new-task:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
+.new-task:active { transform: translateY(1px); }
+.session-list { display: flex; flex-direction: column; gap: var(--space-3xs); min-height: 0; max-height: calc(100dvh - 260px); overflow-y: auto; }
+.sess { display: flex; align-items: stretch; border-left: 3px solid transparent; border-radius: var(--radius-key); transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out); }
+.sess:hover { background: var(--color-paper-3); }
+.sess.on { border-left-color: var(--color-accent); background: var(--color-paper-2); box-shadow: var(--shadow-key); }
+.sess-open { display: flex; flex: 1; gap: var(--space-xs); align-items: flex-start; min-width: 0; padding: 9px 4px 9px 9px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.sess-dot { flex: 0 0 auto; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--color-rule-strong); }
+.sess-dot.think { background: var(--color-accent); animation: blink 1.4s var(--ease-out) infinite; }
+.sess-dot.run, .sess-dot.done { background: var(--color-green); }
+.sess-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sess-name { display: block; overflow: hidden; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-2); white-space: nowrap; text-overflow: ellipsis; }
+.sess.on .sess-name { color: var(--color-ink); }
+.sess-meta { display: block; overflow: hidden; font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.sess-x { flex: 0 0 auto; width: 26px; border: 0; background: none; color: var(--color-muted); font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.sess:hover .sess-x, .sess:focus-within .sess-x, .sess.on .sess-x { opacity: 0.7; }
+.sess-x:hover { color: var(--color-ink); opacity: 1; }
+.side-note { margin-top: auto; padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); line-height: 1.7; color: var(--color-muted); }
+
+/* ---------- the three columns ---------- */
+.app { display: grid; grid-template-columns: 216px minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-lg); width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); padding-block: var(--space-lg) 0; }
 .col-task { display: flex; flex-direction: column; padding: var(--space-md) var(--space-2xs) var(--space-xl) 0; min-height: 560px; }
 .col-record { display: flex; flex-direction: column; padding-bottom: var(--space-lg); min-height: 560px; }
 
@@ -171,6 +196,8 @@ svg { display: block; }
 .dlg-note.warn { color: var(--color-ink); font-weight: 500; }
 .mini { flex: 0 0 auto; white-space: nowrap; border: 0; background: none; padding: 0; color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-rule-strong); transition: color var(--dur-micro) var(--ease-out), text-decoration-color var(--dur-micro) var(--ease-out); }
 .mini:hover { color: var(--color-ink); text-decoration-color: var(--color-ink); }
+.mini.busy { opacity: 0.45; pointer-events: none; text-decoration: none; }
+#matCount.busy { color: var(--color-ink-2); }
 
 .primary { width: 100%; height: 52px; margin-top: var(--space-lg); border: 1px solid var(--color-accent-strong); border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-md); font-weight: 600; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
 .primary:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
@@ -237,6 +264,20 @@ svg { display: block; }
 .secondary { flex: 0 0 auto; height: 48px; padding: 0 var(--space-md); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 500; cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
 .secondary:hover { border-color: var(--color-muted); color: var(--color-ink); transform: translateY(-1px); }
 .secondary:active { transform: translateY(1px); }
+.target-picker, .time-extensions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-top: var(--space-sm); }
+.target-picker label, .target-picker button, .target-picker select, .target-picker input, .time-extensions button { font: inherit; font-size: var(--text-xs); }
+.target-picker select, .target-picker input, .target-picker button, .time-extensions button { min-height: 36px; padding: 6px 10px; border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); color: var(--color-ink); background: var(--color-paper); }
+.target-picker input { width: 90px; }
+.target-picker button, .time-extensions button { cursor: pointer; }
+.target-picker [hidden], .time-notice[hidden], .time-hint[hidden] { display: none; }
+.target-summary, .time-overtime, .time-hint { font-size: var(--text-xs); line-height: 1.6; margin: var(--space-xs) 0; overflow-wrap: anywhere; }
+.time-notice { margin: var(--space-sm) 0; padding: var(--space-sm); border-left: 3px solid var(--color-accent); background: var(--color-accent-soft); font-size: var(--text-sm); line-height: 1.6; }
+.time-notice p { margin: 0 0 var(--space-xs); }
+.livetime { flex-wrap: wrap; }
+.live .row { flex-wrap: wrap; }
+.live .row .primary { flex-basis: 100%; }
+.live .row .secondary { flex: 1; }
+.secondary:disabled, .tmicro:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 
 .fold { display: flex; align-items: baseline; gap: var(--space-md); margin-top: auto; padding-top: var(--space-md); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); }
 .fold button { margin-left: auto; }
@@ -280,6 +321,8 @@ svg { display: block; }
 #blocks:empty::after { display: none; }
 
 .blk { position: relative; padding: var(--space-md) 0 var(--space-md) var(--space-xl); border-top: 1px solid var(--color-rule); counter-increment: blk; animation: rise var(--dur-long) var(--ease-out) both; }
+.blk-time { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-sm); margin-top: var(--space-xs); font-family: var(--font-outlier); font-size: var(--text-xs); line-height: 1.6; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.blk-time .bt-dur { color: var(--color-ink-2); font-weight: 600; }
 .blk:first-child { border-top: 0; }
 .blk::before { content: counter(blk, decimal-leading-zero); position: absolute; left: 0; top: var(--space-md); width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-key); background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-outlier); font-size: var(--text-xs); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-key); animation: stamp-in 260ms var(--ease-out) both; }
 .blk h3 { margin-bottom: var(--space-2xs); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; line-height: 26px; color: var(--color-ink); }
@@ -323,9 +366,17 @@ svg { display: block; }
   .thinking::after { display: none; }
 }
 
+@media (max-width: 72rem) {
+  .app { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .sidebar { min-height: 0; padding: 0 0 var(--space-xs); border-right: 0; border-bottom: 1px solid var(--color-rule); }
+  .side-head { padding-top: var(--space-sm); }
+  .session-list { flex-direction: row; gap: var(--space-2xs); max-height: none; overflow-x: auto; overflow-y: hidden; padding-bottom: var(--space-2xs); }
+  .sess { flex: 0 0 200px; }
+  .side-note { display: none; }
+}
+
 @media (max-width: 60rem) {
   :root { --gutter: 24px; }
-  .app { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
   .col-task { min-height: 0; padding: var(--space-lg) 0 0; }
   .col-record { min-height: 0; padding-bottom: var(--space-md); }
   .top-inner { flex-wrap: wrap; gap: var(--space-xs) var(--space-md); padding-block: var(--space-sm); }
@@ -340,6 +391,7 @@ svg { display: block; }
 
 @media (max-width: 40rem) {
   :root { --gutter: 16px; }
+  .sess { flex-basis: 172px; }
   .entry h1 { font-size: var(--text-xl); }
   .feedtitle { font-size: var(--text-xl); }
   .record { padding: var(--space-md); }
@@ -386,6 +438,15 @@ svg { display: block; }
 </div>
 
 <main class="app">
+  <aside class="sidebar" aria-label="任务列表">
+    <div class="side-head">
+      <span class="side-title" data-i18n="side.title">任务</span>
+      <button type="button" class="new-task" id="newTaskBtn" data-i18n="side.new">+ 新任务</button>
+    </div>
+    <div class="session-list" id="sessionList"></div>
+    <p class="side-note" data-i18n="side.note">每条任务各走各的，切换不会丢进度，后台的计时也不会停。</p>
+  </aside>
+
   <section class="col-task">
 
     <div class="entry" id="entryBox">
@@ -401,12 +462,12 @@ svg { display: block; }
       </div>
       <div class="matbox ticks">
         <div class="matlabel"><span data-i18n="mat.label">作业要求 / 复习资料</span> <span data-i18n="mat.labelNote">可选，但会让拆解准很多</span></div>
-        <textarea id="matInput" rows="4" data-i18n-ph="mat.ph" placeholder="把 PDF 里的评分标准、老师的文字要求、章节或考点标题粘进来……" aria-label="作业要求或复习资料，可选"></textarea>
+        <textarea id="matInput" rows="4" data-i18n-ph="mat.ph" placeholder="把 PDF、ipynb、Word/PPT 或图片里的评分标准、老师要求、章节标题放进来……" aria-label="作业要求或复习资料，可选"></textarea>
         <div class="matfoot">
           <span id="matCount">0 字</span>
           <button type="button" class="mini" id="matDemo" data-i18n="mat.demo">填一段示例要求</button>
-          <label class="mini" for="matFile" data-i18n="mat.file">上传 txt / md / pdf</label>
-          <input type="file" id="matFile" accept=".txt,.md,.pdf,.markdown" hidden>
+          <label class="mini" for="matFile" data-i18n="mat.file" data-i18n-title="mat.fileTitle" title="PDF / ipynb / Word / PPT / Excel / 图片 / txt / md">上传文件（PDF / ipynb / 图片）</label>
+          <input type="file" id="matFile" accept=".txt,.md,.markdown,.pdf,.ipynb,.csv,.tsv,.json,.jsonl,.py,.js,.mjs,.cjs,.ts,.tsx,.jsx,.html,.htm,.css,.xml,.yaml,.yml,.tex,.bib,.rtf,.log,.docx,.pptx,.xlsx,image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
         </div>
       </div>
       <div class="granbox">
@@ -442,9 +503,21 @@ svg { display: block; }
       </div>
       <div id="actList"></div>
       <div class="live" id="live">
-        <div class="livetime"><b id="clock">00:00</b><span data-i18n="live.timer">正向计时，不倒数</span></div>
+        <div class="livetime"><b id="clock">00:00</b><span id="timerStatus" role="status" data-i18n="live.timer">正向计时，不倒数</span></div>
+        <p class="target-summary" id="targetSummary"></p>
+        <p class="time-overtime" id="timeOvertime"></p>
+        <div class="time-notice" id="timeNotice" hidden>
+          <p id="timeNoticeText" role="status" aria-live="polite"></p>
+          <button type="button" class="tmicro" id="dismissTimeNotice" data-i18n="limit.keep">知道了，继续计时</button>
+        </div>
+        <div class="time-extensions">
+          <button type="button" id="extendTwo" data-i18n="limit.add2">＋2 分钟</button>
+          <button type="button" id="extendFive" data-i18n="limit.add5">＋5 分钟</button>
+        </div>
+        <p class="time-hint" id="timeHint" hidden><span data-i18n="limit.hint">这一步是不是有点大？可以点「卡住了」把它拆小一点。</span></p>
         <div class="row">
           <button type="button" class="primary" id="doneBtn" data-i18n="btn.done">做完了</button>
+          <button type="button" class="secondary" id="pauseBtn" data-i18n="btn.pause">暂停任务</button>
           <button type="button" class="secondary" id="stuckBtn" data-i18n="btn.stuck">卡住了</button>
         </div>
       </div>
@@ -623,11 +696,11 @@ svg { display: block; }
     if(lastErr) throw lastErr;
     return null;
   }
-  async function askCloud(task){
+  async function askCloud(task, material){
     const t0 = performance.now();
     const r = await cloudChat([
       { role: "system", content: sysBase() },
-      { role: "user", content: userPrompt(task, state.material) }
+      { role: "user", content: userPrompt(task, material) }
     ]);
     if(!r) return null;
     const items = parseActions(r.text);
@@ -645,6 +718,11 @@ svg { display: block; }
   const I18N = {
     zh: {
       "brand.tag":"左边动手，右边长东西","btn.soundOn":"音效 开","btn.soundOff":"音效 关",
+      "side.title":"任务","side.new":"+ 新任务","side.note":"每条任务各走各的，切换不会丢进度，后台的计时也不会停。",
+      "side.untitled":"未命名任务","side.draft":"还没开始","side.thinking":"拆解中…",
+      "side.paused":"已暂停",
+      "side.progress":function(d,n){ return d + " / " + n + " 件"; },"side.done":"已完成",
+      "side.aria":"任务列表","side.delete":"删除这条任务","side.confirm":"删除这条任务？删掉的步骤和记录不能恢复。",
       "btn.auto":"自动演示","btn.cfg":"模型设置","btn.reset":"重来",
       "cfg.url":"接口地址 endpoint","cfg.urlPh":"默认：text.pollinations.ai/openai（免密钥）",
       "cfg.model":"模型 model","cfg.modelPh":"默认：openai",
@@ -658,19 +736,28 @@ svg { display: block; }
       "entry.ph":"比如：物理实验报告",
       "chip.lab":"物理实验报告","chip.deck":"课堂展示 PPT","chip.exam":"期末复习",
       "mat.label":"作业要求 / 复习资料","mat.labelNote":"可选，但会让拆解准很多",
-      "mat.ph":"把 PDF 里的评分标准、老师的文字要求、章节或考点标题粘进来……",
-      "mat.demo":"填一段示例要求","mat.file":"上传 txt / md / pdf",
-      "gran.label":"步骤精细度","gran.labelNote":"决定拆成几步、每步多细",
-      "gran.coarse":"大","gran.coarseDesc":"3–4 步","gran.medium":"中","gran.mediumDesc":"5–6 步",
-      "gran.fine":"小","gran.fineDesc":"7–8 步","gran.other":"其他","gran.otherDesc":"自定义",
-      "gran.custom":"其他 · 个性化补充（可选，选任意档位都能填）",
-      "gran.customPh":"例如：按章节拆，每步附一个例子；不要拆分到句子级别……",
-      "btn.start":"拆成几步，每步都留下东西",
+      "mat.ph":"把 PDF、ipynb、Word/PPT 或图片里的评分标准、老师要求、章节标题放进来……",
+      "mat.demo":"填一段示例要求","mat.file":"上传文件（PDF / ipynb / 图片）",
+      "mat.fileTitle":"PDF / ipynb / Word / PPT / Excel / 图片 / txt / md",
+      "mat.reading":"正在读取…","mat.ocr":"正在识别图片文字…（首次需下载语言包）",
+      "mat.ocrEmpty":"图片里没识别出文字，换一张更清晰的图，或把要求粘进来。",
+      "mat.ocrFail":"图片识别失败，请检查网络后重试，或把关键文字粘进来。",
+      "mat.empty":"这个文件里没有读到文字。","mat.ipynbBad":"这个 ipynb 文件无法解析，可能已损坏。",
+      "mat.zipFail":"这个 Office 文件读不了，请另存为 PDF 再试。",
+      "mat.unsupported":function(x){ return "暂不支持 " + x + " 格式；可先另存为 PDF / txt / docx。"; },
+      "mat.tooBig":"文件太大（上限 12MB），请压缩或只截取需要的部分。",      "btn.start":"拆成几步，每步都留下东西",
       "tip":"演示走法：场景 → 拆解 → 开始这一步 → 做完了。<br>右边每多一块，就是你真的做出来的一块。",
       "feed.head":"接下来做什么","feed.task":"任务：",
       "think.0":"先看这件事最后要交什么","think.1":"切成一块一块能交出去的东西","think.2":"把第一块压到 2 分钟以内",
       "think.note":"模型正在拆，通常 5 到 12 秒，已用","think.noteAfter":"秒","think.skip":"先看预置版本",
       "live.timer":"正向计时，不倒数","btn.done":"做完了","btn.stuck":"卡住了","btn.rebuild":"整批重拆",
+      "limit.label":"本步目标","limit.min":function(n){ return n + " 分钟"; },"limit.custom":"自定义",
+      "limit.customLabel":"目标分钟数","limit.apply":"设置","limit.invalid":"请输入 1 到 1440 的整数分钟数。",
+      "limit.summary":function(used,goal){ return "本步累计 " + used + " / 目标 " + goal; },
+      "limit.over":function(v){ return "已超出目标 " + v; },"limit.reached":"时间到了，还需要一点时间吗？可以延长、暂停或点击「做完了」。",
+      "limit.keep":"知道了，继续计时","limit.add2":"＋2 分钟","limit.add5":"＋5 分钟",
+      "limit.hint":"这一步是不是有点大？可以点「卡住了」把它拆小一点。","limit.side":"已到目标时长",
+      "live.paused":"已暂停，进度已保存","btn.pause":"暂停任务","btn.resume":"继续任务",
       "stat.count":"产物","stat.chars":"字数",
       "empty.0":"一段字","empty.1":"一张表","empty.2":"一行结论",
       "empty.cap":"右边现在是空的，因为它还没有发生。<br>每完成一步，这里就真的多一块。",
@@ -684,6 +771,7 @@ svg { display: block; }
       "act.edit":"我自己改","act.del":"删掉","act.out":"产出",
       "act.allDone":"全部走完了，纸上有东西了。","act.again":"要不要再来一件？",
       "act.doing":"正在做…","act.rebuilding":"重新计时",
+      "act.paused":"这一步已暂停",
       "meta.counter":function(d,n){ return d + " / " + n + " 件产物"; },
       "meta.foldLeft":function(n,shown){ return "共 " + n + " 步，一屏给 " + shown + " 条"; },
       "meta.foldLabel":function(n){ return "其余 " + n + " 条已折叠"; },
@@ -705,8 +793,10 @@ svg { display: block; }
       "flash.lastStep":"已经是最后一步了。",
       "flash.orderBlocked":function(n){ return "这一步得排在「" + n + "」之后，提前会卡住。"; },
       "out.smaller":"比刚才更小的一块",
+      "blk.time":function(d){ return "用时 " + d; },
+      "blk.range":function(a,b){ return a + " → " + b; },
       "flash.fileOk":function(n,c){ return "已读入 " + n + "，共 " + c + " 字，超出部分只取前 4000 字。"; },
-      "flash.fileFail":function(m){ return "读不了这个文件：" + m + "（可先把 PDF 里的要求复制成文字）"; },
+      "flash.fileFail":function(m){ return "读不了这个文件：" + m; },
       "sheet.draft":"初稿，还没有东西","page.sub":"你完成一步，这里就多一块。",
       "page.subDone":function(n,c){ return "已经能交出去的部分：" + n + " 块，" + c + " 字。"; },
       "strip.done":function(n,c,tm){ return n + " 件产物，" + c + " 字，用时 " + tm + "。没有写过一个计划。"; },
@@ -723,6 +813,11 @@ svg { display: block; }
     },
     en: {
       "brand.tag":"actions left, output right","btn.soundOn":"Sound on","btn.soundOff":"Sound off",
+      "side.title":"Tasks","side.new":"+ New task","side.note":"Each task keeps its own progress. Switching never loses it, and background timers keep running.",
+      "side.untitled":"Untitled task","side.draft":"not started","side.thinking":"breaking down…",
+      "side.paused":"paused",
+      "side.progress":function(d,n){ return d + " / " + n + " done"; },"side.done":"finished",
+      "side.aria":"Task list","side.delete":"Delete this task","side.confirm":"Delete this task? Its steps and record cannot be recovered.",
       "btn.auto":"Auto demo","btn.cfg":"Model settings","btn.reset":"Restart",
       "cfg.url":"Endpoint","cfg.urlPh":"default: text.pollinations.ai/openai (no key)",
       "cfg.model":"Model","cfg.modelPh":"default: openai",
@@ -736,19 +831,28 @@ svg { display: block; }
       "entry.ph":"e.g. physics lab report",
       "chip.lab":"Physics lab report","chip.deck":"Class presentation","chip.exam":"Exam revision",
       "mat.label":"Assignment brief / material","mat.labelNote":"optional, but makes the breakdown far more accurate",
-      "mat.ph":"Paste the marking rubric, your teacher's wording, chapter or topic titles…",
-      "mat.demo":"Fill a sample brief","mat.file":"Upload txt / md / pdf",
-      "gran.label":"Step granularity","gran.labelNote":"how many steps, and how fine each one is",
-      "gran.coarse":"Coarse","gran.coarseDesc":"3–4 steps","gran.medium":"Medium","gran.mediumDesc":"5–6 steps",
-      "gran.fine":"Fine","gran.fineDesc":"7–8 steps","gran.other":"Other","gran.otherDesc":"custom",
-      "gran.custom":"Other · custom note (optional, works with any level)",
-      "gran.customPh":"e.g. split by chapter, add one example per step; do not go down to sentence level…",
-      "btn.start":"Break it into steps, each leaves something behind",
+      "mat.ph":"Put the rubric, your teacher's wording, or chapter titles from a PDF, notebook, Word/PPT file or image here…",
+      "mat.demo":"Fill a sample brief","mat.file":"Upload (PDF / ipynb / image)",
+      "mat.fileTitle":"PDF / ipynb / Word / PPT / Excel / image / txt / md",
+      "mat.reading":"Reading…","mat.ocr":"Reading the image… (first run downloads a language pack)",
+      "mat.ocrEmpty":"No text found in this image. Try a sharper image, or paste the key text.",
+      "mat.ocrFail":"Image recognition failed. Check the network and try again, or paste the key text.",
+      "mat.empty":"No text could be read from this file.","mat.ipynbBad":"This ipynb file cannot be parsed; it may be damaged.",
+      "mat.zipFail":"This Office file could not be read. Save it as PDF and try again.",
+      "mat.unsupported":function(x){ return "This format is not supported yet: " + x + ". Save it as PDF / txt / docx first."; },
+      "mat.tooBig":"This file is too large (12MB limit). Compress it or extract only the part you need.",      "btn.start":"Break it into steps, each leaves something behind",
       "tip":"How to demo: scenario → breakdown → start this step → done.<br>Every new block on the right is something you really produced.",
       "feed.head":"What to do next","feed.task":"Task:",
       "think.0":"First: what has to be handed in","think.1":"Cut it into pieces you can hand in","think.2":"Squeeze the first piece under 2 minutes",
       "think.note":"The model is breaking it down, usually 5 to 12 seconds, elapsed","think.noteAfter":"s","think.skip":"See the preset version",
       "live.timer":"counts up, never down","btn.done":"Done","btn.stuck":"Stuck","btn.rebuild":"Re-break all",
+      "limit.label":"Step target","limit.min":function(n){ return n + " min"; },"limit.custom":"Custom",
+      "limit.customLabel":"Target in minutes","limit.apply":"Set","limit.invalid":"Enter a whole number from 1 to 1440 minutes.",
+      "limit.summary":function(used,goal){ return "Step total " + used + " / target " + goal; },
+      "limit.over":function(v){ return "Over target by " + v; },"limit.reached":"Time is up. Need a little longer? Extend, pause, or tap Done.",
+      "limit.keep":"Got it, keep timing","limit.add2":"+2 min","limit.add5":"+5 min",
+      "limit.hint":"Is this step too big? Tap Stuck to make it smaller.","limit.side":"target reached",
+      "live.paused":"Paused — progress saved","btn.pause":"Pause task","btn.resume":"Resume task",
       "stat.count":"outputs","stat.chars":"words",
       "empty.0":"a paragraph","empty.1":"a table","empty.2":"a line of conclusion",
       "empty.cap":"The right side is empty because it has not happened yet.<br>Each finished step adds a real block.",
@@ -762,6 +866,7 @@ svg { display: block; }
       "act.edit":"Edit it","act.del":"Delete","act.out":"Output",
       "act.allDone":"All steps cleared. There is something on the page now.","act.again":"Go again?",
       "act.doing":"Working…","act.rebuilding":"Restart timer",
+      "act.paused":"This step is paused",
       "meta.counter":function(d,n){ return d + " / " + n + " outputs"; },
       "meta.foldLeft":function(n,shown){ return n + " steps, " + shown + " on screen"; },
       "meta.foldLabel":function(n){ return n + " more folded"; },
@@ -783,8 +888,10 @@ svg { display: block; }
       "flash.lastStep":"This is already the last step.",
       "flash.orderBlocked":function(n){ return "This step has to come after \u201c" + n + "\u201d; moving it up would block you."; },
       "out.smaller":"a smaller piece",
+      "blk.time":function(d){ return "took " + d; },
+      "blk.range":function(a,b){ return a + " → " + b; },
       "flash.fileOk":function(n,c){ return "Read " + n + ", " + c + " characters; only the first 4000 are used."; },
-      "flash.fileFail":function(m){ return "Cannot read this file: " + m + " (try pasting the text instead)"; },
+      "flash.fileFail":function(m){ return "Cannot read this file: " + m; },
       "sheet.draft":"First draft, nothing yet","page.sub":"Finish a step and a block appears here.",
       "page.subDone":function(n,c){ return "Ready to hand in: " + n + " blocks, " + c + " words."; },
       "strip.done":function(n,c,tm){ return n + " outputs, " + c + " words, " + tm + ". No plan was ever written."; },
@@ -982,13 +1089,103 @@ svg { display: block; }
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.prototype.slice.call(document.querySelectorAll(s));
 
-  const state = {
-    task: "", sheet: "", actions: [], blocks: [],
-    cursor: 0, done: 0, elapsed: 0, timer: null, sound: true, running: false,
-    material: "", outline: [], slotCursor: 0, cancelled: false,
-    gran: "medium", granCustom: ""
-  };
+  const SESSION_STORE = "uc_sessions_v1";
+  const ACTIVE_STORE = "uc_active_v1";
+  let soundOn = true;
 
+  function newSessionData(){
+    return {
+      id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "s" + Date.now() + Math.random().toString(16).slice(2),
+      title: "", task: "", sheet: "", actions: [], blocks: [],
+      cursor: 0, done: 0, elapsed: 0, running: false,
+      paused: false, elapsedMs: 0, timerStartedAt: 0,
+      material: "", outline: [], slotCursor: 0, cancelled: false,
+      started: false, status: "draft", thinkStartedAt: 0,
+      statusKind: "idle", statusNote: "", runId: 0, updatedAt: Date.now(),
+      gran: "medium", granCustom: ""
+    };
+  }
+
+  function loadSessions(){
+    try{
+      const raw = JSON.parse(localStorage.getItem(SESSION_STORE) || "[]");
+      if(!Array.isArray(raw) || !raw.length) return [newSessionData()];
+      return raw.slice(0, 40).map(function(r){
+        if(!r || typeof r !== "object") return newSessionData();
+        const s = Object.assign(newSessionData(), r);
+        s.id = (typeof r.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(r.id)) ? r.id : s.id;
+        s.actions = Array.isArray(r.actions) ? r.actions.filter(function(a){ return a && typeof a === "object" && a.t; }) : [];
+        s.actions.forEach(function(a){
+          if(a.targetSec != null) a.targetSec = stepTarget(a);
+          a.extensionCount = Math.max(0, Math.floor(Number(a.extensionCount) || 0));
+          a.limitNotified = a.limitNotified === true;
+          a.limitDismissed = a.limitDismissed === true;
+        });
+        s.blocks = Array.isArray(r.blocks) ? r.blocks.filter(function(b){ return b && typeof b === "object"; }) : [];
+        s.outline = Array.isArray(r.outline) ? r.outline : [];
+        s.running = false;
+        s.timerStartedAt = 0;
+        s.elapsedMs = Math.max(0, Number(r.elapsedMs) || (Number(s.elapsed) || 0) * 1000);
+        s.elapsed = Math.floor(s.elapsedMs / 1000);
+        const current = s.actions[s.cursor];
+        // Older saves have startedAt but no pause flag or active-time accumulator.
+        s.paused = !!(current && !current.done && (r.paused || current.startedAt));
+        if(s.paused && !Number.isFinite(current.activeMs)) current.activeMs = s.elapsedMs;
+        s.cancelled = false;
+        s.thinkStartedAt = 0;
+        s.done = s.actions.filter(function(a){ return a && a.done; }).length;
+        if(s.actions.length){
+          s.started = true;
+          s.status = (s.done >= s.actions.length) ? "done" : "ready";
+          if(s.statusKind === "thinking" || s.statusKind === "warm"){
+            s.statusKind = "idle";
+            s.statusNote = "";
+          }
+        }else{
+          s.started = false;
+          s.status = "draft";
+          s.done = 0;
+          s.statusKind = "idle";
+          s.statusNote = "";
+        }
+        return s;
+      });
+    }catch(e){ return [newSessionData()]; }
+  }
+
+  let sessions = loadSessions();
+  let state = (function(){
+    try{
+      const id = localStorage.getItem(ACTIVE_STORE);
+      return sessions.find(function(s){ return s.id === id; }) || sessions[0];
+    }catch(e){ return sessions[0]; }
+  })();
+
+  let saveTimer = null;
+  function scheduleSave(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveSessions, 200);
+  }
+  function saveSessions(){
+    try{
+      sessions.forEach(function(s){ syncTimer(s); });
+      localStorage.setItem(SESSION_STORE, JSON.stringify(sessions.map(function(s){
+        return { id:s.id, title:s.title, task:s.task, sheet:s.sheet, actions:s.actions, blocks:s.blocks,
+                 cursor:s.cursor, done:s.done, elapsed:s.elapsed, material:s.material, outline:s.outline,
+                 elapsedMs:s.elapsedMs, paused:s.paused || s.running,
+                 slotCursor:s.slotCursor, started:s.started, status:s.status,
+                 gran:s.gran || "medium", granCustom:s.granCustom || "",
+                 statusKind:s.statusKind, statusNote:s.statusNote, updatedAt:s.updatedAt };
+      })));
+      localStorage.setItem(ACTIVE_STORE, state.id);
+    }catch(e){}
+  }
+
+  function esc(v){
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
   const DEMO_MATERIAL_EN = [
     "Physics Lab Report requirements (20% of the final grade)",
     "1. Objective: one sentence stating which relationship the experiment tests. 10 pts",
@@ -1024,13 +1221,13 @@ svg { display: block; }
     return short.slice(0, 6);
   }
 
-  function matKey(){
-    const m = (state.material || "").trim();
+  function matKey(material){
+    const m = String(material === undefined ? (state.material || "") : (material || "")).trim();
     return m ? ("|" + m.length + "|" + m.slice(0, 24)) : "";
   }
 
   function beep(freq, dur, delay){
-    if(!state.sound) return;
+    if(!soundOn) return;
     try{
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if(!Ctx) return;
@@ -1056,6 +1253,19 @@ svg { display: block; }
   function fmt(sec){
     const m = Math.floor(sec/60), s = sec%60;
     return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+  }
+
+  function clockTime(ms){
+    const d = new Date(Number(ms));
+    if(!isFinite(d.getTime())) return "";
+    return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + ":" + String(d.getSeconds()).padStart(2,"0");
+  }
+
+  function totalDuration(s){
+    const total = (s && Array.isArray(s.actions) ? s.actions : []).reduce(function(n, a){
+      return n + (Number(a && a.duration) || 0);
+    }, 0);
+    return total || (Number(s && s.elapsed) || 0);
   }
 
   function readCfg(){ try{ return JSON.parse(localStorage.getItem("uc_cfg_v1")||"{}"); }catch(e){ return {}; } }
@@ -1143,15 +1353,15 @@ svg { display: block; }
     return items.slice(0,8);
   }
 
-  async function askModel(task){
-    const key = LANG + "|" + task + matKey() + "|" + state.gran + "|" + (state.granCustom || "").trim();
-    const cached = readCache(key);
+  async function askModel(task, material){
+    material = material || "";
+    const key = LANG + "|" + task + matKey(material) + "|" + (state.gran || "medium") + "|" + (state.granCustom || "").trim();    const cached = readCache(key);
     if(cached && cached.length >= 2) return { items: cached, via: "cache" };
 
     // 0) WorkBuddy 云模型（免密钥，优先级最高）
     let lastErr = "no endpoint";
     try{
-      const r = await askCloud(task);
+      const r = await askCloud(task, material);
       if(r && r.items){
         writeCache(key, r.items);
         return { items: r.items, via: "cloud", model: r.model, dur: r.dur };
@@ -1170,7 +1380,7 @@ svg { display: block; }
           method:"POST", headers: ep.headers,
           body: JSON.stringify(Object.assign(
             { model: ep.model || "", temperature: 0.3, max_tokens: 1300,
-              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, state.material) } ] },
+              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, material) } ] },
             ep.json || ep.proxy ? { response_format: { type: "json_object" }, reasoning_effort: "low" } : {}
           )),
           signal: ctrl.signal
@@ -1189,7 +1399,7 @@ svg { display: block; }
         if(!items && !content){
           const res2 = await fetch(ep.url, { method:"POST", headers: ep.headers,
             body: JSON.stringify(Object.assign({ model: ep.model || "", temperature: 0.3, max_tokens: 2400,
-              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, state.material) } ] },
+              messages: [ { role:"system", content: sysBase() }, { role:"user", content: userPrompt(task, material) } ] },
               ep.json || ep.proxy ? { response_format: { type: "json_object" }, reasoning_effort: "low" } : {})) });
           if(res2.ok){
             const d2 = await res2.json();
@@ -1213,8 +1423,9 @@ svg { display: block; }
 
   let statusKind = "idle", statusNote = "";
   function setStatus(kind, note){
-    const el = $("#modelState"); if(!el) return;
     statusKind = kind; if(note !== undefined) statusNote = note;
+    if(state){ state.statusKind = kind; state.statusNote = statusNote; }
+    const el = $("#modelState"); if(!el) return;
     if(kind==="live"){ el.textContent = t("status.live", statusNote); el.className="pill ok"; }
     else if(kind==="cache"){ el.textContent = t("status.cache"); el.className="pill ok"; }
     else if(kind==="thinking"){ el.textContent = t("status.thinking"); el.className="pill"; }
@@ -1240,47 +1451,32 @@ svg { display: block; }
       const v = I18N[LANG][el.getAttribute("data-i18n-ph")];
       if(typeof v === "string") el.placeholder = v;
     });
+    $$("[data-i18n-title]").forEach(function(el){
+      const v = I18N[LANG][el.getAttribute("data-i18n-title")];
+      if(typeof v === "string") el.title = v;
+    });
     $$(".lang-opt").forEach(function(b){
       const on = b.getAttribute("data-lang") === LANG;
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    const sb = $("#soundBtn"); if(sb) sb.textContent = state.sound ? t("btn.soundOn") : t("btn.soundOff");
+    const sb = $("#soundBtn"); if(sb) sb.textContent = soundOn ? t("btn.soundOn") : t("btn.soundOff");
+    const side = $(".sidebar"); if(side) side.setAttribute("aria-label", t("side.aria"));
     $$(".chip").forEach(function(c){
       const k = c.getAttribute("data-preset");
       const pr = presets()[k];
       if(pr) c.textContent = pr.label;
     });
-    setStatus(statusKind, statusNote);
-    if($("#feedBox") && !$("#feedBox").hidden){
-      renderActions();
-      if(state.done > 0){
-        $("#pageSub").textContent = t("page.subDone", state.done, $("#statChars").textContent);
-        $("#sheetTitle").textContent = state.sheet;
-      }
-      if(state.actions.length && state.done >= state.actions.length){
-        $("#doneStrip").textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(state.elapsed));
-      }
-    }else{
-      $("#pageSub").textContent = t("page.sub");
-      $("#sheetTitle").textContent = t("sheet.draft");
-    }
-    if(!state.actions.length){
-      $("#counter").textContent = t("feed.counter0");
-      $("#foldLeft").textContent = t("fold.leftIdle");
-      $("#foldLabel").textContent = t("fold.rightIdle");
-    }
-    syncMatCount();
+    renderSession();
   }
 
   let preBusy = false, preTimer = null;
   function prefetch(task){
     const t = (task || "").trim();
     if(t.length < 2 || preBusy) return;
-    if(readCache(LANG + "|" + t + matKey() + "|" + state.gran + "|" + (state.granCustom || "").trim())) return;
-    preBusy = true;
-    askModel(t).then(function(){
-      setStatus("warm");
+    if(readCache(LANG + "|" + t + matKey(state.material) + "|" + (state.gran || "medium") + "|" + (state.granCustom || "").trim())) return;    preBusy = true;
+    askModel(t, state.material).then(function(){
+      if(state.status === "draft") setStatus("warm");
     }).catch(function(){}).then(function(){ preBusy = false; });
   }
   function prefetchSoon(task){
@@ -1295,99 +1491,123 @@ svg { display: block; }
     return "generic";
   }
 
-  function applyPreset(key, task){
-    const p = key === "generic" ? generic(task) : (presets()[key] || PRESETS[key]);
-    state.task = task || p.label;
-    state.sheet = p.sheet;
-    state.actions = p.actions.map(function(a,i){
-      return { t:a[0], out:a[1], sec:a[2], done:false, block:p.blocks[i] || { kind:"out", text:a[1] } };
-    });
-    state.blocks = [];
-    resetRun();
+  function cloneBlock(b){
+    if(!b) return null;
+    try{ return JSON.parse(JSON.stringify(b)); }catch(e){ return Object.assign({}, b); }
   }
 
-  function applyModel(task, items){
-    state.task = task;
-    state.sheet = task + t("sheet.v1");
-    state.actions = items.map(function(a){
+  function applyPreset(s, key, task){
+    const p = key === "generic" ? generic(task) : (presets()[key] || PRESETS[key]);
+    s.task = task || p.label;
+    s.sheet = p.sheet;
+    s.actions = p.actions.map(function(a,i){
+      return { t:a[0], out:a[1], sec:a[2], done:false, block:cloneBlock(p.blocks[i]) || { kind:"out", text:a[1] } };
+    });
+    s.blocks = [];
+    s.started = true;
+    s.status = "ready";
+    s.title = s.title || String(s.task).slice(0, 40);
+    resetRun(s);
+    s.updatedAt = Date.now();
+  }
+
+  function applyModel(s, task, items){
+    s.task = task;
+    s.sheet = task + t("sheet.v1");
+    s.actions = items.map(function(a){
       return { t:a.t, out:a.out || t("out.none"), sec:a.sec, done:false,
                block:{ kind:"out", tag:a.t, text:(a.out || t("out.some")) } };
     });
-    state.blocks = [];
-    resetRun();
+    s.blocks = [];
+    s.done = 0;
+    s.started = true;
+    s.status = "ready";
+    s.title = String(task).slice(0, 40);
+    resetRun(s);
+    s.updatedAt = Date.now();
   }
 
-  function resetRun(){
-    state.cursor = 0; state.done = 0; state.elapsed = 0; state.running = false;
-    stopTimer();
+  function resetRun(s){
+    s.cursor = 0; s.done = 0; s.elapsed = 0; s.running = false;
+    s.paused = false; s.elapsedMs = 0; s.timerStartedAt = 0;
+    stopTimer(s);
   }
 
   function begin(task){
-    state.cancelled = false;
-    state.task = task;
+    if(matBusy && state === matBusyOwner){ flash(t("mat.reading")); return; }
+    const s = state;
+    const runId = (s.runId || 0) + 1;
+    s.runId = runId;
+    s.cancelled = false;
+    s.started = true;
+    s.task = task;
+    s.title = String(task).slice(0, 40);
     const mi = $("#matInput");
-    state.material = mi ? mi.value.trim() : "";
-    state.outline = outlineFrom(state.material);
-    renderSlots();
-    const t0c = Date.now();
-    clearInterval(window.__thinkTick);
-    window.__thinkTick = setInterval(function(){
-      const el = $("#thinkClock");
-      if(el) el.textContent = Math.round((Date.now()-t0c)/1000);
-    }, 500);
-    $("#entryBox").hidden = true;
-    $("#feedBox").hidden = false;
-    $("#taskLabel").textContent = task;
-    $("#actList").innerHTML = "";
-    $("#thinking").hidden = false;
-    $("#live").classList.remove("on");
-    $("#blocks").innerHTML = "";
-    $("#emptyHint").style.display = "block";
-    $("#pageTitle").textContent = task;
-    $("#pageSub").textContent = t("page.sub");
-    $("#sheetTitle").textContent = t("sheet.draft");
-    $("#statCount").textContent = "0";
-    $("#statChars").textContent = "0";
-    $("#doneStrip").classList.remove("on");
+    s.material = mi ? mi.value.trim() : (s.material || "");
+    s.outline = outlineFrom(s.material);
+    s.status = "thinking";
+    s.sheet = "";
+    s.thinkStartedAt = Date.now();
+    s.actions = [];
+    s.blocks = [];
+    s.done = 0;
+    s.slotCursor = 0;
+    resetRun(s);
+    renderSession();
     setStatus("thinking");
+    renderSessionList();
+    scheduleSave();
 
     const lines = $$(".tl");
     lines.forEach(function(el){ el.classList.remove("show"); });
     lines.forEach(function(el,i){ setTimeout(function(){ el.classList.add("show"); beep(660+i*80,0.1); }, 300 + i*440); });
 
     const t0 = Date.now();
-    askModel(task).then(function(r){
+    const material = s.material;
+    askModel(task, material).then(function(r){
+      if(s.cancelled || s.runId !== runId || sessions.indexOf(s) < 0) return;
       const ms = r.dur ? Math.round(r.dur * 1000) : (Date.now() - t0);
-      finishBegin(task, r.items, r.via === "cache" ? "cache" : "live", ms, r.model);
+      finishBegin(s, task, r.items, r.via === "cache" ? "cache" : "live", ms, r.model, runId);
     }).catch(function(e){
+      if(s.cancelled || s.runId !== runId || sessions.indexOf(s) < 0) return;
       const err = String(e && e.message || e);
       const limited = err.indexOf("LIMIT") === 0;
-      finishBegin(task, null, limited ? "limit" : "script", Date.now() - t0);
+      finishBegin(s, task, null, limited ? "limit" : "script", Date.now() - t0, "", runId);
     });
   }
 
-  function finishBegin(task, items, mode, elapsedMs, modelName){
+  function finishBegin(s, task, items, mode, elapsedMs, modelName, runId){
     const wait = Math.max(0, 1500 - elapsedMs);
     setTimeout(function(){
-      clearInterval(window.__thinkTick);
-      if(state.cancelled) return;
-      $("#thinking").hidden = true;
+      if(s.cancelled || s.runId !== runId || sessions.indexOf(s) < 0) return;
+      s.thinkStartedAt = 0;
+      s.status = "ready";
+      let kind = "fail", note = "";
       if(items && items.length >= 2){
-        applyModel(task, items);
+        applyModel(s, task, items);
         if(mode === "cache"){
-          setStatus("cache");
+          kind = "cache"; note = "";
         }else{
           const secs = elapsedMs ? (elapsedMs / 1000).toFixed(1) + "s" : "";
-          setStatus("live", (modelName || "在线") + (secs ? "（" + secs + "）" : ""));
+          kind = "live"; note = (modelName || "在线") + (secs ? "（" + secs + "）" : "");
         }
       }else{
-        applyPreset(guessKey(task), task);
-        setStatus(mode === "limit" ? "limit" : "fail");
-        flash(mode === "limit" ? t("flash.limit") : t("flash.fail"));
+        applyPreset(s, guessKey(task), task);
+        kind = (mode === "limit") ? "limit" : "fail";
+        note = "";
       }
-      $("#sheetTitle").textContent = state.sheet;
-      $("#pageTitle").textContent = state.task;
-      renderActions();
+      s.statusKind = kind;
+      s.statusNote = note;
+      s.updatedAt = Date.now();
+      renderSessionList();
+      scheduleSave();
+      if(s === state){
+        renderSession();
+        if(!(items && items.length >= 2)){
+          flash(mode === "limit" ? t("flash.limit") : t("flash.fail"));
+        }
+        setStatus(kind, note);
+      }
     }, wait);
   }
 
@@ -1396,16 +1616,23 @@ svg { display: block; }
     if(!box) return;
     if(!state.outline.length){ box.hidden = true; box.innerHTML = ""; $("#blocks").hidden = false; return; }
     box.hidden = false;
-    $("#emptyHint").style.display = "none";
-    state.slotCursor = 0;
     $("#blocks").hidden = true;
     box.innerHTML = '<div class="matlabel"><span>' + t("meta.slots", state.outline.length) + '</span></div>' +
-      state.outline.map(function(t, i){
+      state.outline.map(function(title, i){
         return '<div class="slot" data-slot="' + i + '">' +
           '<div class="idx">' + (i + 1) + '</div>' +
-          '<div class="scol"><div class="stitle">' + t + '</div><div class="sbody"></div></div>' +
+          '<div class="scol"><div class="stitle">' + title + '</div><div class="sbody"></div></div>' +
         '</div>';
       }).join("");
+    let filled = 0;
+    state.blocks.forEach(function(b){
+      if(filled >= state.outline.length || !b) return;
+      if(b.kind === "file") return;
+      fillSlot(filled, b);
+      filled++;
+    });
+    state.slotCursor = filled;
+    $("#emptyHint").style.display = state.blocks.length ? "none" : "block";
   }
 
   function fillSlot(i, block){
@@ -1415,6 +1642,208 @@ svg { display: block; }
     const body = el.querySelector(".sbody");
     if(body){ body.innerHTML = blockHTML(block); }
     $("#emptyHint").style.display = "none";
+  }
+
+  function sessionChars(s){
+    return s.blocks.reduce(function(n, b){ return n + plainText(b).replace(/\s/g, "").length; }, 0);
+  }
+
+  function sessionMeta(s){
+    if(s.status === "thinking") return t("side.thinking");
+    if(s.actions.length && s.done >= s.actions.length) return t("side.done");
+    if(s.paused) return t("side.paused") + " · " + fmt(s.elapsed) + " · " + t("side.progress", s.done, s.actions.length);
+    if(s.running && stepWork(s.actions[s.cursor]) >= stepTarget(s.actions[s.cursor])) return t("limit.side") + " · " + fmt(s.elapsed);
+    if(s.running) return fmt(s.elapsed) + " · " + t("side.progress", s.done, s.actions.length);
+    if(s.actions.length) return t("side.progress", s.done, s.actions.length);
+    return t("side.draft");
+  }
+
+  function renderSessionList(){
+    const box = $("#sessionList");
+    if(!box) return;
+    box.innerHTML = "";
+    sessions.forEach(function(s){
+      const label = s.title || s.task || t("side.untitled");
+      const dot = s.status === "thinking" ? "think" : (s.running ? "run" : (s.status === "done" ? "done" : ""));
+      const row = document.createElement("div");
+      row.className = "sess" + (s === state ? " on" : "");
+      row.setAttribute("data-id", s.id);
+      row.innerHTML =
+        '<button type="button" class="sess-open" title="' + esc(label) + '"' + (s === state ? ' aria-current="true"' : '') + '>' +
+          '<i class="sess-dot ' + dot + '"></i>' +
+          '<span class="sess-txt"><span class="sess-name">' + esc(label) + '</span>' +
+          '<span class="sess-meta">' + esc(sessionMeta(s)) + '</span></span>' +
+        '</button>' +
+        '<button type="button" class="sess-x" aria-label="' + esc(t("side.delete")) + '" title="' + esc(t("side.delete")) + '">×</button>';
+      row.querySelector(".sess-open").addEventListener("click", function(){ switchSession(s.id); });
+      row.querySelector(".sess-x").addEventListener("click", function(e){ e.stopPropagation(); deleteSession(s.id); });
+      box.appendChild(row);
+    });
+  }
+
+  function switchSession(id){
+    if(id === state.id) return;
+    clearTimeout(preTimer);
+    saveSessions();
+    const next = sessions.filter(function(s){ return s.id === id; })[0];
+    if(!next) return;
+    state = next;
+    saveSessions();
+    renderSession();
+  }
+
+  function newSession(){
+    clearTimeout(preTimer);
+    if(!state.started && !state.task && !state.material && !state.actions.length){
+      const input = $("#taskInput");
+      if(input){ input.focus(); input.select(); }
+      return;
+    }
+    saveSessions();
+    const s = newSessionData();
+    sessions.unshift(s);
+    state = s;
+    saveSessions();
+    renderSession();
+    const input = $("#taskInput");
+    if(input) input.focus();
+  }
+
+  function deleteSession(id){
+    const idx = sessions.map(function(s){ return s.id; }).indexOf(id);
+    if(idx < 0) return;
+    if(!window.confirm(t("side.confirm"))) return;
+    const gone = sessions[idx];
+    cancelAuto(gone);
+    gone.cancelled = true;
+    stopTimer(gone);
+    if(sessions.length === 1){
+      sessions[0] = newSessionData();
+      state = sessions[0];
+    }else{
+      sessions.splice(idx, 1);
+      if(state.id === id) state = sessions[Math.min(idx, sessions.length - 1)];
+    }
+    saveSessions();
+    renderSession();
+    renderSessionList();
+  }
+
+  function renderRecord(){
+    const s = state;
+    $("#blocks").innerHTML = "";
+    if(s.outline.length){
+      renderSlots();
+      const files = s.blocks.filter(function(b){ return b && b.kind === "file"; });
+      if(files.length){
+        $("#blocks").hidden = false;
+        files.forEach(function(b){ renderBlock(b); });
+        $("#emptyHint").style.display = "none";
+      }else{
+        $("#blocks").hidden = true;
+      }
+      return;
+    }
+    $("#slots").hidden = true;
+    $("#slots").innerHTML = "";
+    $("#blocks").hidden = false;
+    s.blocks.forEach(function(b){ renderBlock(b); });
+    $("#emptyHint").style.display = s.blocks.length ? "none" : "block";
+  }
+
+  function renderSession(){
+    const s = state;
+    renderLive();
+    renderSessionList();
+    const started = !!s.started;
+    $("#entryBox").hidden = started;
+    $("#feedBox").hidden = !started;
+    $("#taskInput").value = s.task || "";
+    $("#matInput").value = s.material || "";
+    $("#startBtn").disabled = (matBusy && s === matBusyOwner) || !String(s.task || "").trim();
+    syncMatCount();
+
+    if(!started){
+      $("#thinking").hidden = true;
+      $("#actList").innerHTML = "";
+      $("#taskLabel").textContent = "";
+      $("#pageTitle").textContent = "";
+      $("#pageSub").textContent = t("page.sub");
+      $("#sheetTitle").textContent = t("sheet.draft");
+      $("#statCount").textContent = "0";
+      $("#statChars").textContent = "0";
+      $("#doneStrip").classList.remove("on");
+      $("#doneStrip").textContent = "";
+      $("#blocks").innerHTML = "";
+      $("#blocks").hidden = false;
+      $("#slots").innerHTML = "";
+      $("#slots").hidden = true;
+      $("#emptyHint").style.display = "block";
+      $("#rail").innerHTML = "";
+      $("#live").classList.remove("on");
+      setStatus(s.statusKind || "idle", s.statusNote || "");
+      return;
+    }
+
+    $("#taskLabel").textContent = s.task;
+    $("#pageTitle").textContent = s.task;
+    $("#sheetTitle").textContent = s.sheet || t("sheet.draft");
+    const thinking = s.status === "thinking";
+    $("#thinking").hidden = !thinking;
+
+    if(thinking){
+      $("#actList").innerHTML = "";
+      $("#live").classList.remove("on");
+      $("#blocks").innerHTML = "";
+      $("#blocks").hidden = false;
+      $("#slots").innerHTML = "";
+      $("#slots").hidden = true;
+      $("#emptyHint").style.display = "block";
+      $("#rail").innerHTML = "";
+      $("#clock").textContent = "00:00";
+      $("#statCount").textContent = "0";
+      $("#statChars").textContent = "0";
+      $("#pageSub").textContent = t("page.sub");
+      $("#sheetTitle").textContent = t("sheet.draft");
+      $("#doneStrip").classList.remove("on");
+      $("#doneStrip").textContent = "";
+      $("#counter").textContent = t("feed.counter0");
+      $("#foldLeft").textContent = t("fold.leftIdle");
+      $("#foldLabel").textContent = t("fold.rightIdle");
+      $$(".tl").forEach(function(el){ el.classList.add("show"); });
+      $("#thinkClock").textContent = s.thinkStartedAt ? Math.round((Date.now() - s.thinkStartedAt) / 1000) : 0;
+      setStatus("thinking");
+      return;
+    }
+
+    if(!s.actions.length){
+      $("#actList").innerHTML = "";
+      $("#blocks").innerHTML = "";
+      $("#blocks").hidden = false;
+      $("#slots").innerHTML = "";
+      $("#slots").hidden = true;
+      $("#emptyHint").style.display = "block";
+      $("#rail").innerHTML = "";
+      $("#counter").textContent = t("feed.counter0");
+      $("#foldLeft").textContent = t("fold.leftIdle");
+      $("#foldLabel").textContent = t("fold.rightIdle");
+    }else{
+      renderRecord();
+      renderActions();
+    }
+    renderLive();
+    const chars = sessionChars(s);
+    $("#statCount").textContent = s.done || 0;
+    $("#statChars").textContent = chars;
+    $("#pageSub").textContent = (s.done > 0) ? t("page.subDone", s.done, chars) : t("page.sub");
+    if(s.actions.length && s.done >= s.actions.length){
+      $("#doneStrip").textContent = t("strip.done", s.actions.length, chars, fmt(totalDuration(s)));
+      $("#doneStrip").classList.add("on");
+    }else{
+      $("#doneStrip").classList.remove("on");
+      $("#doneStrip").textContent = "";
+    }
+    setStatus(s.statusKind || "idle", s.statusNote || "");
   }
 
   function renderRail(){
@@ -1434,16 +1863,18 @@ svg { display: block; }
     pending.forEach(function(a, n){
       const isNow = n === 0;
       const idx = state.actions.indexOf(a);
+      const runningNow = state.running && state.cursor === idx;
+      const pausedNow = state.paused && state.cursor === idx;
       const el = document.createElement("div");
       el.className = "act " + (isNow ? "now" : "later");
       el.innerHTML =
         '<div class="acthead">' +
           '<div class="num">' + (idx + 1) + '</div>' +
-          '<div><div class="txt">' + a.t + '</div>' +
-          '<div class="out"><b>' + t("act.out") + '</b>' + (a.out || t("out.none")) + '</div></div>' +
+          '<div><div class="txt">' + esc(a.t) + '</div>' +
+          '<div class="out"><b>' + t("act.out") + '</b>' + esc(a.out || t("out.none")) + '</div></div>' +
         '</div>' +
         (isNow
-          ? '<button class="go">' + t("act.go") + '</button>' +
+          ? ((!runningNow && !pausedNow) ? targetPickerHTML(a) : '') + '<button class="go"' + (runningNow || pausedNow ? ' disabled style="opacity:.55"' : '') + '>' + (pausedNow ? t("act.paused") : (runningNow ? t("act.doing") : t("act.go"))) + '</button>' +
             '<div class="tools-row">' +
               '<button class="tmicro" data-act="swap">' + t("act.swap") + '</button>' +
               '<button class="tmicro" data-act="up">' + t("act.up") + '</button>' +
@@ -1455,6 +1886,9 @@ svg { display: block; }
       list.appendChild(el);
 
       if(isNow){
+        const picker = el.querySelector('.target-picker');
+        if(picker) bindTargetPicker(picker, a);
+        if(state.paused) el.querySelectorAll('[data-act]').forEach(function(b){ b.disabled = true; });
         el.querySelector(".go").addEventListener("click", function(){ startStep(idx); });
         el.querySelector('[data-act="swap"]').addEventListener("click", function(){ swapStep(idx); });
         el.querySelector('[data-act="edit"]').addEventListener("click", function(){ editStep(idx); });
@@ -1472,6 +1906,92 @@ svg { display: block; }
     $("#foldLeft").textContent = t("meta.foldLeft", state.actions.length, 3);
     $("#foldLabel").textContent = t("meta.foldLabel", Math.max(0, state.actions.filter(function(a){return !a.done;}).length - 3));
     renderRail();
+    renderLive();
+  }
+
+  // A soft target belongs to the step, independent of model estimates and retry timers.
+  function stepTarget(a){
+    const n = Number(a && a.targetSec);
+    return Number.isFinite(n) && n >= 60 && n <= 86400 ? Math.floor(n) : 120;
+  }
+  function stepWork(a){ return Math.max(0, Number(a && a.activeMs) || 0) / 1000; }
+  function targetPickerHTML(a){
+    const minutes = stepTarget(a) / 60;
+    const preset = [2,5,10].indexOf(minutes) >= 0;
+    return '<div class="target-picker"><label for="stepTarget">' + t("limit.label") + '</label>' +
+      '<select id="stepTarget">' + [2,5,10].map(function(n){ return '<option value="' + n + '"' + (minutes === n ? ' selected' : '') + '>' + t("limit.min", n) + '</option>'; }).join('') +
+      '<option value="custom"' + (!preset ? ' selected' : '') + '>' + t("limit.custom") + '</option></select>' +
+      '<input id="customTarget" type="number" min="1" max="1440" step="1" aria-label="' + t("limit.customLabel") + '" value="' + Math.ceil(minutes) + '"' + (preset ? ' hidden' : '') + '>' +
+      '<button type="button" id="applyTarget"' + (preset ? ' hidden' : '') + '>' + t("limit.apply") + '</button>' +
+      '<span id="targetError" role="status"></span></div>';
+  }
+  function bindTargetPicker(picker, a){
+    const select = picker.querySelector('select'), input = picker.querySelector('input'), button = picker.querySelector('button');
+    function setTarget(minutes){
+      if(!Number.isInteger(minutes) || minutes < 1 || minutes > 1440){
+        picker.querySelector('#targetError').textContent = t("limit.invalid");
+        input.setAttribute('aria-invalid', 'true');
+        return;
+      }
+      a.targetSec = minutes * 60;
+      a.limitNotified = false; a.limitDismissed = false;
+      state.updatedAt = Date.now();
+      saveSessions(); renderActions();
+    }
+    select.addEventListener('change', function(){
+      const custom = select.value === 'custom';
+      input.hidden = button.hidden = !custom;
+      if(custom) input.focus(); else setTarget(Number(select.value));
+    });
+    button.addEventListener('click', function(){ setTarget(Number(input.value)); });
+    input.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); setTarget(Number(input.value)); } });
+  }
+  function checkTimeLimit(s){
+    const a = s.actions[s.cursor];
+    if(!a || a.done || !a.startedAt || a.limitNotified || stepWork(a) < stepTarget(a)) return;
+    a.limitNotified = true;
+    a.limitDismissed = false;
+    if(s === state && s.running) beep(600, 0.12);
+    scheduleSave();
+  }
+  function extendTime(seconds){
+    const a = state.actions[state.cursor];
+    if(!a || a.done || (!state.running && !state.paused)) return;
+    syncTimer(state);
+    // Late extensions still grant a full interval from now, without resetting work time.
+    const next = Math.min(86400, Math.max(stepTarget(a), Math.ceil(stepWork(a))) + seconds);
+    if(next <= stepTarget(a)) return;
+    a.targetSec = next;
+    a.extensionCount = (Number(a.extensionCount) || 0) + 1;
+    a.limitNotified = false; a.limitDismissed = false;
+    state.updatedAt = Date.now();
+    saveSessions(); renderLive(); renderSessionList();
+  }
+  function renderTimeLimit(){
+    const a = state.actions[state.cursor];
+    const visible = !!(a && !a.done && (state.running || state.paused));
+    const used = stepWork(a), goal = stepTarget(a);
+    $("#targetSummary").textContent = visible ? t("limit.summary", fmt(Math.floor(used)), fmt(goal)) : "";
+    $("#timeOvertime").textContent = visible && used >= goal ? t("limit.over", fmt(Math.floor(used - goal))) : "";
+    const notice = visible && a.limitNotified && !a.limitDismissed;
+    $("#timeNotice").hidden = !notice;
+    const text = notice ? t("limit.reached") : "";
+    // Do not re-announce the same reminder on every timer tick.
+    if($("#timeNoticeText").textContent !== text) $("#timeNoticeText").textContent = text;
+    $("#timeHint").hidden = !visible || (Number(a.extensionCount) || 0) < 3;
+    $("#extendTwo").disabled = $("#extendFive").disabled = !visible || goal >= 86400;
+  }
+
+  function renderLive(){
+    checkTimeLimit(state);
+    renderTimeLimit();
+    $("#live").classList.toggle("on", state.running || state.paused);
+    $("#clock").textContent = fmt(state.elapsed || 0);
+    $("#timerStatus").textContent = t(state.paused ? "live.paused" : "live.timer");
+    $("#pauseBtn").textContent = t(state.paused ? "btn.resume" : "btn.pause");
+    $("#doneBtn").disabled = state.paused;
+    $("#stuckBtn").disabled = state.paused;
+    $("#rebuild").disabled = state.paused;
   }
 
   function localVariant(t){
@@ -1487,12 +2007,13 @@ svg { display: block; }
   }
 
   async function swapStep(i){
-    const a = state.actions[i];
+    const s = state;
+    const a = s.actions[i];
     if(!a) return;
     const btn = document.querySelector('[data-act="swap"]');
     if(btn){ btn.textContent = t("flash.swapBusy"); btn.disabled = true; }
 
-    const others = state.actions.filter(function(x){ return x !== a; }).slice(0, 6)
+    const others = s.actions.filter(function(x){ return x !== a; }).slice(0, 6)
       .map(function(x){ return "- " + x.t; }).join("\n");
     const ask = (LANG === "en") ? [
       "The user does not like this step. Offer a different one that is smaller and easier to start.",
@@ -1517,6 +2038,7 @@ svg { display: block; }
       if(r && r.length >= 1) picked = r[0];
     }catch(e){}
 
+    if(sessions.indexOf(s) < 0) return;
     if(!picked){
       const v = localVariant(a.t);
       picked = { t: v.t, out: v.out, sec: 45 };
@@ -1524,19 +2046,25 @@ svg { display: block; }
     a.t = capT(picked.t) || a.t;
     a.out = capO(picked.out) || t("out.smaller");
     a.sec = picked.sec || 60;
-    renderActions();
-    flash(t("flash.swapped"));
-    beep(520, 0.08);
-    syncTail(i);
+    s.updatedAt = Date.now();
+    if(s === state){
+      renderActions();
+      flash(t("flash.swapped"));
+      beep(520, 0.08);
+    }
+    scheduleSave();
+    renderSessionList();
+    syncTail(i, s);
   }
 
-  async function syncTail(i){
-    const tail = state.actions.slice(i + 1);
+  async function syncTail(i, owner){
+    const s = owner || state;
+    const tail = s.actions.slice(i + 1);
     if(!tail.length) return;
     if(tail.some(function(a){ return a.done; })) return;
-    $("#foldLabel").textContent = t("fold.syncing", tail.length);
+    if(s === state) $("#foldLabel").textContent = t("fold.syncing", tail.length);
 
-    const fixed = state.actions.slice(0, i + 1);
+    const fixed = s.actions.slice(0, i + 1);
     const ask = (LANG === "en") ? [
       "Steps already fixed (do not repeat):",
       fixed.map(function(a, k){ return (k + 1) + ". " + a.t + " (output: " + (a.out || "") + ")"; }).join("\n"),
@@ -1554,22 +2082,29 @@ svg { display: block; }
         { role:"system", content: (LANG === "en") ? "You break tasks into 2-minute actions, continuing from existing steps. Output JSON only." : "你把任务拆成 2 分钟动作，承接已有步骤继续往下排，只输出 JSON。" },
         { role:"user", content: ask }
       ], 22000);
-      if(items && items.length){
+      if(items && items.length && sessions.indexOf(s) >= 0){
         const fresh = items.slice(0, tail.length).map(function(x){
-          const t = capT(x.t);
+          const step = capT(x.t);
           const o = capO(x.out) || t("out.none");
-          return { t: t, out: capO(x.out), sec: x.sec || 90,
-                   done: false, block: { kind:"out", tag: t, text: o } };
+          return { t: step, out: capO(x.out), sec: x.sec || 90,
+                   done: false, block: { kind:"out", tag: step, text: o } };
         });
         while(fresh.length < tail.length) fresh.push(tail[fresh.length]);
-        state.actions = state.actions.slice(0, i + 1).concat(fresh);
-        renderActions();
-        flash(t("flash.tailSynced"));
+        s.actions = s.actions.slice(0, i + 1).concat(fresh);
+        s.updatedAt = Date.now();
+        if(s === state){
+          renderActions();
+          flash(t("flash.tailSynced"));
+        }
+        renderSessionList();
+        scheduleSave();
         return;
       }
     }catch(e){}
-    renderActions();
-    flash(t("flash.tailFailed"));
+    if(s === state){
+      renderActions();
+      flash(t("flash.tailFailed"));
+    }
   }
 
   function isCreate(t){ return /新建|创建|建一|画表|画两行|打开|列一/.test(t); }
@@ -1587,9 +2122,13 @@ svg { display: block; }
       return;
     }
     const tmp = state.actions[i];
+    const active = state.actions[state.cursor];
     state.actions[i] = state.actions[tgt];
     state.actions[tgt] = tmp;
+    if(state.running || state.paused) state.cursor = state.actions.indexOf(active);
+    state.updatedAt = Date.now();
     renderActions();
+    scheduleSave();
     flash(t("flash.orderOk"));
   }
 
@@ -1643,6 +2182,7 @@ svg { display: block; }
   }
 
   function editStep(i){
+    const s = state;
     const el = document.querySelector(".act.now .txt");
     if(!el) return;
     el.setAttribute("contenteditable", "true");
@@ -1654,10 +2194,10 @@ svg { display: block; }
     const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
     const save = function(){
       const v = el.textContent.replace(/\s+/g, " ").trim();
-      if(v) state.actions[i].t = v;
+      if(v && s.actions[i]) s.actions[i].t = v;
       el.removeAttribute("contenteditable");
-      renderActions();
-      flash(t("flash.edited"));
+      if(s === state){ renderActions(); flash(t("flash.edited")); }
+      scheduleSave();
     };
     el.addEventListener("blur", save, { once: true });
     el.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); el.blur(); } });
@@ -1666,43 +2206,147 @@ svg { display: block; }
   function delStep(i){
     if(state.actions.length <= 1) { flash(t("flash.onlyOne")); return; }
     stopTimer(); state.running = false; $("#live").classList.remove("on");
+    state.paused = false;
     state.actions.splice(i, 1);
     state.cursor = 0;
+    state.updatedAt = Date.now();
     renderActions();
     updateStats();
+    renderSessionList();
+    scheduleSave();
     flash(t("flash.deleted"));
   }
 
   function startStep(i){
+    const a = state.actions[i];
+    if(!a || a.done || state.running) return;
+    if(state.paused){ if(state.cursor === i) resumeTask(); return; }
     state.cursor = i;
+    if(a){
+      a.startedAt = Date.now();
+      a.finishedAt = 0;
+      a.duration = 0;
+      a.activeMs = 0;
+      a.targetSec = stepTarget(a);
+      a.extensionCount = 0; a.limitNotified = false; a.limitDismissed = false;
+    }
     state.running = true;
     state.elapsed = 0;
+    state.elapsedMs = 0;
     $("#live").classList.add("on");
     $("#clock").textContent = "00:00";
     beep(520, 0.12);
     startTimer();
-    $$(".act.now .go").forEach(function(b){ b.textContent = t("act.doing"); b.disabled = true; b.style.opacity = .55; });
+    renderSessionList();
+    renderActions();
   }
 
-  function startTimer(){
+  function pauseTask(){
+    if(!state.running) return;
+    cancelAuto(state);
     stopTimer();
-    state.timer = setInterval(function(){
-      state.elapsed++;
-      $("#clock").textContent = fmt(state.elapsed);
-    }, 1000);
+    state.paused = true;
+    state.updatedAt = Date.now();
+    renderActions();
+    renderSessionList();
+    saveSessions();
   }
-  function stopTimer(){ if(state.timer){ clearInterval(state.timer); state.timer = null; } }
+
+  function resumeTask(){
+    const a = state.actions[state.cursor];
+    if(!state.paused || !a || a.done) return;
+    state.paused = false;
+    state.updatedAt = Date.now();
+    startTimer();
+    renderActions();
+    renderSessionList();
+    saveSessions();
+  }
+
+  function cancelAuto(s){
+    clearInterval(s.autoInterval);
+    clearTimeout(s.autoTimeout);
+    s.autoInterval = null;
+    s.autoTimeout = null;
+  }
+
+  // Accumulate only active intervals. Wall-clock time between start and finish
+  // includes breaks, and therefore must not be used as the work duration.
+  function syncTimer(s){
+    if(!s.running || !s.timerStartedAt) return;
+    const now = Date.now();
+    const delta = Math.max(0, now - s.timerStartedAt);
+    const a = s.actions[s.cursor];
+    if(a && !a.done) a.activeMs = (Number(a.activeMs) || 0) + delta;
+    s.elapsedMs = (Number(s.elapsedMs) || 0) + delta;
+    s.elapsed = Math.floor(s.elapsedMs / 1000);
+    s.timerStartedAt = now;
+  }
+
+  let elapsedTicker = null;
+  function tickElapsed(){
+    let any = false;
+    sessions.forEach(function(s){
+      if(s.running){
+        syncTimer(s);
+        checkTimeLimit(s);
+        any = true;
+        const meta = document.querySelector('.sess[data-id="' + s.id + '"] .sess-meta');
+        if(meta) meta.textContent = sessionMeta(s);
+      }
+    });
+    if(state.running){
+      const el = $("#clock");
+      if(el) el.textContent = fmt(state.elapsed);
+      renderTimeLimit();
+    }
+    if(!any){
+      clearInterval(elapsedTicker);
+      elapsedTicker = null;
+    }
+  }
+  function startTimer(){
+    if(state.running && state.timerStartedAt) return;
+    state.running = true;
+    state.timerStartedAt = Date.now();
+    if(!elapsedTicker) elapsedTicker = setInterval(tickElapsed, 1000);
+    scheduleSave();
+  }
+  function stopTimer(s){
+    const x = s || state;
+    syncTimer(x);
+    x.running = false;
+    x.timerStartedAt = 0;
+    if(!sessions.some(function(v){ return v.running; }) && elapsedTicker){
+      clearInterval(elapsedTicker);
+      elapsedTicker = null;
+    }
+  }
 
   function complete(){
+    if(state.paused) return;
+    const a = state.actions[state.cursor];
+    if(!a || a.done){ stopTimer(); state.running = false; return; }
+    const now = Date.now();
     stopTimer();
     state.running = false;
-    const a = state.actions[state.cursor];
-    if(!a || a.done) return;
+    const dur = Math.floor((Number(a.activeMs) || 0) / 1000);
+    if(!a.startedAt) a.startedAt = now - dur * 1000;
+    a.duration = dur;
+    a.finishedAt = now;
+    if(!a.block) a.block = { kind:"out", tag:a.t, text:(a.out || t("out.none")) };
+    a.block.startedAt = a.startedAt;
+    a.block.finishedAt = now;
+    a.block.elapsed = dur;
+    state.elapsed = dur;
     a.done = true;
     state.done++;
     state.blocks.push(a.block);
     if(state.outline.length){
-      if(a.block.kind !== "file" && state.slotCursor < state.outline.length){
+      if(a.block.kind === "file"){
+        $("#blocks").hidden = false;
+        renderBlock(a.block);
+      }else if(state.slotCursor < state.outline.length){
         fillSlot(state.slotCursor, a.block);
         state.slotCursor++;
       }
@@ -1711,16 +2355,22 @@ svg { display: block; }
     }
     beep(720, 0.12); beep(980, 0.15, 0.09);
     $("#live").classList.remove("on");
+    state.updatedAt = Date.now();
     updateStats();
+    renderSessionList();
+    scheduleSave();
     if(state.done >= state.actions.length){ finishAll(); }
     else { renderActions(); }
   }
 
+  let stuckResume = false;
   function stuck(){
-    stopTimer();
+    if(state.paused) return;
     if(!state.actions[state.cursor]) return;
+    if(!$("#stuckDlg")) return;
+    stuckResume = state.running;
+    stopTimer();
     const dlg = $("#stuckDlg");
-    if(!dlg) return;
     $("#stuckReason").value = "";
     $("#stuckOk").disabled = false;
     $("#stuckOk").textContent = t("stuck.ok");
@@ -1734,6 +2384,12 @@ svg { display: block; }
   function closeStuckDlg(){
     const d = $("#stuckDlg");
     if(d) d.hidden = true;
+  }
+  function cancelStuckDlg(){
+    closeStuckDlg();
+    // 取消拆解：把刚才为开弹窗停掉的计时接回去，别让用户平白丢时间
+    if(stuckResume && !state.paused && !state.running) startTimer();
+    stuckResume = false;
   }
   function fallbackSplit(a, n){
     const v = localVariant(a.t);
@@ -1757,7 +2413,10 @@ svg { display: block; }
     const reason = ($("#stuckReason").value || "").trim();
     const i = state.cursor;
     const a = state.actions[i];
-    if(!a){ closeStuckDlg(); return; }
+    if(!a){ cancelStuckDlg(); return; }
+    // 已经花在这条步骤上的时间不能因为拆解而消失：先记下来，稍后挂到第一个子步骤上
+    const carriedMs = Math.max(0, Number(a.activeMs) || 0);
+    const carriedStart = Number(a.startedAt) || 0;
     const ok = $("#stuckOk");
     ok.disabled = true;
     ok.textContent = t("stuck.busy");
@@ -1806,28 +2465,57 @@ svg { display: block; }
     state.actions.splice(i, 1, ...fresh);
     state.cursor = i;
     state.running = true;
+    state.paused = false;
     state.elapsed = 0;
+    state.elapsedMs = 0;
+    state.timerStartedAt = 0;
+    const first = state.actions[i];
+    if(first){
+      first.startedAt = carriedStart || Date.now();
+      first.activeMs = carriedMs;
+      first.targetSec = stepTarget(first);
+      first.extensionCount = 0; first.limitNotified = false; first.limitDismissed = false;
+    }
+    stuckResume = false;
     $("#clock").textContent = "00:00";
-    renderActions();
+    $("#live").classList.add("on");
     updateStats();
+    renderSessionList();
+    renderActions();
     startTimer();
+    scheduleSave();
     flash(t("stuck.done", fresh.length));
     beep(660, 0.12);
   }
 
+  function blockTimeHTML(b){
+    if(!b || (b.elapsed == null && !b.startedAt && !b.finishedAt)) return "";
+    const dur = (b.elapsed != null)
+      ? Number(b.elapsed)
+      : ((b.startedAt && b.finishedAt) ? Math.round((b.finishedAt - b.startedAt) / 1000) : 0);
+    const start = b.startedAt ? clockTime(b.startedAt) : "";
+    const end = b.finishedAt ? clockTime(b.finishedAt) : "";
+    let html = '<div class="blk-time">';
+    if(start && end) html += '<span>' + t("blk.range", start, end) + '</span>';
+    html += '<span class="bt-dur">' + t("blk.time", fmt(isFinite(dur) ? dur : 0)) + '</span>';
+    return html + '</div>';
+  }
+
   function blockHTML(b){
-    if(b.kind === "file") return '<div class="filetag">' + b.text + '</div>';
-    if(b.kind === "head") return '<h3>' + b.head + '</h3><p>' + b.text + '</p>';
-    if(b.kind === "table"){
+    let html;
+    if(b.kind === "file") html = '<div class="filetag">' + b.text + '</div>';
+    else if(b.kind === "head") html = '<h3>' + b.head + '</h3><p>' + b.text + '</p>';
+    else if(b.kind === "table"){
       let rows = "";
       b.rows.forEach(function(r, i){
         const tag = i === 0 ? "th" : "td";
         rows += "<tr>" + r.map(function(c){ return "<" + tag + ">" + c + "</" + tag + ">"; }).join("") + "</tr>";
       });
-      return '<h3>' + b.head + '</h3><table>' + rows + '</table>';
+      html = '<h3>' + b.head + '</h3><table>' + rows + '</table>';
     }
-    if(b.kind === "list") return '<h3>' + b.head + '</h3><ul>' + b.items.map(function(x){ return "<li>" + x + "</li>"; }).join("") + '</ul>';
-    return '<div class="outcard"><b>' + (b.tag || t("act.out")) + '</b><span>' + b.text + '</span></div>';
+    else if(b.kind === "list") html = '<h3>' + b.head + '</h3><ul>' + b.items.map(function(x){ return "<li>" + x + "</li>"; }).join("") + '</ul>';
+    else html = '<div class="outcard"><b>' + (b.tag || t("act.out")) + '</b><span>' + b.text + '</span></div>';
+    return html + blockTimeHTML(b);
   }
 
   function renderBlock(b){
@@ -1877,7 +2565,7 @@ svg { display: block; }
   }
 
   function updateStats(){
-    const chars = state.blocks.reduce(function(n,b){ return n + plainText(b).replace(/\s/g,"").length; }, 0);
+    const chars = sessionChars(state);
     setStat($("#statCount"), state.done);
     setStat($("#statChars"), chars);
     if(state.done > 0){
@@ -1887,33 +2575,45 @@ svg { display: block; }
   }
 
   function finishAll(){
+    state.status = "done";
+    state.statusKind = "idle";
+    state.statusNote = "";
+    state.updatedAt = Date.now();
     const strip = $("#doneStrip");
-    strip.textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(state.elapsed));
+    strip.textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(totalDuration(state)));
     strip.classList.add("on");
     beep(660,0.12); beep(880,0.14,0.1); beep(1180,0.2,0.22);
     renderActions();
+    renderSessionList();
+    scheduleSave();
   }
 
   function resetAll(){
-    stopTimer();
-    state.running = false;
-    $("#entryBox").hidden = false;
-    $("#feedBox").hidden = true;
-    $("#taskInput").value = "";
-    $("#startBtn").disabled = true;
-    $("#thinking").hidden = true;
-    $("#blocks").innerHTML = "";
-    state.outline = [];
-    $("#slots").hidden = true;
-    $("#slots").innerHTML = "";
-    $("#emptyHint").style.display = "block";
-    $("#sheetTitle").textContent = t("sheet.draft");
-    $("#pageTitle").textContent = "";
-    $("#pageSub").textContent = t("page.sub");
-    $("#statCount").textContent = "0";
-    $("#statChars").textContent = "0";
-    $("#doneStrip").classList.remove("on");
-    setStatus("idle");
+    const s = state;
+    cancelAuto(s);
+    s.cancelled = true;
+    stopTimer(s);
+    s.task = "";
+    s.sheet = "";
+    s.title = "";
+    s.actions = [];
+    s.blocks = [];
+    s.cursor = 0;
+    s.done = 0;
+    s.elapsed = 0;
+    s.elapsedMs = 0;
+    s.paused = false;
+    s.material = "";
+    s.outline = [];
+    s.slotCursor = 0;
+    s.started = false;
+    s.status = "draft";
+    s.statusKind = "idle";
+    s.statusNote = "";
+    s.thinkStartedAt = 0;
+    s.updatedAt = Date.now();
+    renderSession();
+    scheduleSave();
   }
 
   function syncMatCount(){
@@ -1924,15 +2624,26 @@ svg { display: block; }
       : t("mat.count", v.length, false);
   }
 
-  $("#matInput").addEventListener("input", syncMatCount);
+  $("#matInput").addEventListener("input", function(e){
+    state.material = e.target.value;
+    syncMatCount();
+    scheduleSave();
+  });
 
   $("#matDemo").addEventListener("click", function(){
-    $("#matInput").value = (LANG === "en") ? DEMO_MATERIAL_EN : DEMO_MATERIAL;
+    const demo = (LANG === "en") ? DEMO_MATERIAL_EN : DEMO_MATERIAL;
+    $("#matInput").value = demo;
+    state.material = demo;
     syncMatCount();
     if(!$("#taskInput").value.trim()){
-      $("#taskInput").value = t("auto.task");
+      const label = t("auto.task");
+      $("#taskInput").value = label;
+      state.task = label;
+      state.title = label;
       $("#startBtn").disabled = false;
     }
+    scheduleSave();
+    renderSessionList();
   });
 
   async function pdfToText(file){
@@ -1945,43 +2656,374 @@ svg { display: block; }
     for(let i = 1; i <= pages; i++){
       const page = await doc.getPage(i);
       const content = await page.getTextContent();
-      out += content.items.map(function(it){ return it.text; }).join(" ") + "\n";
+      out += content.items.map(function(it){ return it.str || it.text || ""; }).join(" ") + "\n";
     }
     return out.trim();
   }
 
-  $("#matFile").addEventListener("change", async function(e){
-    const file = e.target.files && e.target.files[0];
-    if(!file) return;
-    const name = file.name.toLowerCase();
+  let matBusy = false, matBusyOwner = null;
+  const TEXT_EXT = /\.(txt|text|md|markdown|csv|tsv|json|jsonl|py|js|mjs|cjs|ts|tsx|jsx|html?|css|xml|ya?ml|tex|bib|log|ini|cfg|conf|toml|srt|vtt)$/i;
+  const IMAGE_EXT = /\.(png|jpe?g|webp|gif|bmp)$/i;
+  const OFFICE_EXT = /\.(docx|pptx|xlsx)$/i;
+
+  function decodeXml(v){
+    const box = document.createElement("textarea");
+    box.innerHTML = v;
+    return box.value;
+  }
+
+  function plainXml(xml){
+    return decodeXml(String(xml)
+      .replace(/<w:tab[^>]*\/>/gi, "\t")
+      .replace(/<(?:w|a):br[^>]*\/>/gi, "\n")
+      .replace(/<\/(?:w|a):p>/gi, "\n")
+      .replace(/<[^>]+>/g, ""))
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  function ipynbToText(raw){
+    let nb;
+    try{ nb = JSON.parse(raw); }catch(e){ throw new Error(t("mat.ipynbBad")); }
+    let cells = Array.isArray(nb.cells) ? nb.cells : [];
+    if(!cells.length && Array.isArray(nb.worksheets)){
+      cells = nb.worksheets.reduce(function(all, w){ return all.concat(w.cells || []); }, []);
+    }
+    const parts = [];
+    cells.forEach(function(cell){
+      if(!cell) return;
+      let src = cell.source;
+      if(src == null) src = cell.input;
+      if(Array.isArray(src)) src = src.join("");
+      src = String(src == null ? "" : src);
+      if(!src.trim()) return;
+      const kind = cell.cell_type || cell.type;
+      parts.push(src.trim());
+      if(kind === "code" && Array.isArray(cell.outputs)){
+        cell.outputs.forEach(function(o){
+          let out = "";
+          if(o && o.text != null) out = Array.isArray(o.text) ? o.text.join("") : String(o.text);
+          else if(o && o.data && o.data["text/plain"] != null){
+            out = Array.isArray(o.data["text/plain"]) ? o.data["text/plain"].join("") : String(o.data["text/plain"]);
+          }
+          if(out.trim()) parts.push(out.trim());
+        });
+      }
+    });
+    return parts.join("\n\n").replace(/\n{4,}/g, "\n\n\n").trim();
+  }
+
+  function htmlToText(html){
+    const doc = new DOMParser().parseFromString(String(html), "text/html");
+    doc.querySelectorAll("script,style,noscript,svg,iframe").forEach(function(el){ el.remove(); });
+    doc.querySelectorAll("p,div,li,tr,h1,h2,h3,h4,section,article,br").forEach(function(el){ el.appendChild(doc.createTextNode("\n")); });
+    const body = doc.body || doc.documentElement;
+    return (body ? body.textContent : "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  function rtfToText(rtf){
+    let out = String(rtf);
+    out = out.replace(/\{\\*?\s*(?:fonttbl|colortbl|stylesheet|info)[\s\S]*?\}/gi, " ");
+    out = out.replace(/\\u(-?\d+)\??/g, function(_, n){
+      let c = parseInt(n, 10);
+      if(c < 0) c += 65536;
+      return String.fromCharCode(c);
+    });
+    out = out.replace(/\\'([0-9a-f]{2})/gi, function(_, h){ return String.fromCharCode(parseInt(h, 16)); });
+    out = out.replace(/\\par[d]?/gi, "\n").replace(/\\line/gi, "\n");
+    out = out.replace(/\\[a-z]+-?\d* ?/gi, " ").replace(/[{}]/g, "");
+    return out.replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  async function unzip(file){
+    const buf = await file.arrayBuffer();
+    const dv = new DataView(buf);
+    let eocd = -1;
+    const floor = Math.max(0, buf.byteLength - 22 - 0xffff);
+    for(let i = buf.byteLength - 22; i >= floor; i--){
+      if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+    }
+    if(eocd < 0) throw new Error(t("mat.zipFail"));
+    const count = dv.getUint16(eocd + 10, true);
+    const cdOff = dv.getUint32(eocd + 16, true);
+    if(count === 0xffff || cdOff === 0xffffffff) throw new Error(t("mat.zipFail"));
+    const entries = {};
+    let p = cdOff;
+    for(let i = 0; i < count; i++){
+      if(dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true);
+      const compSize = dv.getUint32(p + 20, true);
+      const uncompSize = dv.getUint32(p + 24, true);
+      const nameLen = dv.getUint16(p + 28, true);
+      const extraLen = dv.getUint16(p + 30, true);
+      const commentLen = dv.getUint16(p + 32, true);
+      const localOff = dv.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nameLen));
+      entries[name] = { method: method, compSize: compSize, uncompSize: uncompSize, localOff: localOff };
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    async function read(name){
+      const e = entries[name];
+      if(!e) return "";
+      if(e.uncompSize > 12 * 1024 * 1024) throw new Error(t("mat.tooBig"));
+      const lp = e.localOff;
+      if(dv.getUint32(lp, true) !== 0x04034b50) throw new Error(t("mat.zipFail"));
+      const nl = dv.getUint16(lp + 26, true);
+      const el = dv.getUint16(lp + 28, true);
+      const start = lp + 30 + nl + el;
+      if(start + e.compSize > buf.byteLength) throw new Error(t("mat.zipFail"));
+      const data = new Uint8Array(buf, start, e.compSize);
+      if(e.method === 0) return new TextDecoder().decode(data);
+      if(e.method === 8){
+        if(typeof DecompressionStream === "undefined") throw new Error(t("mat.zipFail"));
+        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return await new Response(stream).text();
+      }
+      throw new Error(t("mat.zipFail"));
+    }
+    return { names: Object.keys(entries), read: read };
+  }
+
+  async function docxToText(file){
+    const z = await unzip(file);
+    const xml = await z.read("word/document.xml");
+    if(!xml) throw new Error(t("mat.zipFail"));
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    if(doc.getElementsByTagName("parsererror").length) return plainXml(xml);
+    const ps = doc.getElementsByTagNameNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "p");
+    const lines = [];
+    for(let i = 0; i < ps.length; i++) lines.push(ps[i].textContent || "");
+    const out = lines.join("\n").trim();
+    return out || plainXml(xml);
+  }
+
+  async function pptxToText(file){
+    const z = await unzip(file);
+    const names = z.names.filter(function(n){ return /^ppt\/slides\/slide\d+\.xml$/i.test(n); })
+      .sort(function(a, b){
+        const na = parseInt((a.match(/(\d+)\.xml$/i) || [0, 0])[1], 10);
+        const nb = parseInt((b.match(/(\d+)\.xml$/i) || [0, 0])[1], 10);
+        return na - nb;
+      });
+    const parts = [];
+    for(const name of names){
+      const xml = await z.read(name);
+      if(!xml) continue;
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      if(doc.getElementsByTagName("parsererror").length) continue;
+      const ts = doc.getElementsByTagNameNS("http://schemas.openxmlformats.org/drawingml/2006/main", "t");
+      const line = Array.prototype.map.call(ts, function(x){ return x.textContent || ""; }).join(" ").trim();
+      if(line) parts.push(line);
+    }
+    return parts.join("\n\n").trim();
+  }
+
+  async function xlsxToText(file){
+    const z = await unzip(file);
+    const ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const shared = [];
+    const sharedXml = await z.read("xl/sharedStrings.xml");
+    if(sharedXml){
+      const doc = new DOMParser().parseFromString(sharedXml, "application/xml");
+      if(!doc.getElementsByTagName("parsererror").length){
+        const sis = doc.getElementsByTagNameNS(ns, "si");
+        for(let i = 0; i < sis.length; i++){
+          const ts = sis[i].getElementsByTagNameNS(ns, "t");
+          shared.push(Array.prototype.map.call(ts, function(x){ return x.textContent || ""; }).join(""));
+        }
+      }
+    }
+    const names = z.names.filter(function(n){ return /^xl\/worksheets\/sheet\d+\.xml$/i.test(n); })
+      .sort(function(a, b){ return a.localeCompare(b, undefined, { numeric: true }); });
+    const parts = [];
+    for(const name of names){
+      const xml = await z.read(name);
+      if(!xml) continue;
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      if(doc.getElementsByTagName("parsererror").length) continue;
+      const rows = doc.getElementsByTagNameNS(ns, "row");
+      const lines = [];
+      for(let r = 0; r < rows.length; r++){
+        const cells = rows[r].getElementsByTagNameNS(ns, "c");
+        const vals = [];
+        for(let c = 0; c < cells.length; c++){
+          const cell = cells[c];
+          const kind = cell.getAttribute("t");
+          const v = cell.getElementsByTagNameNS(ns, "v")[0];
+          let val = v ? (v.textContent || "") : "";
+          if(kind === "s") val = shared[parseInt(val, 10)] || "";
+          else if(kind === "inlineStr"){
+            const is = cell.getElementsByTagNameNS(ns, "is")[0];
+            val = is ? (is.textContent || "") : "";
+          }
+          vals.push(val);
+        }
+        const line = vals.join("\t").replace(/\s+$/g, "");
+        if(line.trim()) lines.push(line);
+      }
+      if(lines.length) parts.push(lines.join("\n"));
+    }
+    return parts.join("\n\n").trim();
+  }
+
+  async function imageToText(file, onStatus){
+    let worker = null;
     try{
+      onStatus(t("mat.ocr"));
+      const mod = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
+      const T = mod.default || mod;
+      worker = await T.createWorker(["chi_sim", "eng"], 1, {
+        langPath: "https://tessdata.projectnaptha.com/4.0.0_fast",
+        logger: function(m){
+          if(m && m.status === "recognizing text" && m.progress){
+            onStatus(t("mat.ocr") + " " + Math.round(m.progress * 100) + "%");
+          }
+        }
+      });
+      const r = await worker.recognize(file);
+      return String((r && r.data && r.data.text) || "")
+        .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    }catch(e){
+      throw new Error(t("mat.ocrFail"));
+    }finally{
+      if(worker){
+        try{
+          const p = worker.terminate();
+          if(p && p.catch) p.catch(function(){});
+        }catch(e){}
+      }
+    }
+  }
+
+  async function fileToText(file, onStatus){
+    if(file.size > 12 * 1024 * 1024) throw new Error(t("mat.tooBig"));
+    const name = String(file.name || "").toLowerCase();
+    const ext = (name.match(/\.[^.]+$/) || [""])[0];
+    onStatus(t("mat.reading"));
+    if(ext === ".pdf"){
+      const text = await pdfToText(file);
+      if(!text) throw new Error((LANG === "en") ? "This PDF has no text layer; it may be a scan. Screenshot it and upload the image instead." : "这份 PDF 没有文字层，可能是扫描件；可以截图后按图片上传。");
+      return text;
+    }
+    if(ext === ".ipynb"){
+      const text = ipynbToText(await file.text());
+      if(!text) throw new Error(t("mat.empty"));
+      return text;
+    }
+    if(OFFICE_EXT.test(ext)){
       let text = "";
-      if(name.endsWith(".pdf")){
-        text = await pdfToText(file);
-        if(!text) throw new Error("这份 PDF 没有文字层，可能是扫描件");
-      }else{
-        text = await file.text();
+      if(ext === ".docx") text = await docxToText(file);
+      else if(ext === ".pptx") text = await pptxToText(file);
+      else text = await xlsxToText(file);
+      if(!text) throw new Error(t("mat.empty"));
+      return text;
+    }
+    if(ext === ".html" || ext === ".htm"){
+      const text = htmlToText(await file.text());
+      if(!text) throw new Error(t("mat.empty"));
+      return text;
+    }
+    if(ext === ".rtf"){
+      const text = rtfToText(await file.text());
+      if(!text) throw new Error(t("mat.empty"));
+      return text;
+    }
+    if(IMAGE_EXT.test(name) || /^image\//.test(file.type || "")){
+      const text = await imageToText(file, onStatus);
+      if(!text) throw new Error(t("mat.ocrEmpty"));
+      return text;
+    }
+    if(TEXT_EXT.test(name) || /^text\//.test(file.type || "") || /json/.test(file.type || "")){
+      const text = await file.text();
+      if(!text.trim()) throw new Error(t("mat.empty"));
+      return text;
+    }
+    throw new Error(t("mat.unsupported", ext || file.type || name));
+  }
+
+  function showMatStatus(msg){
+    const el = $("#matCount");
+    if(el){ el.textContent = msg; el.classList.add("busy"); }
+  }
+
+  function setMatBusy(owner){
+    matBusy = true;
+    matBusyOwner = owner || null;
+    const lab = document.querySelector('label[for="matFile"]');
+    if(lab){ lab.classList.add("busy"); lab.setAttribute("aria-disabled", "true"); }
+    const input = $("#matFile");
+    if(input) input.disabled = true;
+    const start = $("#startBtn");
+    if(start && (!owner || owner === state)) start.disabled = true;
+  }
+
+  function clearMatBusy(){
+    matBusy = false;
+    matBusyOwner = null;
+    const el = $("#matCount");
+    if(el) el.classList.remove("busy");
+    const lab = document.querySelector('label[for="matFile"]');
+    if(lab){ lab.classList.remove("busy"); lab.removeAttribute("aria-disabled"); }
+    const input = $("#matFile");
+    if(input) input.disabled = false;
+    const start = $("#startBtn");
+    if(start) start.disabled = !$("#taskInput").value.trim();
+  }
+
+  $("#matFile").addEventListener("change", async function(e){
+    const input = e.target;
+    const file = input.files && input.files[0];
+    if(!file) return;
+    const owner = state;
+    setMatBusy(owner);
+    const report = function(msg){ if(owner === state) showMatStatus(msg); };
+    report(t("mat.reading"));
+    try{
+      const text = await fileToText(file, report);
+      if(sessions.indexOf(owner) < 0) return;
+      const clipped = text.slice(0, 4000);
+      owner.material = clipped;
+      owner.updatedAt = Date.now();
+      if(owner === state){
+        $("#matInput").value = clipped;
+        if(!$("#taskInput").value.trim()){
+          const label = file.name.replace(/\.[^.]+$/, "");
+          $("#taskInput").value = label;
+          owner.task = label;
+          owner.title = label;
+        }
+      }else if(!owner.task){
+        const label = file.name.replace(/\.[^.]+$/, "");
+        owner.task = label;
+        owner.title = label;
       }
-      $("#matInput").value = text.slice(0, 4000);
-      syncMatCount();
-      flash(t("flash.fileOk", file.name, text.length));
-      if(!$("#taskInput").value.trim()){
-        $("#taskInput").value = file.name.replace(/\.[^.]+$/, "");
-        $("#startBtn").disabled = false;
-      }
+      scheduleSave();
+      renderSessionList();
+      if(owner === state) flash(t("flash.fileOk", file.name, text.length));
     }catch(err){
-      flash(t("flash.fileFail", err.message || "unknown"));
+      if(owner === state) flash(t("flash.fileFail", err.message || "unknown"));
+    }finally{
+      clearMatBusy();
+      if(owner === state) syncMatCount();
+      input.value = "";
     }
   });
 
   $("#taskInput").addEventListener("input", function(e){
     const v = e.target.value.trim();
+    state.task = v;
+    state.title = v.slice(0, 40);
+    state.updatedAt = Date.now();
     $("#startBtn").disabled = v.length === 0;
     if(v.length >= 4) prefetchSoon(v);
+    scheduleSave();
+    renderSessionList();
   });
   $("#taskInput").addEventListener("keydown", function(e){
     if(e.key === "Enter" && $("#taskInput").value.trim()) begin($("#taskInput").value.trim());
   });
+  $("#newTaskBtn").addEventListener("click", newSession);
   $("#startBtn").addEventListener("click", function(){
     const v = $("#taskInput").value.trim();
     if(v) begin(v);
@@ -2011,8 +3053,12 @@ svg { display: block; }
     c.addEventListener("click", function(){
       const label = presets()[c.getAttribute("data-preset")].label;
       $("#taskInput").value = label;
+      state.task = label;
+      state.title = label;
       $("#startBtn").disabled = false;
       prefetch(label);
+      scheduleSave();
+      renderSessionList();
       flash(t("flash.chip"));
     });
   });
@@ -2023,22 +3069,34 @@ svg { display: block; }
   });
 
   $("#skipToScript").addEventListener("click", function(){
-    state.cancelled = true;
-    clearInterval(window.__thinkTick);
-    $("#thinking").hidden = true;
-    applyPreset(guessKey(state.task || $("#taskInput").value.trim()), state.task || $("#taskInput").value.trim());
-    setStatus("fail", "模型：脚本");
-    $("#sheetTitle").textContent = state.sheet;
-    $("#pageTitle").textContent = state.task;
-    renderActions();
+    const s = state;
+    s.cancelled = true;
+    s.thinkStartedAt = 0;
+    const task = s.task || $("#taskInput").value.trim();
+    applyPreset(s, guessKey(task), task);
+    s.statusKind = "fail";
+    s.statusNote = (LANG === "en") ? "Model: script" : "模型：脚本";
+    scheduleSave();
+    renderSession();
     flash(t("flash.skip"));
   });
 
+  $("#extendTwo").addEventListener("click", function(){ extendTime(120); });
+  $("#extendFive").addEventListener("click", function(){ extendTime(300); });
+  $("#dismissTimeNotice").addEventListener("click", function(){
+    const a = state.actions[state.cursor];
+    if(!a || !a.limitNotified) return;
+    a.limitDismissed = true;
+    saveSessions(); renderTimeLimit();
+  });
   $("#doneBtn").addEventListener("click", complete);
+  $("#pauseBtn").addEventListener("click", function(){
+    if(state.paused) resumeTask(); else pauseTask();
+  });
   $("#stuckBtn").addEventListener("click", stuck);
-  $("#stuckCancel").addEventListener("click", closeStuckDlg);
+  $("#stuckCancel").addEventListener("click", cancelStuckDlg);
   $("#stuckOk").addEventListener("click", function(){ splitStuck(); });
-  $("#stuckDlg").addEventListener("click", function(e){ if(e.target === $("#stuckDlg")) closeStuckDlg(); });
+  $("#stuckDlg").addEventListener("click", function(e){ if(e.target === $("#stuckDlg")) cancelStuckDlg(); });
   document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeStuckDlg(); });
   $("#resetBtn").addEventListener("click", resetAll);
 
@@ -2050,7 +3108,7 @@ svg { display: block; }
       applyLang();
       const inFlow = !document.querySelector("#feedBox").hidden && state.task;
       if(inFlow && state.actions.length){
-        if(state.done === 0){
+        if(state.done === 0 && !state.running && !state.paused && state.status !== "thinking" && !state.actions.some(function(a){ return a.targetSec != null; })){
           flash(LANG === "zh" ? "已切换为中文，正在按中文重新拆解" : "Language: English, re-breaking it down in English");
           begin(state.task);
         }else{
@@ -2063,10 +3121,10 @@ svg { display: block; }
   });
 
   $("#soundBtn").addEventListener("click", function(){
-    state.sound = !state.sound;
-    this.textContent = state.sound ? t("btn.soundOn") : t("btn.soundOff");
-    this.classList.toggle("on", state.sound);
-    if(state.sound) beep(600, 0.1);
+    soundOn = !soundOn;
+    this.textContent = soundOn ? t("btn.soundOn") : t("btn.soundOff");
+    this.classList.toggle("on", soundOn);
+    if(soundOn) beep(600, 0.1);
   });
 
   $("#cfgBtn").addEventListener("click", function(){
@@ -2092,33 +3150,51 @@ svg { display: block; }
 
   $("#autoBtn").addEventListener("click", function(){
     resetAll();
-    $("#entryBox").hidden = true;
-    $("#feedBox").hidden = false;
-    $("#thinking").hidden = true;
-    $("#taskInput").value = t("auto.task");
-    $("#startBtn").disabled = false;
-    $("#taskLabel").textContent = t("auto.task");
-    applyPreset("lab", t("auto.task"));
-    $("#sheetTitle").textContent = state.sheet;
-    $("#pageTitle").textContent = state.task;
-    renderActions();
-    setStatus("fail", "模型：脚本");
+    const demo = state;
+    applyPreset(demo, "lab", t("auto.task"));
+    demo.statusKind = "fail";
+    demo.statusNote = (LANG === "en") ? "Model: script" : "模型：脚本";
+    renderSession();
+    setStatus("fail", demo.statusNote);
     let step = 0;
     const tick = setInterval(function(){
+      if(state !== demo){ clearInterval(tick); return; }
+      if(demo.paused || !demo.started){ clearInterval(tick); return; }
       if(step >= 4){ clearInterval(tick); return; }
       startStep(step);
       state.elapsed = 14 + step * 12;
+      state.elapsedMs = state.elapsed * 1000;
+      const autoStep = state.actions[step];
+      if(autoStep){
+        autoStep.startedAt = Date.now() - state.elapsed * 1000 + 900;
+        autoStep.activeMs = Math.max(0, state.elapsedMs - 900);
+      }
       $("#clock").textContent = fmt(state.elapsed);
-      setTimeout(function(){ complete(); }, 900);
+      demo.autoTimeout = setTimeout(function(){ if(state === demo && demo.running && !demo.paused) complete(); }, 900);
       step++;
     }, 2100);
+    demo.autoInterval = tick;
   });
 
+  setInterval(function(){
+    if(state.status === "thinking" && state.thinkStartedAt){
+      const el = $("#thinkClock");
+      if(el) el.textContent = Math.round((Date.now() - state.thinkStartedAt) / 1000);
+    }
+  }, 500);
+  setInterval(function(){
+    if(sessions.some(function(s){ return s.running; })) scheduleSave();
+  }, 5000);
+  window.addEventListener("beforeunload", saveSessions);
+
   applyLang();
-  setStatus("idle");
+  if(state.status === "draft") setStatus("idle");
   fetch("/api/config", { cache: "no-store" }).then(function(r){ return r.ok ? r.json() : null; })
     .then(function(c){
-      if(c && c.hasKey){ SERVER_CFG = c; setStatus("server", c.model); }
+      if(c && c.hasKey){
+        SERVER_CFG = c;
+        if(state.status === "draft") setStatus("server", c.model);
+      }
     })
     .catch(function(){});
 })();
