@@ -2329,7 +2329,7 @@ svg { display: block; }
       "pip.hintMain":"回主页面拆一次任务，再回来用悬浮窗。","pip.hintDone":"回主页面看看，或者再来一件事。",
       "pip.start":"开始这一步","pip.done":"做完了","pip.stuck":"卡住了",
       "pip.pause":"暂停","pip.resume":"继续","pip.paused":"已暂停","pip.close":"关闭悬浮窗",
-      "pip.unsupported":"这个浏览器不支持悬浮窗（画中画），请用 Chrome / Edge 116 以上版本打开。","pip.failed":"没能打开悬浮窗，请再点一次按钮试试。",
+      "pip.unsupported":"这个浏览器不支持悬浮窗（画中画），请用 Chrome / Edge 116 以上版本打开。","pip.failed":"没能打开悬浮窗，请再点一次按钮试试。","pip.popup":"这个浏览器不支持置顶画中画，已改用普通小窗（不会一直压在最上面）。",
       "pip.progress":function(d,n){ return d + " / " + n + " 步"; },
       "act.doing":"正在做…","act.rebuilding":"重新计时",
       "act.paused":"这一步已暂停",
@@ -2432,7 +2432,7 @@ svg { display: block; }
       "pip.hintMain":"Break a task down on the main page, then come back to this window.","pip.hintDone":"Back to the main page, or start another.",
       "pip.start":"Start this step","pip.done":"Done","pip.stuck":"Stuck",
       "pip.pause":"Pause","pip.resume":"Resume","pip.paused":"Paused","pip.close":"Close window",
-      "pip.unsupported":"This browser does not support the pop-out window. Use Chrome / Edge 116 or newer.","pip.failed":"Could not open the pop-out window. Click the button again.",
+      "pip.unsupported":"This browser does not support the pop-out window. Use Chrome / Edge 116 or newer.","pip.failed":"Could not open the pop-out window. Click the button again.","pip.popup":"This browser has no always-on-top pop-out, so a normal small window is used instead.",
       "pip.progress":function(d,n){ return d + " / " + n + " steps"; },
       "act.doing":"Working…","act.rebuilding":"Restart timer",
       "act.paused":"This step is paused",
@@ -4980,7 +4980,8 @@ svg { display: block; }
     return -1;
   }
   function pipSyncClock(){
-    if(!pipWin || pipWin.closed) return;
+    if(pipWin && pipWin.closed){ pipWin = null; if(pipTick){ clearInterval(pipTick); pipTick = null; } return; }
+    if(!pipWin) return;
     const c = pipWin.document.getElementById("pipClock");
     // pauseTask 会把 running 置 false，暂停时仍应显示停住的读数
     if(c) c.textContent = (state.running || state.paused) ? fmt(state.elapsed) : "--:--";
@@ -5110,16 +5111,34 @@ svg { display: block; }
       if(pipTick){ clearInterval(pipTick); pipTick = null; }
     });
   }
-  async function openPip(){
-    if(!pipAvailable()){ flash(t("pip.unsupported")); return; }
-    if(pipWin && !pipWin.closed){ pipWin.focus(); return; }
+  // 普通弹窗兜底：Safari / Firefox / 嵌在 iframe 里的预览都不给画中画，
+  // 但 window.open 出来的小窗是能写的，功能一样，只是不能总是置顶
+  function pipOpenPopup(){
+    const w = window.open("", "unstuck_float",
+      "width=360,height=320,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=no");
+    if(!w) return null;
     try{
-      pipWin = await window.documentPictureInPicture.requestWindow({ width: 340, height: 268 });
-    }catch(e){
-      // 有 API 却开不出来，通常是还没拿到用户手势，或者窗口被拦了
-      flash(t(pipAvailable() ? "pip.failed" : "pip.unsupported"));
-      return;
+      w.document.open();
+      w.document.write('<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>Unstuck</title></head><body></body></html>');
+      w.document.close();
+    }catch(e){ return null; }
+    return w;
+  }
+  async function openPip(){
+    if(pipWin && !pipWin.closed){ pipWin.focus(); return; }
+    let win = null, viaPip = false;
+    if(pipAvailable()){
+      try{
+        win = await window.documentPictureInPicture.requestWindow({ width: 340, height: 268 });
+        viaPip = true;
+      }catch(e){ win = null; }
     }
+    if(!win){
+      win = pipOpenPopup();
+      if(!win){ flash(t("pip.unsupported")); return; }
+    }
+    pipWin = win;
+    if(!viaPip) flash(t("pip.popup"));
     pipCopyStyles();
     pipBuild();
     pipSync();

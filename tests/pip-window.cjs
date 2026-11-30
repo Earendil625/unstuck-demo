@@ -32,7 +32,7 @@ after(() => {
   OPEN.forEach((w) => { try { w.close(); } catch (e) {} });
 });
 
-function boot() {
+function boot(opts = {}) {
   const dom = new JSDOM(BARE, { runScripts: "outside-only", url: "http://localhost/" });
   const w = dom.window;
   OPEN.push(w);
@@ -54,7 +54,20 @@ function boot() {
   // 假的小窗：真 PiP 在无头环境里拿不到窗口
   const sub = new JSDOM("<!doctype html><html><head></head><body></body></html>", { url: "http://localhost/" });
   const fakeWin = { document: sub.window.document, closed: false, focus() {}, addEventListener() {} };
-  w.documentPictureInPicture = { requestWindow: async () => fakeWin };
+  if (opts.noPip) {
+    // 模拟 Safari / 手机 / iframe：根本没有画中画 API，只能走 window.open
+    delete w.documentPictureInPicture;
+    const popupDoc = new JSDOM("<!doctype html><html><head></head><body></body></html>", { url: "http://localhost/" }).window.document;
+    w.__popupDoc = popupDoc;
+    w.__openCalls = [];
+    w.open = function (url, name, features) {
+      w.__openCalls.push({ url, name, features });
+      return { document: popupDoc, closed: false, focus() {}, addEventListener() {} };
+    };
+    w.__fakeWin = { document: popupDoc, closed: false };
+  } else {
+    w.documentPictureInPicture = { requestWindow: async () => fakeWin };
+  }
 
   w.eval(SCRIPT.replace(/\}\)\(\);\s*$/, "window.__st = state;\n})();"));
   return { w, d: fakeWin.document, errors, $: (s) => w.document.querySelector(s) };
@@ -165,4 +178,41 @@ test("切英文后小窗文案跟着变", async () => {
   assert.equal(d.querySelector(".pip-label").textContent, "Current task");
   assert.equal(d.getElementById("pipStart").textContent, "Start this step");
   assert.equal(d.getElementById("pipClose").textContent, "Close window");
+});
+
+test("浏览器没有画中画时，退到普通小窗且功能可用", async () => {
+  const { w, $ } = boot({ noPip: true });
+  $("#taskInput").value = "给阳台的花盆换个位置";
+  $("#taskInput").dispatchEvent(new w.Event("input", { bubbles: true }));
+  $("#startBtn").click();
+  await sleep(2600);
+  $("#pipBtn").click();
+  await sleep(200);
+
+  assert.equal(w.__openCalls.length, 1, "应调用一次 window.open");
+  assert.match(w.__openCalls[0].name, /unstuck_float/);
+  const d = w.__popupDoc;
+  assert.ok(d.getElementById("pipStep"), "小窗骨架应写进弹窗");
+  assert.equal(d.getElementById("pipTask").textContent, "给阳台的花盆换个位置");
+  assert.equal(shown(d, "pipStart"), true);
+  // 提示要说清「不是置顶那种」
+  assert.match($("#toast").textContent, /普通小窗/);
+});
+
+test("普通小窗里也能开始和做完", async () => {
+  const { w, $ } = boot({ noPip: true });
+  $("#taskInput").value = "给阳台的花盆换个位置";
+  $("#taskInput").dispatchEvent(new w.Event("input", { bubbles: true }));
+  $("#startBtn").click();
+  await sleep(2600);
+  $("#pipBtn").click();
+  await sleep(200);
+
+  const d = w.__popupDoc;
+  d.getElementById("pipStart").click();
+  await sleep(400);
+  assert.equal(w.__st.running, true, "小窗点开始应真的开始计时");
+  d.getElementById("pipDone").click();
+  await sleep(600);
+  assert.equal(w.__st.done, 1, "小窗点做完应记一步");
 });
