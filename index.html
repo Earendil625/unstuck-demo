@@ -1469,6 +1469,12 @@ svg { display: block; }
     --shadow-lift: var(--shadow-glass); --shadow-key: var(--inset-hi);
     --dur-micro: 120ms; --dur-short: 220ms;
     --color-grid: oklch(90% 0.014 85); --color-sheet: oklch(99.3% 0.004 85);
+    /* 冰山 / 场景用的冷色令牌（合玻璃样式层时随旧 :root 一起丢了，这里补回） */
+    --color-ice-deep: oklch(23% 0.047 240); --color-ice-blue: oklch(40% 0.085 229);
+    --color-ice-glow: oklch(64% 0.11 211); --color-ice-white: oklch(97% 0.022 205);
+    --color-ice-muted: oklch(86% 0.043 214); --color-ice-edge: oklch(91% 0.06 207 / 0.35);
+    --color-ice-shine: oklch(88% 0.084 194 / 0.32); --color-ice-tide: oklch(64% 0.11 211 / 0.46);
+    --color-ice-water: oklch(42% 0.085 224 / 0.55);
   }
 
   /* ---- 三栏 + 冰山：接在玻璃的两栏网格上 ---- */
@@ -1717,6 +1723,175 @@ svg { display: block; }
   }
   /* 顶栏是半透明的，没有背景模糊时内容会「穿」上来，看着像压在一起 */
   .top-inner { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+
+/* ==================== 任务分组 ==================== */
+.side-actions { display: flex; align-items: center; gap: 4px; }
+.side-add {
+  height: 26px; padding: 0 9px; border: 1px solid var(--hair); border-radius: var(--r-pill);
+  background: oklch(100% 0 0 / 0.45); color: var(--ink-2); font-size: 11px; line-height: 1; cursor: pointer;
+  transition: background-color var(--d-2) var(--ease-out), color var(--d-2) var(--ease-out);
+}
+.side-add:hover { background: oklch(100% 0 0 / 0.78); color: var(--ink); }
+.side-add:active { transform: scale(0.96); }
+
+.grp { display: flex; flex-direction: column; gap: 2px; }
+.grp-head { display: flex; align-items: center; gap: 4px; padding: 6px 2px 2px; }
+.grp-toggle {
+  flex: 0 0 auto; width: 16px; height: 16px; display: grid; place-items: center;
+  border: 0; border-radius: 5px; background: none; color: var(--ink-3); font-size: 9px;
+  cursor: pointer; transition: transform var(--d-2) var(--ease-out), color var(--d-2) var(--ease-out);
+}
+.grp-toggle:hover { color: var(--ink); background: oklch(30% 0.012 70 / 0.07); }
+.grp-toggle[aria-expanded="false"] { transform: rotate(-90deg); }
+.grp-name {
+  flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink-3); cursor: default;
+}
+.grp-count { flex: 0 0 auto; font-family: var(--font-num); font-size: 10px; color: var(--ink-3); opacity: 0.75; }
+.grp-more, .sess-more {
+  flex: 0 0 auto; width: 22px; height: 22px; display: grid; place-items: center;
+  border: 0; border-radius: 6px; background: none; color: var(--ink-3); font-size: 13px;
+  line-height: 1; cursor: pointer; opacity: 0;
+  transition: opacity var(--d-1) var(--ease-out), background-color var(--d-1) var(--ease-out), color var(--d-1) var(--ease-out);
+}
+.grp-head:hover .grp-more, .sess:hover .sess-more { opacity: 1; }
+.grp-more:hover, .sess-more:hover { background: oklch(30% 0.012 70 / 0.09); color: var(--ink); }
+.grp-body { display: flex; flex-direction: column; gap: 2px; margin-left: 7px; padding-left: 15px; border-left: 1px solid var(--hair); }
+.grp[data-collapsed="1"] .grp-body { display: none; }
+.grp-empty { padding: 2px 4px 6px; font-size: 11px; color: var(--ink-3); opacity: 0.8; }
+.grp-sep { margin: 6px 0 2px; }
+
+.ren {
+  width: 100%; height: 24px; padding: 0 6px; border: 1px solid var(--accent); border-radius: 6px;
+  background: oklch(100% 0 0 / 0.9); font: inherit; font-size: 12px; color: var(--ink);
+  outline: 2px solid oklch(68% 0.185 42 / 0.18); outline-offset: 1px;
+}
+
+.menu {
+  position: fixed; z-index: 700; min-width: 156px; max-height: 60vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 1px; padding: 6px;
+  border: 1px solid var(--hair); border-radius: var(--r-3);
+  background: var(--glass-2); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-glass), var(--inset-hi);
+  animation: rise var(--d-2) var(--ease-fluid) both;
+}
+.menu-item {
+  padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left;
+  font-size: 12px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.menu-item:hover { background: oklch(30% 0.012 70 / 0.08); color: var(--ink); }
+.menu-item.danger { color: oklch(52% 0.16 25); }
+.menu-item.danger:hover { background: oklch(52% 0.16 25 / 0.1); }
+.menu-label { padding: 5px 10px 3px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.menu-sep { height: 1px; margin: 4px 2px; background: var(--hair); }
+.menu-check { color: var(--accent); font-weight: 600; }
+
+/* ==================== 进度场景 ==================== */
+.iceberg-view .scene { position: absolute; inset: 0; display: none; }
+.iceberg[data-scene="iceberg"] .scene-iceberg { display: block; }
+.iceberg[data-scene="iceberg"] .scene-iceberg { display: block; }
+.iceberg[data-scene="candle"] .scene-candle { display: grid; }
+.iceberg[data-scene="hourglass"] .scene-hour { display: grid; }
+.iceberg[data-scene="sprout"] .scene-sprout { display: grid; }
+.iceberg[data-scene="sun"] .scene-sun { display: block; }
+/* 原来那两团光是冰山专属的，换场景时要收掉 */
+.iceberg:not([data-scene="iceberg"]) .iceberg-view::before,
+.iceberg:not([data-scene="iceberg"]) .iceberg-view::after { opacity: 0 !important; }
+
+.scene-pick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: var(--sp-3); }
+.scene-pick button {
+  height: 22px; padding: 0 9px; border: 1px solid oklch(100% 0 0 / 0.24); border-radius: var(--r-pill);
+  background: oklch(100% 0 0 / 0.09); color: oklch(97% 0.01 210 / 0.82);
+  font-size: 10px; line-height: 1; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--d-2) var(--ease-out), color var(--d-2) var(--ease-out);
+}
+.scene-pick button:hover { background: oklch(100% 0 0 / 0.2); color: oklch(99% 0 0); }
+.scene-pick button.on { background: oklch(100% 0 0 / 0.92); border-color: transparent; color: oklch(28% 0.02 240); font-weight: 600; }
+
+/* ---- 蜡烛：蜡体变短，火苗跟着下移 ---- */
+.iceberg[data-scene="candle"] { background: radial-gradient(ellipse at 50% 82%, oklch(34% 0.06 60 / 0.9), oklch(16% 0.015 50) 72%); }
+.scene-candle { display: grid; place-items: end center; padding-bottom: 13%; }
+.candle-stack { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 74%; }
+.candle-wax {
+  width: 34px; height: calc(132px * (1 - var(--melt, 0) * 0.72)); min-height: 24px;
+  border-radius: 5px 5px 3px 3px;
+  background: linear-gradient(100deg, oklch(86% 0.05 84), oklch(97% 0.02 88) 42%, oklch(84% 0.055 82));
+  box-shadow: inset 0 -6px 10px -6px oklch(55% 0.06 70 / 0.45);
+  transition: height 760ms var(--ease-out);
+}
+.candle-flame {
+  width: 13px; height: 25px; margin-bottom: -3px; border-radius: 50% 50% 46% 46% / 66% 66% 34% 34%;
+  background: radial-gradient(ellipse at 50% 72%, oklch(97% 0.16 96), oklch(80% 0.17 68) 52%, oklch(62% 0.16 42) 100%);
+  box-shadow: 0 0 20px 7px oklch(82% 0.15 72 / 0.4);
+  transform: scale(calc(0.86 + var(--melt, 0) * 0.22));
+  transform-origin: 50% 100%;
+  transition: transform 760ms var(--ease-out);
+}
+.scene-candle .candle-stack::after {
+  content: ""; position: absolute; bottom: 11.5%; width: 62px; height: 7px; border-radius: 50%;
+  background: oklch(78% 0.04 80 / 0.35); filter: blur(1.5px);
+  transform: scaleX(calc(0.55 + var(--melt, 0) * 0.75));
+  transition: transform 760ms var(--ease-out);
+}
+.candle-pool { display: none; }
+
+/* ---- 沙漏：上漏下积 ---- */
+.iceberg[data-scene="hourglass"] { background: radial-gradient(ellipse at 50% 26%, oklch(36% 0.055 258 / 0.95), oklch(18% 0.02 262) 74%); }
+.scene-hour { display: grid; place-items: center; padding: 12% 0 10%; }
+.hg { position: relative; width: 84px; height: 82%; max-height: 210px; min-height: 120px; }
+.hg-bulb { position: absolute; left: 0; width: 100%; height: 47%; background: oklch(100% 0 0 / 0.06); }
+.hg-bulb::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.24); }
+.hg-top { top: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.hg-bottom { bottom: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.hg-sand { position: absolute; left: 0; width: 100%; display: block; background: linear-gradient(180deg, oklch(84% 0.13 82), oklch(70% 0.13 68)); }
+.hg-top .hg-sand { top: 0; height: calc(100% * (1 - var(--melt, 0))); transition: height 760ms var(--ease-out); }
+.hg-bottom .hg-sand { bottom: 0; height: calc(100% * var(--melt, 0)); transition: height 760ms var(--ease-out); }
+.hg-stream {
+  position: absolute; top: 46%; left: 50%; width: 2px; height: 8%; margin-left: -1px;
+  background: linear-gradient(180deg, oklch(84% 0.13 82), oklch(84% 0.13 82 / 0));
+  opacity: calc(var(--melt, 0) * (1 - var(--melt, 0)) * 4.4);
+}
+.hg-stream::before, .hg-stream::after { content: ""; position: absolute; left: -13px; width: 28px; height: 5px; border-radius: 3px; background: oklch(100% 0 0 / 0.2); }
+.hg-stream::before { top: -4px; }
+.hg-stream::after { bottom: -3px; }
+
+/* ---- 幼苗：茎抽长，叶与芽依次出现 ---- */
+.iceberg[data-scene="sprout"] { background: radial-gradient(ellipse at 50% 14%, oklch(32% 0.05 152 / 0.95), oklch(16% 0.02 156) 72%); }
+.scene-sprout { display: grid; place-items: end center; padding: 8% 0 6%; }
+.sprout { width: min(60%, 190px); height: 100%; overflow: visible; }
+.sp-soil { fill: oklch(32% 0.035 62); opacity: 0.85; }
+.sp-stem {
+  fill: none; stroke: oklch(64% 0.14 150); stroke-width: 3.2; stroke-linecap: round;
+  transform-box: fill-box; transform-origin: 50% 100%;
+  transform: scaleY(calc(0.08 + var(--melt, 0) * 0.92));
+  transition: transform 760ms var(--ease-out);
+}
+.sp-leaf {
+  fill: oklch(64% 0.14 152); transform-box: fill-box; transform-origin: 50% 100%;
+  opacity: calc((var(--melt, 0) - 0.3) * 3);
+  transform: scale(calc(0.55 + var(--melt, 0) * 0.55));
+  transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out);
+}
+.sp-leaf.l2 { opacity: calc((var(--melt, 0) - 0.6) * 3); }
+.sp-bud {
+  fill: oklch(80% 0.13 66); transform-box: fill-box; transform-origin: 50% 50%;
+  opacity: calc((var(--melt, 0) - 0.8) * 5);
+  transform: scale(calc(0.3 + var(--melt, 0) * 0.8));
+  transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out);
+}
+
+/* ---- 日出：太阳从海平线升起 ---- */
+.iceberg[data-scene="sun"] { background: linear-gradient(180deg, oklch(24% 0.055 272) 0%, oklch(38% 0.09 300) 42%, oklch(58% 0.13 45) 72%, oklch(66% 0.12 62) 100%); }
+.sun-disc {
+  position: absolute; left: 50%; bottom: calc(20% + var(--melt, 0) * 34%);
+  width: 78px; height: 78px; margin-left: -39px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, oklch(98% 0.1 92), oklch(84% 0.16 74) 62%, oklch(72% 0.17 56) 100%);
+  box-shadow: 0 0 44px 14px oklch(84% 0.14 78 / 0.42);
+  transition: bottom 900ms var(--ease-out);
+}
+.sun-sea { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: linear-gradient(180deg, oklch(36% 0.06 250 / 0.75), oklch(24% 0.04 255)); }
+.sun-line { position: absolute; left: 0; right: 0; bottom: 20%; height: 1px; background: oklch(96% 0.06 90 / 0.5); }
 </style>
 </head>
 <body>
@@ -1761,18 +1936,51 @@ svg { display: block; }
   <aside class="sidebar" aria-label="任务列表">
     <div class="side-head">
       <span class="side-title" data-i18n="side.title">任务</span>
-      <button type="button" class="new-task" id="newTaskBtn" data-i18n="side.new">+ 新任务</button>
+      <span class="side-actions">
+        <button type="button" class="side-add" id="newGroupBtn" data-i18n="side.newGroup">＋分组</button>
+        <button type="button" class="new-task" id="newTaskBtn" data-i18n="side.new">+ 新任务</button>
+      </span>
     </div>
     <div class="session-list" id="sessionList"></div>
     <p class="side-note" data-i18n="side.note">每条任务各走各的，切换不会丢进度，后台的计时也不会停。</p>
   </aside>
 
   <div class="iceberg-dock">
-    <section class="iceberg" id="iceberg" aria-labelledby="icebergTitle">
+    <section class="iceberg" id="iceberg" data-scene="iceberg" aria-labelledby="icebergTitle">
       <div class="iceberg-view" aria-hidden="true">
-        <div class="iceberg-water"></div>
-        <div class="iceberg-form"><img src="assets/iceberg.webp" alt="" width="1000" height="356" decoding="async"></div>
-        <div class="iceberg-ripple" id="icebergRipple"></div>
+        <div class="scene scene-iceberg">
+          <div class="iceberg-water"></div>
+          <div class="iceberg-form"><img src="assets/iceberg.webp" alt="" width="1000" height="356" decoding="async"></div>
+          <div class="iceberg-ripple" id="icebergRipple"></div>
+        </div>
+        <div class="scene scene-candle">
+          <div class="candle-pool"></div>
+          <div class="candle-stack">
+            <i class="candle-flame"></i>
+            <div class="candle-wax"></div>
+          </div>
+        </div>
+        <div class="scene scene-hour">
+          <div class="hg">
+            <i class="hg-bulb hg-top"><b class="hg-sand"></b></i>
+            <i class="hg-bulb hg-bottom"><b class="hg-sand"></b></i>
+            <i class="hg-stream"></i>
+          </div>
+        </div>
+        <div class="scene scene-sprout">
+          <svg class="sprout" viewBox="0 0 120 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+            <ellipse class="sp-soil" cx="60" cy="142" rx="36" ry="7"/>
+            <path class="sp-stem" d="M60 142 C58 116 63 94 60 66"/>
+            <path class="sp-leaf l1" d="M60 104 C41 100 30 84 33 70 C48 73 58 85 60 104 Z"/>
+            <path class="sp-leaf l2" d="M60 86 C79 82 90 66 87 52 C72 55 62 67 60 86 Z"/>
+            <circle class="sp-bud" cx="60" cy="62" r="8"/>
+          </svg>
+        </div>
+        <div class="scene scene-sun">
+          <div class="sun-sea"></div>
+          <div class="sun-line"></div>
+          <div class="sun-disc"></div>
+        </div>
       </div>
       <div>
         <h2 class="iceberg-title" id="icebergTitle" data-i18n="iceberg.title">任务冰山</h2>
@@ -1782,6 +1990,13 @@ svg { display: block; }
         <b class="iceberg-percent" aria-hidden="true"><span id="icebergPercent">0</span><small>%</small></b>
         <div class="iceberg-meter" id="icebergMeter" role="progressbar" aria-labelledby="icebergTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
         <p class="iceberg-status" id="icebergStatus" role="status" aria-atomic="true">等待任务</p>
+        <div class="scene-pick" id="scenePick" role="group" aria-label="进度样式 / Progress style">
+          <button type="button" data-scene="iceberg" class="on" data-i18n="scene.iceberg">冰山</button>
+          <button type="button" data-scene="candle" data-i18n="scene.candle">蜡烛</button>
+          <button type="button" data-scene="hourglass" data-i18n="scene.hourglass">沙漏</button>
+          <button type="button" data-scene="sprout" data-i18n="scene.sprout">幼苗</button>
+          <button type="button" data-scene="sun" data-i18n="scene.sun">日出</button>
+        </div>
       </div>
     </section>
   </div>
@@ -2052,7 +2267,7 @@ svg { display: block; }
   const I18N = {
     zh: {
       "brand.tag":"左边动手，右边长东西","btn.soundOn":"音效 开","btn.soundOff":"音效 关",
-      "side.title":"任务","side.new":"+ 新任务","side.note":"每条任务各走各的，切换不会丢进度，后台的计时也不会停。",
+      "side.title":"任务","side.new":"+ 新任务","side.more":"更多操作","side.groupToggle":"展开或收起分组","side.newGroup":"＋分组","side.ungrouped":"未分组","side.rename":"重命名","side.moveTo":"移到分组","side.deleteGroup":"删除分组","side.deleteGroupConfirm":"删除这个分组？组里的任务会回到「未分组」，不会被删掉。","side.groupEmpty":"还没有任务","side.groupDefault":"新分组","side.note":"每条任务各走各的，切换不会丢进度，后台的计时也不会停。",
       "side.untitled":"未命名任务","side.draft":"还没开始","side.thinking":"拆解中…",
       "side.paused":"已暂停",
       "side.progress":function(d,n){ return d + " / " + n + " 件"; },"side.done":"已完成",
@@ -2085,7 +2300,7 @@ svg { display: block; }
       "think.0":"先看这件事最后要交什么","think.1":"切成一块一块能交出去的东西","think.2":"把第一块压到 2 分钟以内",
       "think.note":"模型正在拆，通常 5 到 12 秒，已用","think.noteAfter":"秒","think.skip":"先看预置版本",
       "live.timer":"正向计时，不倒数","btn.done":"做完了","btn.stuck":"卡住了","btn.rebuild":"整批重拆",
-      "iceberg.title":"任务冰山","iceberg.idle":"等待任务","iceberg.preparing":"正在拆解任务…",
+      "iceberg.title":"任务冰山","scene.iceberg":"冰山","scene.candle":"蜡烛","scene.hourglass":"沙漏","scene.sprout":"幼苗","scene.sun":"日出","scene.title.candle":"一支蜡烛","scene.title.hourglass":"沙漏","scene.title.sprout":"一株幼苗","scene.title.sun":"日出","iceberg.idle":"等待任务","iceberg.preparing":"正在拆解任务…",
       "iceberg.progress":function(d,n){ return "已完成 " + d + " / " + n + " 步"; },"iceberg.finished":function(d){ return "全部 " + d + " 步已完成"; },
       "limit.label":"本步目标","limit.min":function(n){ return n + " 分钟"; },"limit.custom":"自定义",
       "limit.customLabel":"目标分钟数","limit.apply":"设置","limit.invalid":"请输入 1 到 1440 的整数分钟数。",
@@ -2149,7 +2364,7 @@ svg { display: block; }
     },
     en: {
       "brand.tag":"actions left, output right","btn.soundOn":"Sound on","btn.soundOff":"Sound off",
-      "side.title":"Tasks","side.new":"+ New task","side.note":"Each task keeps its own progress. Switching never loses it, and background timers keep running.",
+      "side.title":"Tasks","side.new":"+ New task","side.more":"More actions","side.groupToggle":"Expand or collapse group","side.newGroup":"+ Group","side.ungrouped":"Ungrouped","side.rename":"Rename","side.moveTo":"Move to group","side.deleteGroup":"Delete group","side.deleteGroupConfirm":"Delete this group? Its tasks move back to Ungrouped and are not deleted.","side.groupEmpty":"No tasks yet","side.groupDefault":"New group","side.note":"Each task keeps its own progress. Switching never loses it, and background timers keep running.",
       "side.untitled":"Untitled task","side.draft":"not started","side.thinking":"breaking down…",
       "side.paused":"paused",
       "side.progress":function(d,n){ return d + " / " + n + " done"; },"side.done":"finished",
@@ -2182,7 +2397,7 @@ svg { display: block; }
       "think.0":"First: what has to be handed in","think.1":"Cut it into pieces you can hand in","think.2":"Squeeze the first piece under 2 minutes",
       "think.note":"The model is breaking it down, usually 5 to 12 seconds, elapsed","think.noteAfter":"s","think.skip":"See the preset version",
       "live.timer":"counts up, never down","btn.done":"Done","btn.stuck":"Stuck","btn.rebuild":"Re-break all",
-      "iceberg.title":"Task iceberg","iceberg.idle":"Waiting for a task","iceberg.preparing":"Breaking down your task…",
+      "iceberg.title":"Task iceberg","scene.iceberg":"Iceberg","scene.candle":"Candle","scene.hourglass":"Hourglass","scene.sprout":"Seedling","scene.sun":"Sunrise","scene.title.candle":"A candle","scene.title.hourglass":"Hourglass","scene.title.sprout":"A seedling","scene.title.sun":"Sunrise","iceberg.idle":"Waiting for a task","iceberg.preparing":"Breaking down your task…",
       "iceberg.progress":function(d,n){ return d + " of " + n + " steps complete"; },"iceberg.finished":function(d){ return "All " + d + " steps done"; },
       "limit.label":"Step target","limit.min":function(n){ return n + " min"; },"limit.custom":"Custom",
       "limit.customLabel":"Target in minutes","limit.apply":"Set","limit.invalid":"Enter a whole number from 1 to 1440 minutes.",
@@ -2429,6 +2644,8 @@ svg { display: block; }
 
   const SESSION_STORE = "uc_sessions_v1";
   const ACTIVE_STORE = "uc_active_v1";
+  const GROUPS_STORE = "uc_groups_v1";
+  const METAPHOR_STORE = "uc_metaphor_v1";
   let soundOn = true;
 
   function newSessionData(){
@@ -2440,7 +2657,7 @@ svg { display: block; }
       material: "", outline: [], slotCursor: 0, cancelled: false,
       started: false, status: "draft", thinkStartedAt: 0,
       statusKind: "idle", statusNote: "", runId: 0, updatedAt: Date.now(),
-      gran: "medium", granCustom: ""
+      gran: "medium", granCustom: "", groupId: ""
     };
   }
 
@@ -2512,7 +2729,7 @@ svg { display: block; }
                  cursor:s.cursor, done:s.done, elapsed:s.elapsed, material:s.material, outline:s.outline,
                  elapsedMs:s.elapsedMs, paused:s.paused || s.running,
                  slotCursor:s.slotCursor, started:s.started, status:s.status,
-                 gran:s.gran || "medium", granCustom:s.granCustom || "",
+                 gran:s.gran || "medium", granCustom:s.granCustom || "", groupId:s.groupId || "",
                  statusKind:s.statusKind, statusNote:s.statusNote, updatedAt:s.updatedAt };
       })));
       localStorage.setItem(ACTIVE_STORE, state.id);
@@ -2996,27 +3213,90 @@ svg { display: block; }
     return t("side.draft");
   }
 
+  function groupsOf(){
+    const map = {};
+    groups.forEach(function(g){ map[g.id] = []; });
+    const loose = [];
+    sessions.forEach(function(s){
+      if(s.groupId && map[s.groupId]) map[s.groupId].push(s);
+      else loose.push(s);
+    });
+    return { map: map, loose: loose };
+  }
+
+  function sessRow(s){
+    const label = s.title || s.task || t("side.untitled");
+    const dot = s.status === "thinking" ? "think" : (s.running ? "run" : (s.status === "done" ? "done" : ""));
+    const row = document.createElement("div");
+    row.className = "sess" + (s === state ? " on" : "");
+    row.setAttribute("data-id", s.id);
+    row.innerHTML =
+      '<button type="button" class="sess-open" title="' + esc(label) + '"' + (s === state ? ' aria-current="true"' : '') + '>' +
+        '<i class="sess-dot ' + dot + '"></i>' +
+        '<span class="sess-txt"><span class="sess-name">' + esc(label) + '</span>' +
+        '<span class="sess-meta">' + esc(sessionMeta(s)) + '</span></span>' +
+      '</button>' +
+      '<button type="button" class="sess-more" aria-label="' + esc(t("side.more")) + '" title="' + esc(t("side.more")) + '">⋯</button>' +
+      '<button type="button" class="sess-x" aria-label="' + esc(t("side.delete")) + '" title="' + esc(t("side.delete")) + '">×</button>';
+    row.querySelector(".sess-open").addEventListener("click", function(){ switchSession(s.id); });
+    row.querySelector(".sess-x").addEventListener("click", function(e){ e.stopPropagation(); deleteSession(s.id); });
+    row.querySelector(".sess-more").addEventListener("click", function(e){ e.stopPropagation(); sessionMenu(s, e.currentTarget); });
+    return row;
+  }
+
   function renderSessionList(){
     const box = $("#sessionList");
     if(!box) return;
     box.innerHTML = "";
-    sessions.forEach(function(s){
-      const label = s.title || s.task || t("side.untitled");
-      const dot = s.status === "thinking" ? "think" : (s.running ? "run" : (s.status === "done" ? "done" : ""));
-      const row = document.createElement("div");
-      row.className = "sess" + (s === state ? " on" : "");
-      row.setAttribute("data-id", s.id);
-      row.innerHTML =
-        '<button type="button" class="sess-open" title="' + esc(label) + '"' + (s === state ? ' aria-current="true"' : '') + '>' +
-          '<i class="sess-dot ' + dot + '"></i>' +
-          '<span class="sess-txt"><span class="sess-name">' + esc(label) + '</span>' +
-          '<span class="sess-meta">' + esc(sessionMeta(s)) + '</span></span>' +
-        '</button>' +
-        '<button type="button" class="sess-x" aria-label="' + esc(t("side.delete")) + '" title="' + esc(t("side.delete")) + '">×</button>';
-      row.querySelector(".sess-open").addEventListener("click", function(){ switchSession(s.id); });
-      row.querySelector(".sess-x").addEventListener("click", function(e){ e.stopPropagation(); deleteSession(s.id); });
-      box.appendChild(row);
+    const view = groupsOf();
+
+    groups.forEach(function(g){
+      const wrap = document.createElement("div");
+      wrap.className = "grp";
+      wrap.setAttribute("data-gid", g.id);
+      wrap.setAttribute("data-collapsed", g.collapsed ? "1" : "0");
+      const head = document.createElement("div");
+      head.className = "grp-head";
+      head.innerHTML =
+        '<button type="button" class="grp-toggle" aria-expanded="' + (g.collapsed ? "false" : "true") + '" aria-label="' + esc(t("side.groupToggle")) + '">▾</button>' +
+        '<span class="grp-name"></span>' +
+        '<span class="grp-count">' + view.map[g.id].length + '</span>' +
+        '<button type="button" class="grp-more" aria-label="' + esc(t("side.more")) + '" title="' + esc(t("side.more")) + '">⋯</button>';
+      head.querySelector(".grp-name").textContent = g.name;
+      head.querySelector(".grp-toggle").addEventListener("click", function(){ toggleGroup(g.id); });
+      head.querySelector(".grp-more").addEventListener("click", function(e){ e.stopPropagation(); groupMenu(g, e.currentTarget); });
+      head.querySelector(".grp-name").addEventListener("dblclick", function(){ renameGroupInline(g.id); });
+      wrap.appendChild(head);
+
+      const body = document.createElement("div");
+      body.className = "grp-body";
+      if(!view.map[g.id].length){
+        const empty = document.createElement("p");
+        empty.className = "grp-empty";
+        empty.textContent = t("side.groupEmpty");
+        body.appendChild(empty);
+      }
+      view.map[g.id].forEach(function(s){ body.appendChild(sessRow(s)); });
+      wrap.appendChild(body);
+      box.appendChild(wrap);
     });
+
+    if(groups.length && view.loose.length){
+      const wrap = document.createElement("div");
+      wrap.className = "grp grp-sep";
+      const head = document.createElement("div");
+      head.className = "grp-head";
+      head.innerHTML = '<span class="grp-name"></span><span class="grp-count">' + view.loose.length + '</span>';
+      head.querySelector(".grp-name").textContent = t("side.ungrouped");
+      wrap.appendChild(head);
+      const body = document.createElement("div");
+      body.className = "grp-body";
+      view.loose.forEach(function(s){ body.appendChild(sessRow(s)); });
+      wrap.appendChild(body);
+      box.appendChild(wrap);
+    }else if(!groups.length){
+      view.loose.forEach(function(s){ box.appendChild(sessRow(s)); });
+    }
   }
 
   function switchSession(id){
@@ -3039,6 +3319,7 @@ svg { display: block; }
     }
     saveSessions();
     const s = newSessionData();
+    s.groupId = state.groupId || "";
     sessions.unshift(s);
     state = s;
     saveSessions();
@@ -3065,6 +3346,214 @@ svg { display: block; }
     saveSessions();
     renderSession();
     renderSessionList();
+  }
+
+  /* ---------------- 任务分组 ---------------- */
+  function loadGroups(){
+    try{
+      const raw = JSON.parse(localStorage.getItem(GROUPS_STORE) || "[]");
+      if(!Array.isArray(raw)) return [];
+      return raw.slice(0, 24).map(function(g, i){
+        if(!g || typeof g !== "object") return null;
+        return {
+          id: (typeof g.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(g.id)) ? g.id : ("g" + i + Date.now().toString(36)),
+          name: String(g.name || "").slice(0, 40) || t("side.groupDefault"),
+          collapsed: g.collapsed === true
+        };
+      }).filter(Boolean);
+    }catch(e){ return []; }
+  }
+  let groups = loadGroups();
+
+  function saveGroups(){
+    try{
+      localStorage.setItem(GROUPS_STORE, JSON.stringify(groups.map(function(g){
+        return { id: g.id, name: g.name, collapsed: !!g.collapsed };
+      })));
+    }catch(e){}
+  }
+
+  function findGroup(id){ return groups.filter(function(g){ return g.id === id; })[0] || null; }
+
+  function newGroup(){
+    const g = { id: "g" + Date.now().toString(36) + Math.random().toString(16).slice(2, 5),
+                name: t("side.groupDefault"), collapsed: false };
+    groups.push(g);
+    saveGroups();
+    renderSessionList();
+    renameGroupInline(g.id);
+  }
+
+  function toggleGroup(id){
+    const g = findGroup(id);
+    if(!g) return;
+    g.collapsed = !g.collapsed;
+    saveGroups();
+    renderSessionList();
+  }
+
+  function moveSession(sid, gid){
+    const s = sessions.filter(function(x){ return x.id === sid; })[0];
+    if(!s) return;
+    s.groupId = gid || "";
+    saveSessions();
+    renderSessionList();
+  }
+
+  function deleteGroup(id){
+    const g = findGroup(id);
+    if(!g) return;
+    if(!window.confirm(t("side.deleteGroupConfirm"))) return;
+    sessions.forEach(function(s){ if(s.groupId === id) s.groupId = ""; });
+    groups = groups.filter(function(x){ return x.id !== id; });
+    saveGroups();
+    saveSessions();
+    renderSessionList();
+  }
+
+  function inlineRename(labelEl, value, onDone){
+    if(!labelEl || labelEl.dataset.editing === "1") return;
+    labelEl.dataset.editing = "1";
+    const input = document.createElement("input");
+    input.className = "ren";
+    input.type = "text";
+    input.maxLength = 40;
+    input.value = value;
+    labelEl.style.display = "none";
+    labelEl.parentNode.insertBefore(input, labelEl.nextSibling);
+    input.focus();
+    input.select();
+    let done = false;
+    function finish(commit){
+      if(done) return;
+      done = true;
+      const v = input.value.trim();
+      input.remove();
+      labelEl.style.display = "";
+      delete labelEl.dataset.editing;
+      if(commit && v) onDone(v);
+    }
+    input.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); finish(true); }
+      else if(e.key === "Escape"){ e.preventDefault(); finish(false); }
+    });
+    input.addEventListener("blur", function(){ finish(true); });
+  }
+
+  function renameGroupInline(id){
+    const g = findGroup(id);
+    if(!g) return;
+    const wrap = document.querySelector('.grp[data-gid="' + id + '"]');
+    const label = wrap && wrap.querySelector(".grp-name");
+    if(!label) return;
+    inlineRename(label, g.name, function(v){ g.name = v.slice(0, 40); saveGroups(); renderSessionList(); });
+  }
+
+  function renameSessionInline(id){
+    const s = sessions.filter(function(x){ return x.id === id; })[0];
+    if(!s) return;
+    const row = document.querySelector('.sess[data-id="' + id + '"]');
+    const label = row && row.querySelector(".sess-name");
+    if(!label) return;
+    inlineRename(label, s.title || s.task || "", function(v){
+      s.title = v.slice(0, 60);
+      saveSessions();
+      renderSessionList();
+      renderSession();
+    });
+  }
+
+  /* ---------------- 轻量弹出菜单 ---------------- */
+  let menuEl = null, menuOff = null;
+  function closeMenu(){
+    if(menuEl && menuEl.parentNode) menuEl.parentNode.removeChild(menuEl);
+    menuEl = null;
+    if(menuOff){ document.removeEventListener("click", menuOff); menuOff = null; }
+  }
+  function openMenu(anchor, items){
+    closeMenu();
+    const m = document.createElement("div");
+    m.className = "menu";
+    m.setAttribute("role", "menu");
+    items.forEach(function(it){
+      if(it.sep){ const d = document.createElement("div"); d.className = "menu-sep"; m.appendChild(d); return; }
+      if(it.label){ const d = document.createElement("div"); d.className = "menu-label"; d.textContent = it.label; m.appendChild(d); return; }
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "menu-item" + (it.danger ? " danger" : "") + (it.active ? " menu-check" : "");
+      b.textContent = (it.active ? "· " : "") + it.text;
+      b.addEventListener("click", function(e){ e.stopPropagation(); closeMenu(); if(it.pick) it.pick(); });
+      m.appendChild(b);
+    });
+    document.body.appendChild(m);
+    const r = anchor.getBoundingClientRect();
+    const mw = m.offsetWidth, mh = m.offsetHeight;
+    let left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8));
+    let top = r.bottom + 6;
+    if(top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+    m.style.left = left + "px";
+    m.style.top = top + "px";
+    menuEl = m;
+    menuOff = function(e){ if(menuEl && !menuEl.contains(e.target)) closeMenu(); };
+    setTimeout(function(){ if(menuOff) document.addEventListener("click", menuOff); }, 0);
+  }
+
+  function sessionMenu(s, anchor){
+    const items = [
+      { text: t("side.rename"), pick: function(){ renameSessionInline(s.id); } },
+      { label: t("side.moveTo") },
+      { text: t("side.ungrouped"), active: !s.groupId, pick: function(){ moveSession(s.id, ""); } }
+    ];
+    groups.forEach(function(g){
+      items.push({ text: g.name, active: s.groupId === g.id, pick: function(){ moveSession(s.id, g.id); } });
+    });
+    items.push({ sep: true });
+    items.push({ text: t("side.delete"), danger: true, pick: function(){ deleteSession(s.id); } });
+    openMenu(anchor, items);
+  }
+
+  function groupMenu(g, anchor){
+    openMenu(anchor, [
+      { text: t("side.rename"), pick: function(){ renameGroupInline(g.id); } },
+      { sep: true },
+      { text: t("side.deleteGroup"), danger: true, pick: function(){ deleteGroup(g.id); } }
+    ]);
+  }
+
+  /* ---------------- 进度场景 ---------------- */
+  const SCENES = ["iceberg", "candle", "hourglass", "sprout", "sun"];
+  let metaphor = (function(){
+    try{
+      const v = localStorage.getItem(METAPHOR_STORE);
+      return SCENES.indexOf(v) >= 0 ? v : "iceberg";
+    }catch(e){ return "iceberg"; }
+  })();
+
+  function sceneTitle(k){
+    return (k === "iceberg") ? t("iceberg.title") : t("scene.title." + k);
+  }
+
+  function paintScene(){
+    const el = $("#iceberg");
+    if(!el) return;
+    el.setAttribute("data-scene", metaphor);
+    const title = $("#icebergTitle");
+    if(title) title.textContent = sceneTitle(metaphor);
+    const pick = $("#scenePick");
+    if(pick){
+      Array.prototype.forEach.call(pick.querySelectorAll("button"), function(b){
+        const on = b.getAttribute("data-scene") === metaphor;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+  }
+
+  function setMetaphor(k){
+    if(SCENES.indexOf(k) < 0) return;
+    metaphor = k;
+    try{ localStorage.setItem(METAPHOR_STORE, k); }catch(e){}
+    paintScene();
   }
 
   function renderRecord(){
@@ -3216,6 +3705,8 @@ svg { display: block; }
     if(total) text = t(finished ? "iceberg.finished" : "iceberg.progress", done, total);
     const status = $("#icebergStatus");
     if(status && status.textContent !== text) status.textContent = text;
+
+    paintScene();
   }
 
   function renderActions(){
@@ -3918,12 +4409,15 @@ svg { display: block; }
     const dur = 380;
     const t0 = performance.now();
     window.__statRaf = window.__statRaf || {};
-    const key = el.id;
+    const key = el.id || "stat";
+    // 同一个数字上只允许有一轮动画：否则快速连续更新时多个 tween 会互相抢写
+    if(window.__statRaf[key]) cancelAnimationFrame(window.__statRaf[key]);
     (function tick(now){
-      const k = Math.min(1, (now - t0) / dur);
+      // 时间戳可能早于 t0（后台标签页恢复、虚拟时钟等），下限必须钳住，否则会算出负数
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
       const eased = 1 - Math.pow(1 - k, 3);
       el.textContent = Math.round(from + (target - from) * eased);
-      if(k < 1) window.__statRaf[key] = requestAnimationFrame(tick);
+      window.__statRaf[key] = (k < 1) ? requestAnimationFrame(tick) : 0;
     })(t0);
   }
 
@@ -4387,6 +4881,13 @@ svg { display: block; }
     if(e.key === "Enter" && $("#taskInput").value.trim()) begin($("#taskInput").value.trim());
   });
   $("#newTaskBtn").addEventListener("click", newSession);
+  const newGroupBtn = $("#newGroupBtn");
+  if(newGroupBtn) newGroupBtn.addEventListener("click", newGroup);
+  const scenePick = $("#scenePick");
+  if(scenePick) scenePick.addEventListener("click", function(e){
+    const b = e.target.closest ? e.target.closest("button[data-scene]") : null;
+    if(b) setMetaphor(b.getAttribute("data-scene"));
+  });
   $("#startBtn").addEventListener("click", function(){
     const v = $("#taskInput").value.trim();
     if(v) begin(v);
@@ -4460,7 +4961,7 @@ svg { display: block; }
   $("#stuckCancel").addEventListener("click", cancelStuckDlg);
   $("#stuckOk").addEventListener("click", function(){ splitStuck(); });
   $("#stuckDlg").addEventListener("click", function(e){ if(e.target === $("#stuckDlg")) cancelStuckDlg(); });
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeStuckDlg(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeStuckDlg(); closeMenu(); } });
   $("#resetBtn").addEventListener("click", resetAll);
 
   $$(".lang-opt").forEach(function(b){
