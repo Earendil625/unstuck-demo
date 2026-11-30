@@ -1,6 +1,6 @@
 # Unstuck（破冰步）— 演示网页
 
-一个单文件前端演示页：输入一个模糊任务，返回三个「两分钟内能做完」的动作卡，配 120 秒倒计时和进度点亮。
+一个单文件前端演示页：输入一个模糊任务，返回三个「两分钟内能做完」的动作卡，配正向计时（不倒数）和进度点亮。
 纯静态，无框架、无构建步骤、无依赖。
 
 ## 组员第一次拿到代码
@@ -19,7 +19,7 @@ Windows 装 Python：去 python.org 下载安装，第一屏记得勾 **Add pyth
 
 界面和逻辑全在 `index.html` 一个文件里。改之前先看下面的「界面约定」，别加圆角卡片和阴影。
 
-改代码之前先读 `CONTRIBUTING.md`（怎么存档、怎么回退、冲突怎么解），每次改完在 `CHANGELOG.md` 记一条。
+改代码之前先读 `docs/CONTRIBUTING.md`（怎么存档、怎么回退、冲突怎么解），每次改完在 `docs/CHANGELOG.md` 记一条。目录长什么样、每个文件干什么，见 `docs/STRUCTURE.md`；现在有哪些功能、哪些还在分支上没合，见 `docs/FEATURES.md`。
 
 
 ## 线上地址（任何人都能打开，不需要同一 WiFi）
@@ -27,7 +27,7 @@ Windows 装 Python：去 python.org 下载安装，第一屏记得勾 **Add pyth
 https://wbapp-bggwu5fsiayy6zormtwkxj.app.workbuddy.host/?sharecode=OHCJCK5YKJ
 
 - 语言：页面右上角的开关（地球图标 + `中文` / `EN`，当前语言高亮），同一个链接、同一个页面
-- 二维码：`qr-share.png`，可直接投屏或打印，扫开就是中文界面，点右上角 `EN` 那段即切英文
+- 二维码：`assets/qr-share.png`，可直接投屏或打印，扫开就是中文界面，点右上角 `EN` 那段即切英文
 - 拆解模型：WorkBuddy 云模型 **DeepSeek-V4.1-Flash**（免密钥、不限次数，通常 2–4 秒）；失败会自动换 `hunyuan-chat` / `glm-5.3-flash`，全失败才回落到免密钥通道或预置版本
 - 想临时换模型：链接后加 `&model=deepseek-v4-pro`（更强、约 5 秒）或其他已开通的模型 id
 - 换一步（Don't like it, swap）、重排后续步骤、整批重拆，走的也是同一个云模型，不再回落到免费通道
@@ -89,16 +89,38 @@ python3 server.py --port 8080
 node ~/.workbuddy/skills/hallmark/scripts/sloplint.mjs index.html --scope app
 ```
 
-## 文件说明
+## 目录
+
+```
+unstuck-demo/
+├─ index.html            整个演示页（HTML + CSS + JS 全在这一个文件里）
+├─ server.py             可选本地服务：托管静态文件 + /api/chat 转发
+├─ config.js             前端直连配置（浏览器可见，key 留空）
+├─ config.example.json   服务端配置模板（复制成 config.json 用，config.json 不进仓库）
+├─ start-mac.command     macOS 双击启动
+├─ start-windows.bat     Windows 双击启动
+├─ docs/                 所有给人读的文档
+│  ├─ STRUCTURE.md       目录与文件职责
+│  ├─ FEATURES.md        功能汇总 + 分支台账
+│  ├─ CONTRIBUTING.md    怎么改、怎么存档、怎么回退
+│  └─ CHANGELOG.md       逐次改动记录
+├─ assets/               图片素材（qr-share.png 等）
+└─ tools/                一次性脚本（make-qr.py）
+```
+
+**根目录只放能直接跑的东西 + 一份 README。** `index.html`、`server.py`、两个启动脚本是一组，必须同级——`server.py` 拿自己所在目录当站点根，挪进子目录页面就全 404。理由和详细规则写在 `docs/STRUCTURE.md`。
 
 | 文件 | 作用 |
 |---|---|
 | `index.html` | 整个演示页（HTML + CSS + JS 全在一个文件里，改界面和逻辑都改这里） |
 | `server.py` | 可选本地服务：托管静态文件 + `/api/chat` 转发（key 留在本机，不进浏览器） |
 | `config.js` | 前端直连配置（浏览器可见）。**key 保持空** |
-| `config.json` | 服务端配置，供 `server.py` 读取。**不要提交带 key 的版本** |
+| `config.example.json` | 服务端配置模板，供 `server.py` 读取。**不要提交带 key 的版本** |
 | `start-mac.command` | macOS 双击启动脚本 |
 | `start-windows.bat` | Windows 双击启动脚本 |
+| `docs/` | 协作文档、改动记录、结构说明、功能汇总 |
+| `assets/` | 二维码等图片素材 |
+| `tools/make-qr.py` | 重新生成二维码，默认输出到 `assets/` |
 
 ## 协作约定
 
@@ -109,18 +131,18 @@ node ~/.workbuddy/skills/hallmark/scripts/sloplint.mjs index.html --scope app
 
 ## 手机扫码 / 投屏分享
 
-**给别人用（推荐）**：扫 `qr-share.png`，指向上面的线上地址，任何网络都能打开，不需要同一 WiFi。
+**给别人用（推荐）**：扫 `assets/qr-share.png`，指向上面的线上地址，任何网络都能打开，不需要同一 WiFi。
 
-**只在本地演示**：扫 `qr-demo-*.png`（本地版），需要手机和电脑同一 WiFi，并且电脑上先运行 `start-mac.command` / `start-windows.bat`。
+**只在本地演示**：扫 `assets/qr-demo-*.png`（本地版），需要手机和电脑同一 WiFi，并且电脑上先运行 `start-mac.command` / `start-windows.bat`。
 
-重新生成二维码：
+重新生成二维码（默认写进 `assets/`）：
 ```bash
 python3 tools/make-qr.py --url "https://你的线上地址/?sharecode=xxx&v=2" --prefix qr-share --lang cn   # 公网版；改版后把 v 加一，可强制手机重新加载
 python3 tools/make-qr.py                                                                  # 本地局域网版
 ```
 依赖：`pip install qrcode pillow`。
 
-**投放时的建议**：把 `qr-share.png` 留在投屏最后一页，讲完让听众自己扫；如果网络慢，先自己在浏览器打开一次预热，别人扫码时首屏更快。
+**投放时的建议**：把 `assets/qr-share.png` 留在投屏最后一页，讲完让听众自己扫；如果网络慢，先自己在浏览器打开一次预热，别人扫码时首屏更快。
 
 ## 不在这个包里
 

@@ -7,11 +7,15 @@
     python3 tools/make-qr.py --port 8080
     python3 tools/make-qr.py --lang cn              # 只生成中文版
     python3 tools/make-qr.py --url "https://xxx/?sharecode=abc" --prefix qr-share
+    python3 tools/make-qr.py --out-dir .            # 改到别的目录输出
+
+默认输出到仓库的 assets/ 目录。
 
 依赖：pip install qrcode pillow
 换 WiFi 或换电脑后 IP 会变，重跑一次这个脚本即可。
 """
 import argparse
+import os
 import socket
 import subprocess
 import sys
@@ -19,6 +23,8 @@ import sys
 import qrcode
 from qrcode.constants import ERROR_CORRECT_H
 from PIL import Image, ImageDraw, ImageFont
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 FONT_CN = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
 FONT_EN = "/System/Library/Fonts/Helvetica.ttc"
@@ -77,7 +83,11 @@ def main():
     ap.add_argument("--lang", choices=["cn", "en", "both"], default="both")
     ap.add_argument("--url", help="完整地址（含 sharecode 等参数），优先于 --port / 局域网 IP")
     ap.add_argument("--prefix", default="qr-demo", help="输出文件名前缀，默认 qr-demo")
+    ap.add_argument("--out-dir", default=None, help="输出目录，默认仓库里的 assets/")
     a = ap.parse_args()
+
+    out_dir = a.out_dir or os.path.join(ROOT, "assets")
+    os.makedirs(out_dir, exist_ok=True)
 
     if a.url:
         base_cn = a.url.strip()
@@ -92,9 +102,9 @@ def main():
 
     sep = "&" if "?" in base_cn else "?"
     if a.lang in ("cn", "both"):
-        make(base_cn, "%s-cn.png" % a.prefix, "扫码打开 Unstuck 演示页", hint_cn, FONT_CN)
+        make(base_cn, os.path.join(out_dir, "%s-cn.png" % a.prefix), "扫码打开 Unstuck 演示页", hint_cn, FONT_CN)
     if a.lang in ("en", "both"):
-        make(base_cn + sep + "lang=en", "%s-en.png" % a.prefix,
+        make(base_cn + sep + "lang=en", os.path.join(out_dir, "%s-en.png" % a.prefix),
              "Scan to open the Unstuck demo", hint_en, FONT_EN)
     return 0
 
