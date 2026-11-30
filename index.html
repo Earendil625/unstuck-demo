@@ -1916,6 +1916,7 @@ svg { display: block; }
       <button type="button" class="ghost on" id="soundBtn" data-i18n="btn.soundOn">音效 开</button>
       <button type="button" class="ghost" id="autoBtn" data-i18n="btn.auto">自动演示</button>
       <button type="button" class="ghost" id="cfgBtn" data-i18n="btn.cfg">模型设置</button>
+      <button type="button" class="ghost" id="pipBtn" data-i18n="pip.btn">悬浮窗</button>
       <button type="button" class="ghost" id="resetBtn" data-i18n="btn.reset">重来</button>
     </div>
   </div>
@@ -2324,6 +2325,12 @@ svg { display: block; }
       "act.go":"开始这一步","act.swap":"不喜欢，换一个","act.up":"↑ 提前","act.down":"↓ 推后",
       "act.edit":"我自己改","act.del":"删掉","act.out":"产出",
       "act.allDone":"全部走完了，纸上有东西了。","act.again":"要不要再来一件？",
+      "pip.btn":"悬浮窗","pip.head":"当前任务","pip.none":"还没有开始任务。",
+      "pip.hintMain":"回主页面拆一次任务，再回来用悬浮窗。","pip.hintDone":"回主页面看看，或者再来一件事。",
+      "pip.start":"开始这一步","pip.done":"做完了","pip.stuck":"卡住了",
+      "pip.pause":"暂停","pip.resume":"继续","pip.paused":"已暂停","pip.close":"关闭悬浮窗",
+      "pip.unsupported":"这个浏览器不支持悬浮窗（画中画），请用 Chrome / Edge 116 以上版本打开。","pip.failed":"没能打开悬浮窗，请再点一次按钮试试。",
+      "pip.progress":function(d,n){ return d + " / " + n + " 步"; },
       "act.doing":"正在做…","act.rebuilding":"重新计时",
       "act.paused":"这一步已暂停",
       "meta.counter":function(d,n){ return d + " / " + n + " 件产物"; },
@@ -2421,6 +2428,12 @@ svg { display: block; }
       "act.go":"Start this step","act.swap":"Don't like it, swap","act.up":"↑ Earlier","act.down":"↓ Later",
       "act.edit":"Edit it","act.del":"Delete","act.out":"Output",
       "act.allDone":"All steps cleared. There is something on the page now.","act.again":"Go again?",
+      "pip.btn":"Pop out","pip.head":"Current task","pip.none":"No task yet.",
+      "pip.hintMain":"Break a task down on the main page, then come back to this window.","pip.hintDone":"Back to the main page, or start another.",
+      "pip.start":"Start this step","pip.done":"Done","pip.stuck":"Stuck",
+      "pip.pause":"Pause","pip.resume":"Resume","pip.paused":"Paused","pip.close":"Close window",
+      "pip.unsupported":"This browser does not support the pop-out window. Use Chrome / Edge 116 or newer.","pip.failed":"Could not open the pop-out window. Click the button again.",
+      "pip.progress":function(d,n){ return d + " / " + n + " steps"; },
       "act.doing":"Working…","act.rebuilding":"Restart timer",
       "act.paused":"This step is paused",
       "meta.counter":function(d,n){ return d + " / " + n + " outputs"; },
@@ -4956,6 +4969,175 @@ svg { display: block; }
     a.limitDismissed = true;
     saveSessions(); renderTimeLimit();
   });
+
+  /* ---------- 悬浮窗（Document Picture-in-Picture，置顶小窗） ---------- */
+  let pipWin = null, pipTick = null;
+  function pipAvailable(){
+    return typeof window.documentPictureInPicture !== "undefined" && window.documentPictureInPicture.requestWindow;
+  }
+  function pipNext(){
+    for(let i = 0; i < state.actions.length; i++){ if(!state.actions[i].done) return i; }
+    return -1;
+  }
+  function pipSyncClock(){
+    if(!pipWin || pipWin.closed) return;
+    const c = pipWin.document.getElementById("pipClock");
+    // pauseTask 会把 running 置 false，暂停时仍应显示停住的读数
+    if(c) c.textContent = (state.running || state.paused) ? fmt(state.elapsed) : "--:--";
+
+  }
+  function pipSync(){
+    if(!pipWin || pipWin.closed) return;
+    const d = pipWin.document;
+    function set(id, s){ const el = d.getElementById(id); if(el && s !== undefined) el.textContent = s; }
+    const has = state.actions.length > 0;
+    const next = has ? pipNext() : -1;
+    const running = state.running ? state.actions[state.cursor] : null;
+    const paused = (state.paused && state.actions[state.cursor] && !state.actions[state.cursor].done)
+      ? state.actions[state.cursor] : null;
+    set("pipTask", state.task || "");
+    set("pipCount", has ? t("pip.progress", state.done, state.actions.length) : "");
+    const startBtn = d.getElementById("pipStart"), doneBtn = d.getElementById("pipDone");
+    const pauseBtn = d.getElementById("pipPause"), stuckBtn = d.getElementById("pipStuck");
+    const hint = d.getElementById("pipHint");
+    const badgeEl = d.getElementById("pipPaused");
+    if(badgeEl) badgeEl.hidden = true;   // 下面只有暂停分支会打开它
+    if(!has){
+      set("pipStep", t("pip.none")); set("pipOut", "");
+      hint.textContent = t("pip.hintMain");
+      startBtn.hidden = true; doneBtn.hidden = true; pauseBtn.hidden = true; stuckBtn.hidden = true;
+    }else if(paused){
+      // 暂停态：pauseTask 会把 running 置 false，所以必须单独判一次，
+      // 否则小窗会显示成「还没开始」，看着像进度丢了
+      set("pipStep", paused.t);
+      set("pipOut", paused.out ? (t("act.out") + " · " + paused.out) : "");
+      hint.textContent = "";
+      startBtn.hidden = false; startBtn.textContent = t("pip.resume");
+      doneBtn.hidden = true; pauseBtn.hidden = true; stuckBtn.hidden = true;
+      if(badgeEl) badgeEl.hidden = false;
+      if(badgeEl) badgeEl.hidden = false;
+    }else if(running){
+      set("pipStep", running.t);
+      set("pipOut", running.out ? (t("act.out") + " · " + running.out) : "");
+      hint.textContent = "";
+      startBtn.hidden = true; doneBtn.hidden = false; pauseBtn.hidden = false; stuckBtn.hidden = false;
+      doneBtn.textContent = t("pip.done"); stuckBtn.textContent = t("pip.stuck");
+      pauseBtn.textContent = t("pip.pause");
+    }else if(next >= 0){
+      set("pipStep", state.actions[next].t);
+      set("pipOut", state.actions[next].out ? (t("act.out") + " · " + state.actions[next].out) : "");
+      hint.textContent = "";
+      startBtn.hidden = false; doneBtn.hidden = true; pauseBtn.hidden = true; stuckBtn.hidden = true;
+      startBtn.textContent = t("pip.start");
+    }else{
+      set("pipStep", t("act.allDone")); set("pipOut", "");
+      hint.textContent = t("pip.hintDone");
+      startBtn.hidden = true; doneBtn.hidden = true; pauseBtn.hidden = true; stuckBtn.hidden = true;
+    }
+    pipSyncClock();
+  }
+  const PIP_CSS = [
+    "body{margin:0;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--canvas);color:var(--ink);font-family:var(--font-ui);font-size:var(--t-sm);line-height:1.55;-webkit-font-smoothing:antialiased;}",
+    ".pip-label{font-size:var(--t-micro);letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase;}",
+    "#pipTask{display:block;font-size:var(--t-sm);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+    "#pipStep{display:block;font-size:var(--t-md);line-height:1.45;font-weight:600;}",
+    "#pipOut{display:block;margin-top:2px;font-size:var(--t-micro);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+    ".pip-clockrow{display:flex;align-items:baseline;gap:var(--sp-3);margin-top:2px;}",
+    "#pipClock{font-family:var(--font-num);font-size:2.4rem;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;line-height:1;}",
+    "#pipCount{font-family:var(--font-num);font-size:var(--t-micro);color:var(--ink-3);font-variant-numeric:tabular-nums;}",
+    "#pipPaused{font-size:var(--t-micro);color:var(--accent);font-weight:600;}",
+    "#pipHint{margin:0;font-size:var(--t-micro);line-height:1.7;color:var(--ink-3);}",
+    ".pip-row{display:flex;gap:var(--sp-2);margin-top:auto;}",
+    "#pipStart,#pipDone{flex:1;min-width:0;height:40px;border:0;border-radius:var(--radius-key);background:var(--accent);color:var(--accent-ink);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer;}",
+    "#pipPause{flex:0 0 auto;height:40px;padding:0 var(--sp-3);border:1px solid var(--hair);border-radius:var(--radius-key);background:var(--glass-2);color:var(--ink-2);font:inherit;font-size:var(--t-xs);cursor:pointer;}",
+    "#pipStuck{flex:0 0 auto;height:40px;padding:0 var(--sp-3);border:1px solid var(--hair);border-radius:var(--radius-key);background:transparent;color:var(--ink-3);font:inherit;font-size:var(--t-xs);cursor:pointer;}",
+    "#pipStart:active,#pipDone:active,#pipPause:active,#pipStuck:active{transform:translateY(1px);}",
+    "#pipClose{align-self:flex-end;border:0;background:none;padding:0;color:var(--ink-3);font-size:var(--t-micro);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}",
+    "[hidden]{display:none!important;}"
+  ].join("\n");
+  function pipCopyStyles(){
+    const d = pipWin.document;
+    Array.prototype.slice.call(document.styleSheets).forEach(function(sheet){
+      try{
+        const rules = Array.prototype.slice.call(sheet.cssRules || []).map(function(r){ return r.cssText; }).join("\n");
+        if(rules){
+          const st = d.createElement("style");
+          st.textContent = rules;
+          d.head.appendChild(st);
+        }
+      }catch(e){}
+    });
+  }
+  function pipBuild(){
+    const d = pipWin.document;
+    d.title = "Unstuck";
+    d.body.innerHTML =
+      '<span class="pip-label"></span>' +
+      '<b id="pipTask"></b>' +
+      '<div><b id="pipStep"></b><span id="pipOut"></span></div>' +
+      '<div class="pip-clockrow"><b id="pipClock">--:--</b><span id="pipCount"></span><span id="pipPaused" hidden></span></div>' +
+      '<p id="pipHint"></p>' +
+      '<div class="pip-row">' +
+        '<button type="button" id="pipStart" hidden></button>' +
+        '<button type="button" id="pipDone" hidden></button>' +
+        '<button type="button" id="pipPause" hidden></button>' +
+        '<button type="button" id="pipStuck" hidden></button>' +
+      '</div>' +
+      '<button type="button" id="pipClose"></button>';
+    const st = d.createElement("style");
+    st.textContent = PIP_CSS;
+    d.head.appendChild(st);
+    d.querySelector(".pip-label").textContent = t("pip.head");
+    d.getElementById("pipClose").textContent = t("pip.close");
+    d.getElementById("pipPaused").textContent = t("pip.paused");
+    d.getElementById("pipStart").addEventListener("click", function(){
+      const n = pipNext();
+      if(n >= 0) startStep(n);
+    });
+    d.getElementById("pipDone").addEventListener("click", function(){ complete(); });
+    d.getElementById("pipPause").addEventListener("click", function(){
+      if(state.paused) resumeTask(); else pauseTask();
+      pipSync();
+    });
+    d.getElementById("pipStuck").addEventListener("click", function(){
+      // 卡住原因要在大窗口里填，先把主窗口叫到前面
+      try{ if(typeof window.focus === "function") window.focus(); }catch(e){}
+      stuck();
+    });
+    d.getElementById("pipClose").addEventListener("click", function(){ if(pipWin) pipWin.close(); });
+    pipWin.addEventListener("pagehide", function(){
+      pipWin = null;
+      if(pipTick){ clearInterval(pipTick); pipTick = null; }
+    });
+  }
+  async function openPip(){
+    if(!pipAvailable()){ flash(t("pip.unsupported")); return; }
+    if(pipWin && !pipWin.closed){ pipWin.focus(); return; }
+    try{
+      pipWin = await window.documentPictureInPicture.requestWindow({ width: 340, height: 268 });
+    }catch(e){
+      // 有 API 却开不出来，通常是还没拿到用户手势，或者窗口被拦了
+      flash(t(pipAvailable() ? "pip.failed" : "pip.unsupported"));
+      return;
+    }
+    pipCopyStyles();
+    pipBuild();
+    pipSync();
+    if(pipTick) clearInterval(pipTick);
+    pipTick = setInterval(pipSyncClock, 400);
+  }
+
+  // 主页面有变化时同步过去：包住渲染入口，不在十几处调用点里逐个插
+  (function hookPip(){
+    const ra = renderActions;
+    renderActions = function(){ const out = ra.apply(this, arguments); pipSync(); return out; };
+    const al = applyLang;
+    applyLang = function(){ const out = al.apply(this, arguments); if(pipWin && !pipWin.closed){ pipBuild(); pipSync(); } return out; };
+    const rs = renderSession;
+    renderSession = function(){ const out = rs.apply(this, arguments); pipSync(); return out; };
+  })();
+
+  $("#pipBtn").addEventListener("click", openPip);
   $("#doneBtn").addEventListener("click", complete);
   $("#pauseBtn").addEventListener("click", function(){
     if(state.paused) resumeTask(); else pauseTask();
