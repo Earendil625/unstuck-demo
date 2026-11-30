@@ -106,7 +106,7 @@ node --test tests/pause-resume.cjs
 https://wbapp-bggwu5fsiayy6zormtwkxj.app.workbuddy.host/?sharecode=OHCJCK5YKJ
 
 - 语言：页面右上角的开关（地球图标 + `中文` / `EN`，当前语言高亮），同一个链接、同一个页面
-- 二维码：`assets/qr-share.png`（当前 v=3，指向已发布的线上版），可直接投屏或打印，扫开就是中文界面，点右上角 `EN` 那段即切英文
+- 二维码：`assets/qr-share.png`（当前 v=4，指向已发布的线上版（含悬浮窗）），可直接投屏或打印，扫开就是中文界面，点右上角 `EN` 那段即切英文
 - 拆解模型：WorkBuddy 云模型 **DeepSeek-V4.1-Flash**（免密钥、不限次数，通常 2–4 秒）；失败会自动换 `hunyuan-chat` / `glm-5.3-flash`，全失败才回落到免密钥通道或预置版本
 - 想临时换模型：链接后加 `&model=deepseek-v4-pro`（更强、约 5 秒）或其他已开通的模型 id
 - 换一步（Don't like it, swap）、重排后续步骤、整批重拆，走的也是同一个云模型，不再回落到免费通道
@@ -252,7 +252,7 @@ unstuck-demo/
 
 重新生成二维码（默认写进 `assets/`）：
 ```bash
-python3 tools/make-qr.py --url "https://你的线上地址/?sharecode=xxx&v=3" --prefix qr-share --lang cn   # 公网版；改版后把 v 加一，可强制手机重新加载
+python3 tools/make-qr.py --url "https://你的线上地址/?sharecode=xxx&v=4" --prefix qr-share --lang cn   # 公网版；改版后把 v 加一，可强制手机重新加载
 python3 tools/make-qr.py                                                                  # 本地局域网版
 ```
 依赖：`pip install qrcode pillow`。
