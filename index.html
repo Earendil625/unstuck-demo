@@ -1663,10 +1663,18 @@ svg { display: block; }
 .session-list { flex-direction: row; gap: var(--space-2xs); max-height: none; overflow-x: auto; overflow-y: hidden; padding-bottom: var(--space-2xs); }
 .sess { flex: 0 0 200px; }
 }
+@media (hover: none), (pointer: coarse) {
+  .grp-more, .sess-more, .sess-x { opacity: 0.7; }
+  .grp-more, .sess-more { width: 28px; height: 28px; font-size: 15px; }
+  .grp-name, .sess-name { cursor: pointer; }
+}
+
 @media (max-width: 60rem) {
 .brand .tag { display: none; }
 .ghost { padding: var(--space-2xs); }
 .foot { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+.grp-more, .sess-more, .sess-x { opacity: 0.7; }
+.grp-more, .sess-more { width: 28px; height: 28px; font-size: 15px; }
 }
 @media (max-width: 40rem) {
 .sess { flex-basis: 172px; }
@@ -2084,6 +2092,11 @@ html { scroll-padding-bottom: var(--chat-space); }
 .entry .mat-upload:hover, .entry .mat-upload:focus-visible { opacity: .85; }
 .entry .mat-upload:disabled { opacity: .4; }
 @media (max-width: 42rem) { .entry .mat-upload { font-size: var(--t-md); } }
+/* On narrow or touch layouts there is no hover, so group/task actions must stay visible. */
+@media (max-width: 60rem), (hover: none), (pointer: coarse) {
+  .grp .grp-more, .grp .grp-add, .sess .sess-more, .sess .sess-x { opacity: 0.7; }
+  .grp-more, .sess-more, .grp-add { width: 28px; height: 28px; font-size: 15px; }
+}
 </style>
 </head>
 <body>
@@ -2508,7 +2521,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   const I18N = {
     zh: {
       "brand.tag":"左边动手，右边长东西","btn.soundOn":"音效 开","btn.soundOff":"音效 关",
-      "side.title":"任务","side.new":"+ 新任务","side.more":"更多操作","side.groupToggle":"展开或收起分组","side.newGroup":"＋分组","side.ungrouped":"未分组","side.rename":"重命名","side.moveTo":"移到分组","side.deleteGroup":"删除分组","side.deleteGroupConfirm":"删除这个分组？组里的任务会回到「未分组」，不会被删掉。","side.groupEmpty":"还没有任务","side.groupDefault":"新分组","side.note":"每条任务各走各的，切换不会丢进度，后台的计时也不会停。",
+      "side.title":"任务","side.new":"+ 新任务","side.more":"更多操作","side.groupToggle":"展开或收起分组","side.newGroup":"＋分组","side.ungrouped":"未分组","side.rename":"重命名","side.moveTo":"移到分组","side.deleteGroup":"删除分组","side.deleteGroupConfirm":"删除这个分组？组里的任务会回到「未分组」，不会被删掉。","side.groupEmpty":"还没有任务","side.groupDefault":"新分组","side.newTaskHere":"在此组新建任务","side.note":"每条任务各走各的，切换不会丢进度，后台的计时也不会停。",
       "side.untitled":"未命名任务","side.draft":"还没开始","side.thinking":"拆解中…",
       "side.paused":"已暂停",
       "side.progress":function(d,n){ return d + " / " + n + " 件"; },"side.done":"已完成",
@@ -2625,7 +2638,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     },
     en: {
       "brand.tag":"actions left, output right","btn.soundOn":"Sound on","btn.soundOff":"Sound off",
-      "side.title":"Tasks","side.new":"+ New task","side.more":"More actions","side.groupToggle":"Expand or collapse group","side.newGroup":"+ Group","side.ungrouped":"Ungrouped","side.rename":"Rename","side.moveTo":"Move to group","side.deleteGroup":"Delete group","side.deleteGroupConfirm":"Delete this group? Its tasks move back to Ungrouped and are not deleted.","side.groupEmpty":"No tasks yet","side.groupDefault":"New group","side.note":"Each task keeps its own progress. Switching never loses it, and background timers keep running.",
+      "side.title":"Tasks","side.new":"+ New task","side.more":"More actions","side.groupToggle":"Expand or collapse group","side.newGroup":"+ Group","side.ungrouped":"Ungrouped","side.rename":"Rename","side.moveTo":"Move to group","side.deleteGroup":"Delete group","side.deleteGroupConfirm":"Delete this group? Its tasks move back to Ungrouped and are not deleted.","side.groupEmpty":"No tasks yet","side.groupDefault":"New group","side.newTaskHere":"New task in this group","side.note":"Each task keeps its own progress. Switching never loses it, and background timers keep running.",
       "side.untitled":"Untitled task","side.draft":"not started","side.thinking":"breaking down…",
       "side.paused":"paused",
       "side.progress":function(d,n){ return d + " / " + n + " done"; },"side.done":"finished",
@@ -3571,6 +3584,11 @@ html { scroll-padding-bottom: var(--chat-space); }
       '<button type="button" class="sess-more" aria-label="' + esc(t("side.more")) + '" title="' + esc(t("side.more")) + '">⋯</button>' +
       '<button type="button" class="sess-x" aria-label="' + esc(t("side.delete")) + '" title="' + esc(t("side.delete")) + '">×</button>';
     row.querySelector(".sess-open").addEventListener("click", function(){ switchSession(s.id); });
+    // Clicking the blank part of the row should switch too; the inner buttons keep their own actions.
+    row.addEventListener("click", function(e){
+      if(e.target.closest(".sess-open, .sess-more, .sess-x, .ren")) return;
+      switchSession(s.id);
+    });
     row.querySelector(".sess-x").addEventListener("click", function(e){ e.stopPropagation(); deleteSession(s.id); });
     row.querySelector(".sess-more").addEventListener("click", function(e){ e.stopPropagation(); sessionMenu(s, e.currentTarget); });
     return row;
@@ -3591,11 +3609,15 @@ html { scroll-padding-bottom: var(--chat-space); }
       head.className = "grp-head";
       head.innerHTML =
         '<button type="button" class="grp-toggle" aria-expanded="' + (g.collapsed ? "false" : "true") + '" aria-label="' + esc(t("side.groupToggle")) + '">▾</button>' +
-        '<span class="grp-name"></span>' +
+        '<span class="grp-name" title="' + esc(t("side.rename")) + '"></span>' +
         '<span class="grp-count">' + view.map[g.id].length + '</span>' +
         '<button type="button" class="grp-more" aria-label="' + esc(t("side.more")) + '" title="' + esc(t("side.more")) + '">⋯</button>';
       head.querySelector(".grp-name").textContent = g.name;
-      head.querySelector(".grp-toggle").addEventListener("click", function(){ toggleGroup(g.id); });
+      head.addEventListener("click", function(e){
+        if(e.target.closest(".grp-more, .grp-name")) return;
+        toggleGroup(g.id);
+      });
+      head.querySelector(".grp-toggle").addEventListener("click", function(e){ e.stopPropagation(); toggleGroup(g.id); });
       head.querySelector(".grp-more").addEventListener("click", function(e){ e.stopPropagation(); groupMenu(g, e.currentTarget); });
       head.querySelector(".grp-name").addEventListener("dblclick", function(){ renameGroupInline(g.id); });
       wrap.appendChild(head);
@@ -3706,9 +3728,27 @@ html { scroll-padding-bottom: var(--chat-space); }
   function findGroup(id){ return groups.filter(function(g){ return g.id === id; })[0] || null; }
 
   function newGroup(){
+    // If the user is already naming a group, focus that input instead of creating another one.
+    const editing = document.querySelector(".ren");
+    if(editing){ editing.focus(); editing.select(); return; }
+    const baseName = t("side.groupDefault");
+    const isEmpty = function(g){
+      return !sessions.some(function(s){ return s.groupId === g.id; });
+    };
+    // Reuse an existing empty default group instead of piling up another "新分组".
+    const reusable = groups.filter(function(g){
+      return isEmpty(g) && (g.name === baseName || g.name.indexOf(baseName + " ") === 0);
+    })[0];
+    if(reusable){
+      reusable.collapsed = false;
+      saveGroups();
+      renderSessionList();
+      renameGroupInline(reusable.id);
+      return;
+    }
     const g = { id: "g" + Date.now().toString(36) + Math.random().toString(16).slice(2, 5),
-                name: t("side.groupDefault"), collapsed: false };
-    groups.push(g);
+                name: baseName + " " + (groups.length + 1), collapsed: false };
+    groups.unshift(g);
     saveGroups();
     renderSessionList();
     renameGroupInline(g.id);
@@ -3728,6 +3768,20 @@ html { scroll-padding-bottom: var(--chat-space); }
     s.groupId = gid || "";
     saveSessions();
     renderSessionList();
+  }
+
+  function newSessionInGroup(gid){
+    clearTimeout(preTimer);
+    saveSessions();
+    const s = newSessionData();
+    s.groupId = gid || "";
+    sessions.unshift(s);
+    state = s;
+    saveSessions();
+    renderSession();
+    renderSessionList();
+    const input = $("#taskInput");
+    if(input) input.focus();
   }
 
   function deleteGroup(id){
@@ -3753,6 +3807,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     labelEl.parentNode.insertBefore(input, labelEl.nextSibling);
     input.focus();
     input.select();
+    input.scrollIntoView({ block: "nearest" });
     let done = false;
     function finish(commit){
       if(done) return;
@@ -3844,6 +3899,7 @@ html { scroll-padding-bottom: var(--chat-space); }
 
   function groupMenu(g, anchor){
     openMenu(anchor, [
+      { text: t("side.newTaskHere"), pick: function(){ newSessionInGroup(g.id); } },
       { text: t("side.rename"), pick: function(){ renameGroupInline(g.id); } },
       { sep: true },
       { text: t("side.deleteGroup"), danger: true, pick: function(){ deleteGroup(g.id); } }
