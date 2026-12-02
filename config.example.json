@@ -1,8 +1,15 @@
 {
   "_说明": "复制成 config.json 再填。config.json 已被 .gitignore 排除，不会进仓库。",
-  "_怎么用": "填完双击 start-mac.command / start-windows.bat，key 只留在本机，不进浏览器。",
+  "_怎么用": "填完双击 start-mac.command / start-windows.bat。key 只留在本机，不进浏览器；改完必须重启 server.py 才生效。",
+  "_示例_智谱免费档": {
+    "base": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+    "model": "glm-4.7-flash",
+    "fallback": ["glm-4-flash"],
+    "provider": "zhipu"
+  },
   "base": "",
   "model": "",
+  "fallback": [],
   "provider": "",
   "effort": "",
   "key": ""

@@ -101,7 +101,7 @@ git checkout abcdef1 -- index.html
 - 好：`修了手机上顶栏换行的问题`
 - 不好：`update`、`修改`、`。`
 
-写完提交，再去 `CHANGELOG.md` 加一条，把刚才的提交哈希补进去（`git log --oneline -1` 能看到）。一个写在 git 里给自己看，一个写给人看，两边都要有。
+写完提交，再去 `docs/CHANGELOG.md` 加一条，把刚才的提交哈希补进去（`git log --oneline -1` 能看到）。一个写在 git 里给自己看，一个写给人看，两边都要有。
 
 ## 分支怎么用
 

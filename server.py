@@ -39,12 +39,19 @@ DEFAULT_BASE = "https://text.pollinations.ai/openai"
 DEFAULT_MODEL = "openai"
 
 
+# 免费档常见的「排队 / 限流」错误码：换下一个模型比死等更划算
+SOFT_FAIL = {429, 503, 529}
+SOFT_CODES = ("1302", "1305", "1113", "rate", "concurrency")
+
+
 def load_cfg():
     cfg = {"base": os.environ.get("API_BASE", DEFAULT_BASE),
            "model": os.environ.get("API_MODEL", DEFAULT_MODEL),
            "key": os.environ.get("API_KEY", ""),
            "provider": os.environ.get("API_PROVIDER", "auto"),
-           "effort": os.environ.get("API_EFFORT", "")}
+           "effort": os.environ.get("API_EFFORT", ""),
+           # 主模型被限流时依次降级到这些模型（逗号分隔）
+           "fallback": [m.strip() for m in os.environ.get("API_FALLBACK", "").split(",") if m.strip()]}
     f = ROOT / "config.json"
     if f.exists():
         try:
@@ -52,6 +59,11 @@ def load_cfg():
             for k in ("base", "model", "key", "provider", "effort"):
                 if data.get(k):
                     cfg[k] = data[k]
+            fb = data.get("fallback")
+            if isinstance(fb, str):
+                fb = [m.strip() for m in fb.split(",") if m.strip()]
+            if isinstance(fb, list) and fb:
+                cfg["fallback"] = [str(m).strip() for m in fb if str(m).strip()]
         except Exception as e:
             print("[warn] config.json 解析失败，忽略：%s" % e)
     return cfg
@@ -88,7 +100,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.send_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
-        self.send_header("Access-Control-Expose-Headers", "X-Model, X-Duration")
+        self.send_header("Access-Control-Expose-Headers", "X-Model, X-Duration, X-Fallback")
 
     def end_headers(self):
         self._cors()
@@ -130,47 +142,56 @@ class Handler(SimpleHTTPRequestHandler):
             return
 
         asked = (payload.get("model") or "").strip()
-        model = asked if asked and asked not in ("openai", "openai-fast", "default") else CFG["model"]
-        body = json.dumps({
-            "model": model,
-            "temperature": payload.get("temperature", 0.4),
-            "messages": messages,
-        }).encode("utf-8")
+        primary = asked if asked and asked not in ("openai", "openai-fast", "default") else CFG["model"]
+        chain = []
+        for m in [primary] + list(CFG.get("fallback") or []):
+            if m and m not in chain:
+                chain.append(m)
 
         headers = {"Content-Type": "application/json"}
         if CFG["key"]:
             headers["Authorization"] = "Bearer " + CFG["key"]
 
-        body = json.dumps(normalize_body(json.loads(body))).encode("utf-8")
-        req = urllib.request.Request(CFG["base"], data=body, headers=headers, method="POST")
-        t0 = time.time()
-        try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                raw = resp.read().decode("utf-8", "replace")
-            # 原样透传 OpenAI 结构；页面同时兼容 {text: ...}
+        def relay(model, with_max):
+            body = {"model": model,
+                    "temperature": payload.get("temperature", 0.4),
+                    "messages": messages}
+            if with_max and payload.get("max_tokens"):
+                body["max_tokens"] = payload["max_tokens"]
+            body = json.dumps(normalize_body(body)).encode("utf-8")
+            req = urllib.request.Request(CFG["base"], data=body, headers=headers, method="POST")
             try:
-                self._json(200, json.loads(raw), {"X-Model": CFG["model"], "X-Duration": "%.2f" % (time.time() - t0)})
-            except Exception:
-                self._json(200, {"text": raw}, {"X-Model": CFG["model"], "X-Duration": "%.2f" % (time.time() - t0)})
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", "replace")[:400]
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    return 200, resp.read().decode("utf-8", "replace"), None
+            except urllib.error.HTTPError as e:
+                return e.code, e.read().decode("utf-8", "replace")[:400], e.code
+            except Exception as e:
+                return 502, str(e), e
+
+        t0 = time.time()
+        tried = []
+        last = (502, "no upstream", None)
+        for model in chain:
+            code, raw, _ = relay(model, True)
             # 有些模型对参数更挑剔：把 max_completion_tokens 换回 max_tokens 再试一次
-            if e.code == 400 and "max_completion_tokens" in detail:
-                fixed = json.loads(body)
-                if "max_completion_tokens" in fixed:
-                    fixed["max_tokens"] = fixed.pop("max_completion_tokens")
-                req2 = urllib.request.Request(CFG["base"], data=json.dumps(fixed).encode(),
-                                             headers=headers, method="POST")
+            if code == 400 and "max_completion_tokens" in raw:
+                code, raw, _ = relay(model, False)
+            if code == 200:
+                meta = {"X-Model": model, "X-Duration": "%.2f" % (time.time() - t0)}
+                if tried:
+                    meta["X-Fallback"] = ",".join(tried)
                 try:
-                    with urllib.request.urlopen(req2, timeout=60) as r2:
-                        self._json(200, json.loads(r2.read().decode("utf-8", "replace")),
-                                   {"X-Model": CFG["model"], "X-Duration": "%.2f" % (time.time() - t0)})
-                        return
+                    self._json(200, json.loads(raw), meta)
                 except Exception:
-                    pass
-            self._json(e.code, {"error": detail})
-        except Exception as e:
-            self._json(502, {"error": str(e)})
+                    self._json(200, {"text": raw}, meta)
+                return
+            last = (code, raw, model)
+            tried.append("%s:%s" % (model, code))
+            # 只有「排队 / 限流 / 上游过载」才换模型；参数错、鉴权错换了也一样
+            soft = code in SOFT_FAIL or any(s in raw.lower() for s in SOFT_CODES)
+            if not soft:
+                break
+        self._json(last[0], {"error": last[1], "tried": tried})
 
     def _json(self, code, obj, extra=None):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
