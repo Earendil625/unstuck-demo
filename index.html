@@ -1665,7 +1665,7 @@ svg { display: block; }
 }
 @media (hover: none), (pointer: coarse) {
   .grp-more, .sess-more, .sess-x { opacity: 0.7; }
-  .grp-more, .sess-more { width: 28px; height: 28px; font-size: 15px; }
+  .grp-more, .sess-more, .grp-add { width: 28px; height: 28px; font-size: 15px; }
   .grp-name, .sess-name { cursor: pointer; }
 }
 
@@ -1674,7 +1674,7 @@ svg { display: block; }
 .ghost { padding: var(--space-2xs); }
 .foot { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
 .grp-more, .sess-more, .sess-x { opacity: 0.7; }
-.grp-more, .sess-more { width: 28px; height: 28px; font-size: 15px; }
+.grp-more, .sess-more, .grp-add { width: 28px; height: 28px; font-size: 15px; }
 }
 @media (max-width: 40rem) {
 .sess { flex-basis: 172px; }
@@ -1714,7 +1714,15 @@ svg { display: block; }
 .side-add:active { transform: scale(0.96); }
 
 .grp { display: flex; flex-direction: column; gap: 2px; }
-.grp-head { display: flex; align-items: center; gap: 4px; padding: 6px 2px 2px; }
+.grp-head {
+  display: flex; align-items: center; gap: 4px; min-height: 28px;
+  padding: 2px 6px; border-radius: 8px; cursor: pointer;
+  transition: background-color var(--d-1) var(--ease-out), color var(--d-1) var(--ease-out);
+}
+.grp-head:hover { background: oklch(100% 0 0 / 0.06); }
+.grp-head.on { background: oklch(100% 0 0 / 0.10); }
+.grp-folder { flex: 0 0 auto; width: 14px; height: 14px; color: var(--ink-3); }
+.grp-head.on .grp-folder { color: var(--accent); }
 .grp-toggle {
   flex: 0 0 auto; width: 16px; height: 16px; display: grid; place-items: center;
   border: 0; border-radius: 5px; background: none; color: var(--ink-3); font-size: 9px;
@@ -1724,17 +1732,18 @@ svg { display: block; }
 .grp-toggle[aria-expanded="false"] { transform: rotate(-90deg); }
 .grp-name {
   flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink-3); cursor: default;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink-3); cursor: pointer;
 }
+.grp-head.on .grp-name { color: var(--ink); }
 .grp-count { flex: 0 0 auto; font-family: var(--font-num); font-size: 10px; color: var(--ink-3); opacity: 0.75; }
-.grp-more, .sess-more {
+.grp-more, .sess-more, .grp-add {
   flex: 0 0 auto; width: 22px; height: 22px; display: grid; place-items: center;
   border: 0; border-radius: 6px; background: none; color: var(--ink-3); font-size: 13px;
   line-height: 1; cursor: pointer; opacity: 0;
   transition: opacity var(--d-1) var(--ease-out), background-color var(--d-1) var(--ease-out), color var(--d-1) var(--ease-out);
 }
-.grp-head:hover .grp-more, .sess:hover .sess-more { opacity: 1; }
-.grp-more:hover, .sess-more:hover { background: oklch(30% 0.012 70 / 0.09); color: var(--ink); }
+.grp-head:hover .grp-more, .grp-head:hover .grp-add, .grp-head.on .grp-add, .sess:hover .sess-more { opacity: 1; }
+.grp-more:hover, .sess-more:hover, .grp-add:hover { background: oklch(30% 0.012 70 / 0.09); color: var(--ink); }
 .grp-body { display: flex; flex-direction: column; gap: 2px; margin-left: 7px; padding-left: 15px; border-left: 1px solid var(--hair); }
 .grp[data-collapsed="1"] .grp-body { display: none; }
 .grp-empty { padding: 2px 4px 6px; font-size: 11px; color: var(--ink-3); opacity: 0.8; }
@@ -2939,6 +2948,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   const SESSION_STORE = "uc_sessions_v1";
   const ACTIVE_STORE = "uc_active_v1";
   const GROUPS_STORE = "uc_groups_v1";
+  const ACTIVE_GROUP_STORE = "uc_active_group_v1";
   const METAPHOR_STORE = "uc_metaphor_v1";
   let soundOn = true;
 
@@ -3606,20 +3616,23 @@ html { scroll-padding-bottom: var(--chat-space); }
       wrap.setAttribute("data-gid", g.id);
       wrap.setAttribute("data-collapsed", g.collapsed ? "1" : "0");
       const head = document.createElement("div");
-      head.className = "grp-head";
+      head.className = "grp-head" + (activeGroupId === g.id ? " on" : "");
       head.innerHTML =
+        '<svg class="grp-folder" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.6 4.4h4.1l1.2 1.5h7.5v6.3H1.6z"/><path d="M1.6 4.4v7.8"/></svg>' +
         '<button type="button" class="grp-toggle" aria-expanded="' + (g.collapsed ? "false" : "true") + '" aria-label="' + esc(t("side.groupToggle")) + '">▾</button>' +
-        '<span class="grp-name" title="' + esc(t("side.rename")) + '"></span>' +
+        '<span class="grp-name"></span>' +
         '<span class="grp-count">' + view.map[g.id].length + '</span>' +
+        '<button type="button" class="grp-add" aria-label="' + esc(t("side.newTaskHere")) + '" title="' + esc(t("side.newTaskHere")) + '">＋</button>' +
         '<button type="button" class="grp-more" aria-label="' + esc(t("side.more")) + '" title="' + esc(t("side.more")) + '">⋯</button>';
       head.querySelector(".grp-name").textContent = g.name;
+      head.querySelector(".grp-name").title = g.name;
       head.addEventListener("click", function(e){
-        if(e.target.closest(".grp-more, .grp-name")) return;
-        toggleGroup(g.id);
+        if(e.target.closest(".grp-more, .grp-add, .ren")) return;
+        selectGroup(g.id);
       });
-      head.querySelector(".grp-toggle").addEventListener("click", function(e){ e.stopPropagation(); toggleGroup(g.id); });
+      head.querySelector(".grp-toggle").addEventListener("click", function(e){ e.stopPropagation(); selectGroup(g.id); });
+      head.querySelector(".grp-add").addEventListener("click", function(e){ e.stopPropagation(); newSessionInGroup(g.id); });
       head.querySelector(".grp-more").addEventListener("click", function(e){ e.stopPropagation(); groupMenu(g, e.currentTarget); });
-      head.querySelector(".grp-name").addEventListener("dblclick", function(){ renameGroupInline(g.id); });
       wrap.appendChild(head);
 
       const body = document.createElement("div");
@@ -3639,9 +3652,11 @@ html { scroll-padding-bottom: var(--chat-space); }
       const wrap = document.createElement("div");
       wrap.className = "grp grp-sep";
       const head = document.createElement("div");
-      head.className = "grp-head";
+      head.className = "grp-head" + (activeGroupId === "" ? " on" : "");
       head.innerHTML = '<span class="grp-name"></span><span class="grp-count">' + view.loose.length + '</span>';
       head.querySelector(".grp-name").textContent = t("side.ungrouped");
+      head.querySelector(".grp-name").title = t("side.ungrouped");
+      head.addEventListener("click", function(){ activeGroupId = ""; saveActiveGroup(); renderSessionList(); });
       wrap.appendChild(head);
       const body = document.createElement("div");
       body.className = "grp-body";
@@ -3659,22 +3674,32 @@ html { scroll-padding-bottom: var(--chat-space); }
     const next = sessions.filter(function(s){ return s.id === id; })[0];
     if(!next) return;
     state = next;
+    activeGroupId = next.groupId || "";
+    saveActiveGroup();
     saveSessions();
     renderSession();
   }
 
   function newSession(){
-    if(!state.started && !state.task && !state.material && !state.actions.length && !state.chat.length){
+    const pristine = !state.started && !state.task && !state.material && !state.actions.length && !state.chat.length;
+    // Reuse the current empty task only when it is already in the selected group.
+    if(pristine && state.groupId === (activeGroupId || "")){
       const input = $("#taskInput");
       if(input){ input.focus(); input.select(); }
       return;
     }
     saveSessions();
+    const selectedGroup = activeGroupId ? findGroup(activeGroupId) : null;
+    if(selectedGroup && selectedGroup.collapsed){
+      selectedGroup.collapsed = false;
+      saveGroups();
+    }
     const s = newSessionData();
-    s.groupId = state.groupId || "";
+    s.groupId = activeGroupId || "";
     sessions.unshift(s);
     state = s;
     saveSessions();
+    saveActiveGroup();
     renderSession();
     const input = $("#taskInput");
     if(input) input.focus();
@@ -3695,6 +3720,8 @@ html { scroll-padding-bottom: var(--chat-space); }
       sessions.splice(idx, 1);
       if(state.id === id) state = sessions[Math.min(idx, sessions.length - 1)];
     }
+    activeGroupId = state.groupId || "";
+    saveActiveGroup();
     saveSessions();
     renderSession();
     renderSessionList();
@@ -3716,6 +3743,18 @@ html { scroll-padding-bottom: var(--chat-space); }
     }catch(e){ return []; }
   }
   let groups = loadGroups();
+  let activeGroupId = (function(){
+    try{
+      const stored = localStorage.getItem(ACTIVE_GROUP_STORE);
+      if(stored !== null) return stored;
+    }catch(e){}
+    return state.groupId || "";
+  })();
+  if(activeGroupId && !groups.some(function(g){ return g.id === activeGroupId; })) activeGroupId = "";
+
+  function saveActiveGroup(){
+    try{ localStorage.setItem(ACTIVE_GROUP_STORE, activeGroupId || ""); }catch(e){}
+  }
 
   function saveGroups(){
     try{
@@ -3741,7 +3780,9 @@ html { scroll-padding-bottom: var(--chat-space); }
     })[0];
     if(reusable){
       reusable.collapsed = false;
+      activeGroupId = reusable.id;
       saveGroups();
+      saveActiveGroup();
       renderSessionList();
       renameGroupInline(reusable.id);
       return;
@@ -3749,7 +3790,9 @@ html { scroll-padding-bottom: var(--chat-space); }
     const g = { id: "g" + Date.now().toString(36) + Math.random().toString(16).slice(2, 5),
                 name: baseName + " " + (groups.length + 1), collapsed: false };
     groups.unshift(g);
+    activeGroupId = g.id;
     saveGroups();
+    saveActiveGroup();
     renderSessionList();
     renameGroupInline(g.id);
   }
@@ -3762,22 +3805,46 @@ html { scroll-padding-bottom: var(--chat-space); }
     renderSessionList();
   }
 
+  function selectGroup(id){
+    const g = findGroup(id);
+    if(!g) return;
+    if(activeGroupId === id){
+      g.collapsed = !g.collapsed;
+    }else{
+      activeGroupId = id;
+      g.collapsed = false;
+    }
+    saveGroups();
+    saveActiveGroup();
+    renderSessionList();
+  }
+
   function moveSession(sid, gid){
     const s = sessions.filter(function(x){ return x.id === sid; })[0];
     if(!s) return;
     s.groupId = gid || "";
+    if(s === state){
+      activeGroupId = s.groupId;
+      saveActiveGroup();
+    }
     saveSessions();
     renderSessionList();
   }
 
   function newSessionInGroup(gid){
-    clearTimeout(preTimer);
     saveSessions();
+    const targetGroup = findGroup(gid);
+    if(targetGroup && targetGroup.collapsed){
+      targetGroup.collapsed = false;
+      saveGroups();
+    }
     const s = newSessionData();
     s.groupId = gid || "";
+    activeGroupId = s.groupId;
     sessions.unshift(s);
     state = s;
     saveSessions();
+    saveActiveGroup();
     renderSession();
     renderSessionList();
     const input = $("#taskInput");
@@ -3790,6 +3857,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     if(!window.confirm(t("side.deleteGroupConfirm"))) return;
     sessions.forEach(function(s){ if(s.groupId === id) s.groupId = ""; });
     groups = groups.filter(function(x){ return x.id !== id; });
+    if(activeGroupId === id){ activeGroupId = ""; saveActiveGroup(); }
     saveGroups();
     saveSessions();
     renderSessionList();
