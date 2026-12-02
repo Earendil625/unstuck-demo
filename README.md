@@ -1,7 +1,7 @@
 # Unstuck（破冰步）— 演示网页
 
-一个单文件前端演示页：输入一个模糊任务，返回具体动作卡，配可暂停 / 继续的正向计时（不倒数）和进度点亮；支持多任务并行、多格式材料上传、每步计时与目标时长。
-纯静态，无框架、无构建步骤、无依赖。
+在 Unstuck 输入一件难开始的事，选择步骤精细度，就能把它拆成具体动作。每个任务有独立的计时、产物记录和 AI 对话，完成进度用冰山或蜡烛呈现。
+前端采用静态文件，无框架和构建步骤。
 
 ## 组员第一次拿到代码
 
@@ -17,10 +17,17 @@
 
 Windows 装 Python：去 python.org 下载安装，第一屏记得勾 **Add python.exe to PATH**，装完重新双击 `start-windows.bat`。
 
-界面和逻辑全在 `index.html` 一个文件里。改之前先看下面的「界面约定」。
+页面与主要交互在 `index.html`，进度场景的图片和冰山融化脚本在 `assets/`。改之前先看下面的「界面约定」。
 
 改代码之前先读 `docs/CONTRIBUTING.md`（怎么存档、怎么回退、冲突怎么解），每次改完在 `docs/CHANGELOG.md` 记一条。目录长什么样、每个文件干什么，见 `docs/STRUCTURE.md`；现在有哪些功能、哪些还在分支上没合，见 `docs/FEATURES.md`。
 
+
+## 开始任务
+
+- 顶栏 `?` 汇总网站用途、上传格式、步骤精细度和示例。
+- 输入任务并点「开始拆解」，在弹窗选择粗略、标准、细致或自定义。自定义会参考 AI 对话中的要求。
+- 电脑版的「与AI讨论」位于「开始拆解」下方。开始前的近期消息会带入下一次拆解。生成后，点击「应用到未开始的步骤」即可采用建议。
+- 在右侧选择冰山或蜡烛。完成一步后，冰山从外缘融化并激起涟漪，蜡烛会滴蜡。全部完成时火苗熄灭。
 
 ## 多任务：左侧任务栏
 
@@ -84,7 +91,7 @@ node --test tests/pause-resume.cjs
 
 ## 支持上传的文件
 
-输入框下方的「上传文件」现在支持：
+「上传资料」支持下列格式。页面里的说明集中在顶栏 `?`。
 
 | 类型 | 处理方式 |
 |---|---|
@@ -96,7 +103,7 @@ node --test tests/pause-resume.cjs
 
 几个限制：
 
-- 单个文件上限 12MB；提取出的文字只保留前 4000 字，真正发给模型的是前 1200 字（页面会提示）。
+- 单个文件上限 12 MB。提取出的文字保存前 4,000 字，初次拆解会发送前 1,200 字。
 - 图片 OCR 首次使用要从 CDN 下载约 8MB 的轻量语言包，之后走浏览器缓存；断网或 CDN 被墙时识别会失败，可以直接把图片里的文字粘进输入框。
 - 只保存提取出的文字，不保存原始图片/Office 文件；换浏览器或清缓存后上传内容会丢。
 - 旧版 `.doc`、`.xls` 和扫描版 PDF 暂不支持，先另存为 `.docx` / `.xlsx` / PDF 文字版，或截图后按图片上传。
@@ -201,13 +208,13 @@ python3 tools/check-model.py --rounds 3   # 连打 3 轮，看限流情况
 - **字体**：只用系统字（PingFang SC + 系统等宽），不引外部字体；数字用 `--font-num` 加 `tabular-nums`。
 - **三栏**：左侧任务栏（`.sidebar`）、中间工序（`.col-task`）、右侧记录（`.col-record`），冰山（`.iceberg-dock`）占记录纸上方一行，用 `grid-template-areas` 定义。**窄屏把 areas 关掉时，必须同时把子元素的 `grid-area` 重置成 `auto`**，否则残留的命名会生成隐式列，页面横向溢出（已经踩过一次）。
 - **兼容层**：样式末尾有一层 `:root` 别名，把旧的 `--space-*` / `--radius-*` / `--color-*` 指到玻璃令牌上。玻璃版没做过的组件（任务栏、精细度、卡住弹窗、目标时长、冰山）靠这层保持观感一致。改这些组件优先用玻璃令牌，别再引入新的旧令牌。
-- **动效**：入场 `rise`（位移 + 淡入）、数字滚动、方印各一次，只动 `transform` / `opacity`；`prefers-reduced-motion` 一律停掉。
+- **动效** 入场、方印、冰山遮罩与蜡烛都尊重 `prefers-reduced-motion`。开启后场景直接更新到当前进度。
 
 ## 目录
 
 ```
 unstuck-demo/
-├─ index.html            整个演示页（HTML + CSS + JS 全在这一个文件里）
+├─ index.html            演示页、样式和任务交互
 ├─ server.py             可选本地服务：托管静态文件 + /api/chat 转发
 ├─ config.js             前端直连配置（浏览器可见，key 留空）
 ├─ config.example.json   服务端配置模板（复制成 config.json 用，config.json 不进仓库）
@@ -218,16 +225,18 @@ unstuck-demo/
 │  ├─ FEATURES.md        功能汇总 + 分支台账
 │  ├─ CONTRIBUTING.md    怎么改、怎么存档、怎么回退
 │  └─ CHANGELOG.md       逐次改动记录
-├─ assets/               图片素材（qr-share.png、iceberg.webp）
-├─ tools/                一次性脚本（make-qr.py）
-└─ tests/                回归测试（pause-resume.cjs）
+├─ assets/               图片素材、融化遮罩和画布脚本
+├─ tools/                二维码、模型检测和遮罩生成脚本
+└─ tests/                计时、对话和悬浮窗回归测试
 ```
 
 **根目录只放能直接跑的东西 + 一份 README。** `index.html`、`server.py`、两个启动脚本是一组，必须同级——`server.py` 拿自己所在目录当站点根，挪进子目录页面就全 404。理由和详细规则写在 `docs/STRUCTURE.md`。
 
 | 文件 | 作用 |
 |---|---|
-| `index.html` | 整个演示页（HTML + CSS + JS 全在一个文件里，改界面和逻辑都改这里） |
+| `index.html` | 演示页、样式和任务交互 |
+| `assets/iceberg-melt.js` | 按进度绘制冰山和随轮廓消退的倒影 |
+| `assets/iceberg-ocean.webp` / `assets/candle-study.webp` | 海面和古典木桌场景背景 |
 | `server.py` | 可选本地服务：托管静态文件 + `/api/chat` 转发（key 留在本机，不进浏览器） |
 | `config.js` | 前端直连配置（浏览器可见）。**key 保持空** |
 | `config.example.json` | 服务端配置模板，供 `server.py` 读取。**不要提交带 key 的版本** |

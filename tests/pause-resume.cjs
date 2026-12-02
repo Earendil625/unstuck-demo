@@ -11,7 +11,7 @@ const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const originTime = Date.parse('2026-11-28T08:00:00Z');
 
-function app(t, saved = {}) {
+function app(t, saved = {}, respond) {
   const dom = new JSDOM(html, {
     url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true
   });
@@ -20,6 +20,10 @@ function app(t, saved = {}) {
   w.addEventListener('error', e => errors.push(e.error));
   w.matchMedia = () => ({ matches: true });
   w.confirm = () => true;
+  for(const dialog of w.document.querySelectorAll('dialog')){
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+  }
   Object.entries(saved).forEach(([k, v]) => w.localStorage.setItem(k, v));
   const clock = FakeTimers.withGlobal(w).install({
     now: originTime,
@@ -27,15 +31,21 @@ function app(t, saved = {}) {
       'requestAnimationFrame', 'cancelAnimationFrame', 'performance']
   });
   let requests = 0;
-  w.fetch = async url => {
+  const calls = [];
+  w.fetch = async (url, settings) => {
     if(url === '/api/config') return { ok: true, json: async () => ({ hasKey: false }) };
     requests++;
-    return { ok: true, headers: { get: () => null }, json: async () => ({
-      choices: [{ message: { content: JSON.stringify({ steps: [
+    const messages = JSON.parse(settings.body).messages;
+    calls.push(messages);
+    const fixture = { steps: [
         { t: '写一句实验目的', out: '一句目的', sec: 60 },
         { t: '写下实验公式', out: '一个公式', sec: 90 },
         { t: '写一句结论', out: '一句结论', sec: 60 }
-      ] }) } }]
+      ] };
+    const result = respond ? await respond(messages, fixture) : fixture;
+    if(!result) return {ok:false, status:503, text:async () => 'Unavailable'};
+    return { ok: true, headers: { get: () => null }, json: async () => ({
+      choices: [{ message: { content: JSON.stringify(result) } }]
     }) };
   };
   w.eval(script);
@@ -57,6 +67,7 @@ function app(t, saved = {}) {
     input('#taskInput', task);
     input('#matInput', material);
     click('#startBtn');
+    click('#granConfirm');
     await clock.tickAsync(1600);
     assert.equal(el('#thinking').hidden, true);
     assert.equal(w.document.querySelectorAll('.act').length, 3);
@@ -66,7 +77,7 @@ function app(t, saved = {}) {
     w.close();
     assert.deepEqual(errors, [], 'No uncaught app errors');
   });
-  return { w, clock, el, click, input, snapshot, sessions, active, begin, requests: () => requests };
+  return { w, clock, el, click, input, snapshot, sessions, active, begin, calls, requests: () => requests };
 }
 
 test('pause freezes a step; repeated resumes exclude every break, including fractions', async t => {
@@ -475,4 +486,96 @@ test('older saves get a safe default; invalid targets are repaired and extension
   b.click('.act.now .go');
   assert.equal(b.el('#extendTwo').disabled, true);
   assert.match(b.el('#targetSummary').textContent, /1440:00/);
+});
+
+test('help explains uploads and the selected step detail is used only after confirmation', async t => {
+  const a = app(t, {}, () => null);
+  assert.equal(a.el('#entryBox h1').textContent, 'Where to begin');
+  assert.equal(a.el('#taskInput').getAttribute('placeholder'), null);
+  assert.equal(a.el('#emptyHint').textContent, '');
+  assert.equal(a.el('#entryBox .granopts'), null);
+  a.click('#helpBtn');
+  assert.equal(a.el('#helpDlg').open, true);
+  assert.match(a.el('#helpDlg').textContent, /\.ipynb/);
+  a.click('#helpClose');
+
+  a.input('#taskInput', '社区访谈提纲');
+  await a.clock.tickAsync(800);
+  assert.equal(a.requests(), 0);
+  a.click('#startBtn');
+  assert.equal(a.el('#granDlg').open, true);
+  assert.equal(a.requests(), 0);
+  a.click('#granClose');
+  assert.equal(a.el('#granDlg').open, false);
+  a.click('#startBtn');
+  a.click('#granForm [value="fine"]');
+  a.click('#granConfirm');
+  await a.clock.tickAsync(1800);
+  assert.match(a.calls[0][0].content, /7 到 8 步/);
+  assert.equal(a.active().gran, 'fine');
+  assert.equal(a.active().actions.length, 7, 'offline breakdown follows the chosen detail');
+});
+
+test('chat informs initial breakdown and approved changes keep the completed and running steps', async t => {
+  const a = app(t, {}, (messages, fixture) => {
+    if(!messages[0].content.includes('Unstuck')) return fixture;
+    const current = messages.at(-1).content;
+    if(current.includes('剩下部分')){
+      return { reply:'可以把余下的内容分成两项。', steps:[
+        {t:'给结论添加一个例子', out:'一条示例', sec:40},
+        {t:'核对结论和目的', out:'一句核对说明', sec:60}
+      ] };
+    }
+    return { reply:'我记下了。' };
+  });
+  a.input('#chatMessage', '把例子和数据分开');
+  a.click('#chatSend');
+  await a.clock.tickAsync(250);
+  assert.match(a.el('#chatLog').textContent, /我记下了/);
+  await a.begin();
+  assert.ok(a.calls.some(messages => messages.at(-1).content.includes('把例子和数据分开')));
+  a.click('.act.now .go');
+  a.click('#doneBtn');
+  a.click('.act.now .go');
+  await a.clock.tickAsync(1700);
+  const before = a.active();
+  a.input('#chatMessage', '把剩下部分拆成两项');
+  a.click('#chatSend');
+  await a.clock.tickAsync(250);
+  assert.equal(a.el('#chatProposal').hidden, false);
+  assert.equal(a.active().actions.length, 3);
+  a.click('#chatApply');
+  await a.clock.tickAsync(400);
+  const updated = a.active();
+  assert.equal(updated.done, 1);
+  assert.deepEqual(updated.blocks, before.blocks);
+  assert.equal(updated.actions[1].startedAt, before.actions[1].startedAt);
+  assert.equal(updated.actions[1].t, before.actions[1].t);
+  assert.equal(updated.cursor, 1);
+  assert.equal(a.el('#live').classList.contains('on'), true);
+  assert.deepEqual(updated.actions.slice(2).map(action => action.t), ['给结论添加一个例子', '核对结论和目的']);
+});
+
+test('late chat replies stay with their task and proposals expire when the step queue changes', async t => {
+  let release;
+  const a = app(t, {}, (messages, fixture) => {
+    if(!messages[0].content.includes('Unstuck')) return fixture;
+    return new Promise(resolve => { release = resolve; });
+  });
+  await a.begin();
+  const originalId = a.active().id;
+  a.input('#chatMessage', '换一下后面的步骤');
+  a.click('#chatSend');
+  await a.clock.tickAsync(30);
+  a.click('#newTaskBtn');
+  a.input('#taskInput', '另一项任务');
+  release({ reply:'这是原任务的建议。', steps:[{t:'只写新的结论', out:'一句结论', sec:60}] });
+  await a.clock.tickAsync(250);
+  assert.equal(a.el('#chatLog').textContent, '');
+  a.click('[data-id="' + originalId + '"] .sess-open');
+  assert.match(a.el('#chatLog').textContent, /原任务的建议/);
+  assert.equal(a.el('#chatProposal').hidden, false);
+  a.click('.act.now .go');
+  assert.equal(a.el('#chatProposal').hidden, true);
+  assert.match(a.el('#chatLog').textContent, /步骤已有变化/);
 });
