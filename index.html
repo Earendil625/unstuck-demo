@@ -1812,6 +1812,21 @@ svg { display: block; }
 #noteInput:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .note-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-2); }
 
+/* First-run prompt and auto demo banner */
+.first-run-dialog { max-width: 520px; }
+.first-run-lede { margin: var(--sp-3) 0 var(--sp-5); color: var(--ink-2); font-size: var(--t-md); line-height: 1.7; }
+.first-run-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); }
+.first-run-actions .ghost { min-height: 40px; padding: 0 var(--sp-3); border: 1px solid var(--hair); border-radius: var(--r-2); color: var(--ink-2); }
+.demo-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  margin-bottom: var(--sp-4); padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--accent-soft); border-left: 3px solid var(--accent);
+  border-radius: var(--r-3); background: var(--accent-soft);
+}
+.demo-banner b { display: block; color: var(--ink); font-size: var(--t-sm); }
+.demo-banner span { display: block; margin-top: 2px; color: var(--ink-2); font-size: var(--t-xs); line-height: 1.6; }
+.demo-banner button { flex: 0 0 auto; border: 0; background: none; color: var(--accent-deep); font: inherit; font-size: var(--t-xs); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
 /* Settings and destructive reset */
 .danger-ghost { color: oklch(52% 0.16 25); border-color: oklch(52% 0.16 25 / 0.35); }
 .danger-ghost:hover { color: oklch(45% 0.17 25); border-color: oklch(52% 0.16 25 / 0.6); background: oklch(52% 0.16 25 / 0.07); }
@@ -2309,6 +2324,10 @@ html { scroll-padding-bottom: var(--chat-space); }
     <div id="desktopChatSlot"></div>
 
     <div class="feed" id="feedBox" hidden>
+      <div class="demo-banner" id="demoBanner" hidden>
+        <div><b data-i18n="first.banner">自动演示中</b><span data-i18n="first.bannerSub">正在自动拆解并完成步骤，不需要你操作。</span></div>
+        <button type="button" id="demoStop" data-i18n="first.stop">退出演示</button>
+      </div>
       <div class="feedhead">
         <h2 class="feedtitle" data-i18n="feed.head">接下来做什么</h2>
         <span class="counter" id="counter">完成 0 / 0 步</span>
@@ -2417,6 +2436,18 @@ html { scroll-padding-bottom: var(--chat-space); }
       <button type="button" class="mini" id="matDemo" data-i18n="mat.demo">填一段示例要求</button>
     </dd></div>
   </dl>
+</dialog>
+
+<dialog class="flow-dialog first-run-dialog" id="firstRunDlg" aria-labelledby="firstRunTitle">
+  <div class="flow-head">
+    <h2 id="firstRunTitle" data-i18n="first.title">第一次使用 Unstuck？</h2>
+    <button type="button" class="flow-close" id="firstRunClose" aria-label="关闭" data-i18n-aria="help.close">×</button>
+  </div>
+  <p class="first-run-lede" data-i18n="first.body">要不要先看一遍自动演示？大约 20 秒，系统会自动拆一个任务并完成几步。</p>
+  <div class="first-run-actions">
+    <button type="button" class="dlg-go" id="firstRunYes" data-i18n="first.yes">是，给我看一遍</button>
+    <button type="button" class="ghost" id="firstRunNo" data-i18n="first.no">不用，直接开始</button>
+  </div>
 </dialog>
 
 <dialog class="flow-dialog gran-dialog" id="granDlg" aria-labelledby="granTitle">
@@ -2636,6 +2667,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "side.aria":"任务列表","side.delete":"删除这条任务","side.confirm":"删除这条任务？删掉的步骤和记录不能恢复。",
       "btn.auto":"自动演示","btn.cfg":"模型设置","btn.settings":"设置","btn.reset":"清空重来",
       "note.title":"完成一步。","note.sub":"不写内容就保留这一步的名字；也可以留下一句话、笔记或链接。","note.placeholder":"例如：写下了开头一句 / 链接：… / 下一步要查…","note.save":"保存记录","note.skip":"保留步骤名","note.saved":"已更新这条记录","note.kept":"已保留步骤名","record.step":"步骤记录",
+      "first.title":"第一次使用 Unstuck？","first.body":"要不要先看一遍自动演示？大约 20 秒，系统会自动拆一个任务并完成几步。","first.yes":"是，给我看一遍","first.no":"不用，直接开始","first.demoHint":"正在自动演示：你会看到任务被拆解、步骤自动完成；随时可以点「退出演示」。","first.banner":"自动演示中","first.bannerSub":"正在自动拆解并完成步骤，不需要你操作。","first.stop":"退出演示","first.stopped":"已退出自动演示",
       "settings.title":"设置","settings.appearance":"外观","settings.modelNote":"不填也能用免密钥通道；填自己的接口后优先走你的模型。","settings.done":"完成",
       "reset.title":"清空当前任务？","reset.sub":"这会清空当前任务的任务名、步骤、记录和计时，且不能恢复。其他任务不受影响。","reset.cancel":"取消","reset.confirm":"清空当前任务",
       "cfg.url":"接口地址 endpoint","cfg.urlPh":"默认：text.pollinations.ai/openai（免密钥）",
@@ -2756,6 +2788,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "side.aria":"Task list","side.delete":"Delete this task","side.confirm":"Delete this task? Its steps and record cannot be recovered.",
       "btn.auto":"Auto demo","btn.cfg":"Model settings","btn.settings":"Settings","btn.reset":"Clear and restart",
       "note.title":"Step complete.","note.sub":"If you leave it blank, this step's name is kept as the record. You can also add a sentence, note, or link.","note.placeholder":"e.g. wrote the first sentence / link: … / next I need to check…","note.save":"Save note","note.skip":"Keep step name","note.saved":"Record updated","note.kept":"Step name kept","record.step":"Step record",
+      "first.title":"First time using Unstuck?","first.body":"Want a quick auto demo? It takes about 20 seconds: a task is broken down and a few steps are completed for you.","first.yes":"Yes, show me","first.no":"No, start directly","first.demoHint":"Auto demo: you will see a task broken down and steps completed. You can stop at any time.","first.banner":"Auto demo","first.bannerSub":"Breaking down a task and completing steps automatically. No action needed.","first.stop":"Stop demo","first.stopped":"Auto demo stopped",
       "settings.title":"Settings","settings.appearance":"Appearance","settings.modelNote":"Leave blank to use the keyless channel; your own endpoint is tried first once configured.","settings.done":"Done",
       "reset.title":"Clear this task?","reset.sub":"This clears the current task name, steps, notes and timer. It cannot be undone. Other tasks are not affected.","reset.cancel":"Cancel","reset.confirm":"Clear this task",
       "cfg.url":"Endpoint","cfg.urlPh":"default: text.pollinations.ai/openai (no key)",
@@ -3054,6 +3087,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   const ACTIVE_STORE = "uc_active_v1";
   const GROUPS_STORE = "uc_groups_v1";
   const ACTIVE_GROUP_STORE = "uc_active_group_v1";
+  const FIRST_RUN_KEY = "uc_first_run_v1";
   const METAPHOR_STORE = "uc_metaphor_v1";
   let soundOn = true;
 
@@ -3799,6 +3833,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   function switchSession(id){
     if(id === state.id) return;
     dismissNotePrompt();
+    hideDemoBanner();
     saveSessions();
     const next = sessions.filter(function(s){ return s.id === id; })[0];
     if(!next) return;
@@ -3811,6 +3846,7 @@ html { scroll-padding-bottom: var(--chat-space); }
 
   function newSession(){
     dismissNotePrompt();
+    hideDemoBanner();
     const pristine = !state.started && !state.task && !state.material && !state.actions.length && !state.chat.length;
     // Reuse the current empty task only when it is already in the selected group.
     if(pristine && state.groupId === (activeGroupId || "")){
@@ -5189,6 +5225,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
 
   function finishAll(){
+    hideDemoBanner();
     state.status = "done";
     state.statusKind = "idle";
     state.statusNote = "";
@@ -5260,6 +5297,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
   function resetAll(){
     dismissNotePrompt();
+    hideDemoBanner();
     const s = state;
     cancelAuto(s);
     s.cancelled = true;
@@ -6094,7 +6132,12 @@ html { scroll-padding-bottom: var(--chat-space); }
     setStatus("idle", "模型：待命");
   });
 
-  $("#autoBtn").addEventListener("click", function(){
+  function hideDemoBanner(){
+    const banner = $("#demoBanner");
+    if(banner) banner.hidden = true;
+  }
+
+  function startAutoDemo(announce){
     resetAll();
     const demo = state;
     applyPreset(demo, "lab", t("auto.task"), true);
@@ -6102,6 +6145,9 @@ html { scroll-padding-bottom: var(--chat-space); }
     demo.statusNote = (LANG === "en") ? "Model: script" : "模型：脚本";
     renderSession();
     setStatus("fail", demo.statusNote);
+    const banner = $("#demoBanner");
+    if(banner) banner.hidden = false;
+    if(announce) flash(t("first.demoHint"));
     let step = 0;
     const tick = setInterval(function(){
       if(state !== demo){ clearInterval(tick); return; }
@@ -6120,7 +6166,53 @@ html { scroll-padding-bottom: var(--chat-space); }
       step++;
     }, 2100);
     demo.autoInterval = tick;
+  }
+
+  $("#autoBtn").addEventListener("click", function(){ startAutoDemo(false); });
+  $("#demoStop").addEventListener("click", function(){
+    resetAll();
+    flash(t("first.stopped"));
   });
+
+  let firstRunAnswered = false;
+  function markFirstRun(){
+    firstRunAnswered = true;
+    try{ localStorage.setItem(FIRST_RUN_KEY, "1"); }catch(e){}
+  }
+  function hasHistory(){
+    return !!state.started || !!state.task || !!state.material || state.actions.length > 0 ||
+      sessions.some(function(s){ return s.started || s.task || s.material || s.actions.length; });
+  }
+  function maybeShowFirstRun(){
+    if(firstRunAnswered) return;
+    let seen = false;
+    try{ seen = localStorage.getItem(FIRST_RUN_KEY) === "1"; }catch(e){}
+    if(seen) return;
+    if(hasHistory()){ markFirstRun(); return; }
+    setTimeout(function(){
+      const dlg = $("#firstRunDlg");
+      if(dlg && !dlg.open) dlg.showModal();
+    }, 350);
+  }
+  $("#firstRunYes").addEventListener("click", function(){
+    markFirstRun();
+    const dlg = $("#firstRunDlg");
+    if(dlg && dlg.open) dlg.close();
+    startAutoDemo(true);
+  });
+  $("#firstRunNo").addEventListener("click", function(){
+    markFirstRun();
+    const dlg = $("#firstRunDlg");
+    if(dlg && dlg.open) dlg.close();
+    const input = $("#taskInput");
+    if(input) input.focus();
+  });
+  $("#firstRunClose").addEventListener("click", function(){
+    markFirstRun();
+    const dlg = $("#firstRunDlg");
+    if(dlg && dlg.open) dlg.close();
+  });
+  $("#firstRunDlg").addEventListener("cancel", function(){ markFirstRun(); });
 
   setInterval(function(){
     if(state.status === "thinking" && state.thinkStartedAt){
@@ -6295,6 +6387,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   applyLang();
   initAppearance();
   if(state.status === "draft") setStatus("idle");
+  maybeShowFirstRun();
   fetch("/api/config", { cache: "no-store" }).then(function(r){ return r.ok ? r.json() : null; })
     .then(function(c){
       if(c && c.hasKey){
