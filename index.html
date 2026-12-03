@@ -2343,11 +2343,11 @@ html { scroll-padding-bottom: var(--chat-space); }
         </div>
       </div>
       <div class="note-prompt" id="notePrompt" hidden>
-        <p><b data-i18n="note.title">完成一步。</b> <span data-i18n="note.sub">要不要留下一句话、笔记或链接？不写也可以，不会自动算成产物。</span></p>
+        <p><b data-i18n="note.title">完成一步。</b> <span data-i18n="note.sub">不写内容就保留这一步的名字；也可以留下一句话、笔记或链接。</span></p>
         <textarea id="noteInput" rows="2" data-i18n-ph="note.placeholder" placeholder="例如：写下了开头一句 / 链接：… / 下一步要查…"></textarea>
         <div class="note-actions">
           <button type="button" class="dlg-go" id="noteSave" data-i18n="note.save">保存记录</button>
-          <button type="button" class="ghost" id="noteSkip" data-i18n="note.skip">跳过</button>
+          <button type="button" class="ghost" id="noteSkip" data-i18n="note.skip">保留步骤名</button>
         </div>
       </div>
       <div class="fold"><span id="foldLeft">一屏只给 3 条</span><span id="foldLabel">其余已折叠</span><button type="button" class="tmicro" id="rebuild" data-i18n="btn.rebuild">整批重拆</button></div>
@@ -2442,13 +2442,13 @@ html { scroll-padding-bottom: var(--chat-space); }
 <div class="dlg" id="stuckDlg" hidden>
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="stuckDlgTitle">
     <h2 id="stuckDlgTitle" data-i18n="stuck.title">这一步卡在哪了？</h2>
-    <p class="dlg-sub" data-i18n="stuck.sub">说清楚原因，我把这一步拆成几个更小的动作，照着做就能往下走。</p>
+    <p class="dlg-sub" data-i18n="stuck.sub">会把这个步骤作为新任务放进同一分组，再用正常拆解流程继续。</p>
     <textarea id="stuckReason" rows="3" data-i18n-ph="stuck.ph" placeholder="例如：不知道公式怎么套进数据……"></textarea>
     <div class="dlg-foot">
       <button type="button" class="ghost" id="stuckCancel" data-i18n="stuck.cancel">取消</button>
-      <button type="button" class="dlg-go" id="stuckOk" data-i18n="stuck.ok">拆成小步骤</button>
+      <button type="button" class="dlg-go" id="stuckOk" data-i18n="stuck.ok">新建子任务，继续拆解</button>
     </div>
-    <p class="dlg-note" id="stuckNote" data-i18n="stuck.note">不写原因也可以，我会按这一步本身来拆。</p>
+    <p class="dlg-note" id="stuckNote" data-i18n="stuck.note">不写原因也可以；新任务会保留原任务和这一步的上下文。</p>
   </div>
 </div>
 
@@ -2635,7 +2635,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "side.progress":function(d,n){ return d + " / " + n + " 件"; },"side.done":"已完成",
       "side.aria":"任务列表","side.delete":"删除这条任务","side.confirm":"删除这条任务？删掉的步骤和记录不能恢复。",
       "btn.auto":"自动演示","btn.cfg":"模型设置","btn.settings":"设置","btn.reset":"清空重来",
-      "note.title":"完成一步。","note.sub":"要不要留下一句话、笔记或链接？不写也可以，不会自动算成产物。","note.placeholder":"例如：写下了开头一句 / 链接：… / 下一步要查…","note.save":"保存记录","note.skip":"跳过","note.saved":"已保存一条记录","note.empty":"先写一句再保存，或者点“跳过”。",
+      "note.title":"完成一步。","note.sub":"不写内容就保留这一步的名字；也可以留下一句话、笔记或链接。","note.placeholder":"例如：写下了开头一句 / 链接：… / 下一步要查…","note.save":"保存记录","note.skip":"保留步骤名","note.saved":"已更新这条记录","note.kept":"已保留步骤名","record.step":"步骤记录",
       "settings.title":"设置","settings.appearance":"外观","settings.modelNote":"不填也能用免密钥通道；填自己的接口后优先走你的模型。","settings.done":"完成",
       "reset.title":"清空当前任务？","reset.sub":"这会清空当前任务的任务名、步骤、记录和计时，且不能恢复。其他任务不受影响。","reset.cancel":"取消","reset.confirm":"清空当前任务",
       "cfg.url":"接口地址 endpoint","cfg.urlPh":"默认：text.pollinations.ai/openai（免密钥）",
@@ -2741,9 +2741,9 @@ html { scroll-padding-bottom: var(--chat-space); }
       "feed.counter0":"完成 0 / 0 步","fold.leftIdle":"一屏只给 3 条","fold.rightIdle":"其余已折叠",
       "sheet.v1":"，第一版","out.none":"一点进展","out.some":"有了一点进展",
       "stuck.prefix":"只做 30 秒：","stuck.out":"哪怕只多一句，也算","auto.task":"物理实验报告",
-      "stuck.title":"这一步卡在哪了？","stuck.sub":"说清楚原因，我把这一步拆成几个更小的动作，照着做就能往下走。",
-      "stuck.ph":"例如：不知道公式怎么套进数据……","stuck.cancel":"取消","stuck.ok":"拆成小步骤",
-      "stuck.note":"不写原因也可以，我会按这一步本身来拆。","stuck.busy":"正在拆…",
+      "stuck.title":"这一步卡在哪了？","stuck.sub":"会把这个步骤作为新任务放进同一分组，再用正常拆解流程继续。",
+      "stuck.ph":"例如：不知道公式怎么套进数据……","stuck.cancel":"取消","stuck.ok":"新建子任务，继续拆解","stuck.created":"已新建同组子任务，选择粒度后开始拆解",
+      "stuck.note":"不写原因也可以；新任务会保留原任务和这一步的上下文。","stuck.busy":"正在拆…",
       "stuck.done":function(n){ return "这一步拆成了 " + n + " 个小动作，照着做就行。"; },
       "stuck.fallback":"模型没响应，先按本地模板拆了几步，也能用。"
     },
@@ -2755,7 +2755,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "side.progress":function(d,n){ return d + " / " + n + " done"; },"side.done":"finished",
       "side.aria":"Task list","side.delete":"Delete this task","side.confirm":"Delete this task? Its steps and record cannot be recovered.",
       "btn.auto":"Auto demo","btn.cfg":"Model settings","btn.settings":"Settings","btn.reset":"Clear and restart",
-      "note.title":"Step complete.","note.sub":"Leave a sentence, note, or link if you want. Nothing is counted as an output automatically.","note.placeholder":"e.g. wrote the first sentence / link: … / next I need to check…","note.save":"Save note","note.skip":"Skip","note.saved":"Note saved","note.empty":"Write something first, or choose Skip.",
+      "note.title":"Step complete.","note.sub":"If you leave it blank, this step's name is kept as the record. You can also add a sentence, note, or link.","note.placeholder":"e.g. wrote the first sentence / link: … / next I need to check…","note.save":"Save note","note.skip":"Keep step name","note.saved":"Record updated","note.kept":"Step name kept","record.step":"Step record",
       "settings.title":"Settings","settings.appearance":"Appearance","settings.modelNote":"Leave blank to use the keyless channel; your own endpoint is tried first once configured.","settings.done":"Done",
       "reset.title":"Clear this task?","reset.sub":"This clears the current task name, steps, notes and timer. It cannot be undone. Other tasks are not affected.","reset.cancel":"Cancel","reset.confirm":"Clear this task",
       "cfg.url":"Endpoint","cfg.urlPh":"default: text.pollinations.ai/openai (no key)",
@@ -2861,9 +2861,9 @@ html { scroll-padding-bottom: var(--chat-space); }
       "feed.counter0":"0 / 0 steps done","fold.leftIdle":"3 cards on screen","fold.rightIdle":"the rest folded",
       "sheet.v1":", v1","out.none":"a bit of progress","out.some":"some progress",
       "stuck.prefix":"Just 30 seconds: ","stuck.out":"Even one more sentence counts","auto.task":"Physics lab report",
-      "stuck.title":"Where are you stuck?","stuck.sub":"Tell me why, and I'll split this step into smaller actions you can just follow.",
-      "stuck.ph":"e.g. I don't know how to plug the numbers into the formula…","stuck.cancel":"Cancel","stuck.ok":"Split into small steps",
-      "stuck.note":"You can leave it blank; I'll split the step itself.","stuck.busy":"Splitting…",
+      "stuck.title":"Where are you stuck?","stuck.sub":"This step becomes a new task in the same group and goes through the normal breakdown flow.",
+      "stuck.ph":"e.g. I don't know how to plug the numbers into the formula…","stuck.cancel":"Cancel","stuck.ok":"Create subtask and continue","stuck.created":"Subtask created in this group. Choose step detail to break it down.",
+      "stuck.note":"You can leave it blank; the new task keeps the original task and this step as context.","stuck.busy":"Splitting…",
       "stuck.done":function(n){ return "Split into " + n + " small actions. Just follow them."; },
       "stuck.fallback":"The model did not respond, so I used a local template. Still usable."
     }
@@ -3679,7 +3679,10 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
 
   function sessionChars(s){
-    return s.blocks.reduce(function(n, b){ return n + plainText(b).replace(/\s/g, "").length; }, 0);
+    return s.blocks.reduce(function(n, b){
+      if(b && b.auto && !b.byUser) return n;
+      return n + plainText(b).replace(/\s/g, "").length;
+    }, 0);
   }
 
   function sessionMeta(s){
@@ -4986,8 +4989,13 @@ html { scroll-padding-bottom: var(--chat-space); }
     a.done = true;
     state.done++;
     if(state.demo && a.block){
-      // The auto demo uses scripted sample blocks; normal tasks do not.
+      // The auto demo uses scripted sample blocks.
       state.blocks.push(a.block);
+    }else{
+      // Keep one record per step. If the user writes nothing, the step name is the record.
+      const block = { kind:"out", tag:t("record.step"), text:a.t, auto:true, savedAt:now };
+      a.block = block;
+      state.blocks.push(block);
     }
     beep(720, 0.12); beep(980, 0.15, 0.09);
     $("#live").classList.remove("on");
@@ -4998,7 +5006,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     if(state.done >= state.actions.length){ finishAll(); }
     else { renderActions(); }
     renderRecord();
-    if(!state.demo) showNotePrompt(a);
+    if(!state.demo) showNotePrompt(a, a.block);
     playCompletionScene();
   }
 
@@ -5048,86 +5056,48 @@ html { scroll-padding-bottom: var(--chat-space); }
     }
     return out.slice(0, Math.max(2, n));
   }
-  async function splitStuck(){
+  function splitStuck(){
     dismissNotePrompt();
     const reason = ($("#stuckReason").value || "").trim();
-    const i = state.cursor;
-    const a = state.actions[i];
+    const parent = state;
+    const a = parent.actions[parent.cursor];
     if(!a){ cancelStuckDlg(); return; }
-    // 已经花在这条步骤上的时间不能因为拆解而消失：先记下来，稍后挂到第一个子步骤上
-    const carriedMs = Math.max(0, Number(a.activeMs) || 0);
-    const carriedStart = Number(a.startedAt) || 0;
-    const ok = $("#stuckOk");
-    ok.disabled = true;
-    ok.textContent = t("stuck.busy");
-    const n = granStepCount();
-    const custom = breakdownNotes(state);
-    const ask = (LANG === "en") ? [
-      "The user is stuck on one step. Split that single step into " + n + " much smaller actions.",
-      "Whole task: " + (state.task || ""),
-      "Stuck step: " + a.t,
-      "What this step should produce: " + (a.out || ""),
-      "Why the user is stuck: " + (reason || "not specified"),
-      custom ? "Extra instruction from the user: " + custom : "",
-      "Rules: each action finishes within 2 minutes and leaves something concrete on paper or in a file. Every action must name a visible object and a physical verb (open which file, write which sentence, copy which formula, fill which number). Never write vague advice such as 'do a third of it', 'start somewhere', 'prepare', 'organise', 'review', or 'think about it'.",
-      "Output only a JSON object: {\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":60}]}"
-    ].filter(Boolean).join("\n") : [
-      "用户在这一步卡住了，请把这一步单独拆成 " + n + " 个更小的动作。",
-      "整个任务：" + (state.task || ""),
-      "卡住的步骤：" + a.t,
-      "这一步原本要产出：" + (a.out || ""),
-      "用户说卡住的原因：" + (reason || "没有说明"),
-      custom ? "用户的额外要求：" + custom : "",
-      "要求：每个动作 2 分钟内完成，做完后纸上或文件里多出具体的东西。每条必须写清一个可见对象和一个动作：打开哪个文件、写哪一句、抄哪个公式、填哪个数字。禁止写“只做三分之一、做到哪算哪、先开始、准备、整理、查看、想一想”这类抽象建议。",
-      "只输出 JSON 对象：{\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":60}]}"
-    ].filter(Boolean).join("\n");
-
-    let items = null;
-    try{
-      items = await fetchAny([
-        { role:"system", content: (LANG === "en") ? "You split a stuck step into tiny actions. Output JSON only." : "你是把卡住的一步拆成小动作的助手，只输出 JSON。" },
-        { role:"user", content: ask }
-      ], 12000);
-    }catch(e){}
-    if(!items || items.length < 2){
-      items = fallbackSplit(a, n);
-      const note = $("#stuckNote");
-      note.className = "dlg-note warn";
-      note.textContent = t("stuck.fallback");
-      setTimeout(closeStuckDlg, 900);
-    }else{
-      closeStuckDlg();
-    }
-    const fresh = items.slice(0, 8).map(function(x){
-      return { t:x.t, out:x.out || t("out.none"), sec:x.sec || 60, done:false,
-               block:{ kind:"out", tag:x.t, text:(x.out || t("out.some")) } };
-    });
-    state.actions.splice(i, 1, ...fresh);
-    state.cursor = i;
-    state.running = true;
-    state.paused = false;
-    state.elapsed = 0;
-    state.elapsedMs = 0;
-    state.timerStartedAt = 0;
-    const first = state.actions[i];
-    if(first){
-      first.startedAt = carriedStart || Date.now();
-      first.activeMs = carriedMs;
-      first.targetSec = stepTarget(first);
-      first.extensionCount = 0; first.limitNotified = false; first.limitDismissed = false;
-    }
+    const originalTask = parent.task || "";
+    const groupId = parent.groupId || activeGroupId || "";
+    const wasRunning = stuckResume;
+    closeStuckDlg();
     stuckResume = false;
-    $("#clock").textContent = "00:00";
-    $("#live").classList.add("on");
-    updateStats();
-    renderSessionList();
-    renderActions();
-    startTimer();
-    scheduleSave();
-    flash(t("stuck.done", fresh.length));
-    beep(660, 0.12);
-  }
 
+    // Do not try to split in place: use the normal large-task flow on a new subtask
+    // in the same group, so the user gets the granularity dialog, progress and fallback.
+    saveSessions();
+    const s = newSessionData();
+    s.task = a.t;
+    s.title = String(a.t || "").slice(0, 40);
+    s.groupId = groupId;
+    s.gran = parent.gran || "medium";
+    s.material = parent.material || "";
+    s.chat = [{
+      role: "user",
+      text: (LANG === "en")
+        ? "Original task: " + originalTask + "\nStuck step: " + a.t + "\nWhy I am stuck: " + (reason || "not specified") + "\nPlease treat this stuck step as a separate small task and break it down."
+        : "原任务：" + originalTask + "\n卡住的步骤：" + a.t + "\n卡住原因：" + (reason || "没有说明") + "\n请把这个步骤当成一个独立的小任务来拆解。"
+    }];
+    sessions.unshift(s);
+    state = s;
+    activeGroupId = s.groupId;
+    if(wasRunning){
+      parent.paused = true;
+      parent.updatedAt = Date.now();
+    }
+    saveSessions();
+    saveActiveGroup();
+    renderSession();
+    renderSessionList();
+    flash(t("stuck.created"));
+    beep(660, 0.12);
+    requestBreakdown();
+  }
   function blockTimeHTML(b){
     if(!b || (b.elapsed == null && !b.startedAt && !b.finishedAt)) return "";
     const dur = (b.elapsed != null)
@@ -5232,9 +5202,10 @@ html { scroll-padding-bottom: var(--chat-space); }
     scheduleSave();
   }
 
-  let noteAction = null;
-  function showNotePrompt(a){
+  let noteAction = null, noteBlock = null;
+  function showNotePrompt(a, block){
     noteAction = a;
+    noteBlock = block || a.block || null;
     const box = $("#notePrompt");
     if(!box) return;
     const input = $("#noteInput");
@@ -5246,6 +5217,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
   function dismissNotePrompt(){
     noteAction = null;
+    noteBlock = null;
     const box = $("#notePrompt");
     if(box) box.hidden = true;
     const input = $("#noteInput");
@@ -5253,20 +5225,28 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
   function saveNote(){
     const a = noteAction;
+    const block = noteBlock;
     const input = $("#noteInput");
     if(!a || !input) { dismissNotePrompt(); return; }
     const text = String(input.value || "").trim();
-    if(!text){ flash(t("note.empty")); input.focus(); return; }
-    const block = { kind:"out", tag:a.t, text:text, savedAt:Date.now() };
-    a.block = block;
-    state.blocks.push(block);
-    if(state.outline.length && state.slotCursor < state.outline.length){
-      fillSlot(state.slotCursor, block);
-      state.slotCursor++;
+    if(!text){
+      dismissNotePrompt();
+      flash(t("note.kept"));
+      return;
+    }
+    if(block){
+      block.tag = a.t;
+      block.text = text;
+      block.auto = false;
+      block.byUser = true;
+      block.savedAt = Date.now();
     }else{
-      renderBlock(block);
+      const fresh = { kind:"out", tag:a.t, text:text, byUser:true, savedAt:Date.now() };
+      a.block = fresh;
+      state.blocks.push(fresh);
     }
     dismissNotePrompt();
+    renderRecord();
     updateStats();
     if(state.done >= state.actions.length){
       const strip = $("#doneStrip");
