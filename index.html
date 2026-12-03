@@ -2067,6 +2067,23 @@ html { scroll-padding-bottom: var(--chat-space); }
   .theme-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .appearance-dialog { padding: 20px; }
 }
+
+/* Quiet in-field prompts; retain programmatic labels and the upload action. */
+.entry .task-field-label, .entry #materialLabel {
+  display: block; position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; border: 0;
+}
+#taskInput::placeholder { color: var(--ink-2); opacity: .5; }
+.entry .mat-upload {
+  display: block; min-height: 28px; margin: 0 0 var(--sp-1); padding: 0;
+  font-size: var(--t-lg); font-weight: 400; color: var(--ink-2);
+  opacity: .5; text-decoration: none; text-align: start;
+  transition: opacity var(--d-2) var(--ease-fluid);
+}
+.entry .mat-upload:hover, .entry .mat-upload:focus-visible { opacity: .85; }
+.entry .mat-upload:disabled { opacity: .4; }
+@media (max-width: 42rem) { .entry .mat-upload { font-size: var(--t-md); } }
 </style>
 </head>
 <body>
@@ -2165,17 +2182,17 @@ html { scroll-padding-bottom: var(--chat-space); }
   <section class="col-task">
 
     <div class="entry" id="entryBox">
-      <h1 lang="en">Where to begin</h1>
+      <h1 data-i18n="entry.title">从这里开始</h1>
       <div class="field">
         <label class="task-field-label" for="taskInput" data-i18n="entry.taskLabel">任务名称</label>
-        <input type="text" id="taskInput" autocomplete="off">
+        <input type="text" id="taskInput" autocomplete="off" placeholder="任务名称" data-i18n-ph="entry.taskLabel">
       </div>
       <div class="matbox ticks">
         <label class="matlabel" id="materialLabel" for="matInput" data-i18n="mat.label">参考资料（可选）</label>
+        <button type="button" class="mini mat-upload" id="matUpload" data-i18n="mat.file">上传资料</button>
         <textarea id="matInput" rows="4" aria-labelledby="materialLabel"></textarea>
         <div class="matfoot">
           <span id="matCount">0 字</span>
-          <button type="button" class="mini" id="matUpload" data-i18n="mat.file">上传资料</button>
           <input type="file" id="matFile" accept=".txt,.text,.md,.markdown,.pdf,.ipynb,.csv,.tsv,.json,.jsonl,.py,.js,.mjs,.cjs,.ts,.tsx,.jsx,.html,.htm,.css,.xml,.yaml,.yml,.tex,.bib,.rtf,.log,.ini,.cfg,.conf,.toml,.srt,.vtt,.docx,.pptx,.xlsx,image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
         </div>
       </div>
@@ -2503,7 +2520,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "cfg.save":"保存","cfg.clear":"恢复默认",
       "cfg.hint":"免密钥通道每 45 秒只能请求 1 次；配了 key 就不受限。",
       "cfg.saved":"已保存。下一次拆解优先走你配置的接口。","cfg.cleared":"已恢复默认：免密钥通道。",
-      "entry.taskLabel":"任务名称",
+      "entry.title":"从这里开始","entry.taskLabel":"任务名称",
       "chip.lab":"物理实验报告","chip.deck":"课堂展示 PPT","chip.exam":"期末复习",
       "mat.label":"参考资料（可选）",
       "mat.demo":"填一段示例要求","mat.file":"上传资料",
@@ -2620,7 +2637,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "cfg.save":"Save","cfg.clear":"Reset to default",
       "cfg.hint":"The free channel allows one request every 45 seconds; a key removes the limit.",
       "cfg.saved":"Saved. The next breakdown will try your endpoint first.","cfg.cleared":"Back to default: the free channel.",
-      "entry.taskLabel":"Task name",
+      "entry.title":"Where to begin","entry.taskLabel":"Task name",
       "chip.lab":"Physics lab report","chip.deck":"Class presentation","chip.exam":"Exam revision",
       "mat.label":"Reference material (optional)",
       "mat.demo":"Fill a sample brief","mat.file":"Upload material",
