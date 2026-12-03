@@ -1709,14 +1709,14 @@ svg { display: block; }
   .dlg {
     position: fixed; inset: 0; z-index: 600; display: grid; place-items: center;
     padding: var(--sp-5);
-    background: oklch(21% 0.008 70 / 0.38);
-    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    background: transparent;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   .dlg-card {
     border: 1px solid var(--hair); border-radius: var(--r-3);
-    background: var(--glass-2);
-    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-    box-shadow: var(--shadow-glass), var(--inset-hi);
+    background: var(--canvas-2);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: var(--shadow-float), var(--inset-hi);
   }
   /* 顶栏是半透明的，没有背景模糊时内容会「穿」上来，看着像压在一起 */
   .top-inner { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
@@ -1860,7 +1860,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   color: var(--ink); background: var(--canvas-2);
   box-shadow: var(--shadow-float), var(--inset-hi);
 }
-.flow-dialog::backdrop { background: var(--flow-backdrop); backdrop-filter: blur(4px); }
+.flow-dialog::backdrop { background: transparent; backdrop-filter: none; }
 .flow-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .flow-head h2 { font-size: var(--t-2xl); }
 .help-list { margin: var(--sp-3) 0 0; }
