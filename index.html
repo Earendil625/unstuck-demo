@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unstuck · Where to begin</title>
-<meta name="description" content="把难开始的任务拆成小步骤，记录每一步的产物，并用冰山或蜡烛查看完成进度。">
+<meta name="description" content="把难开始的任务拆成小步骤，记录每一步的进展，并用冰山或蜡烛查看完成进度。">
 <style>/* ============================================================================
    Unstuck · Apple Liquid Glass
    ----------------------------------------------------------------------------
@@ -568,8 +568,26 @@ svg { display: block; }
   font-size: var(--t-hero);
   line-height: 1.12;
   letter-spacing: var(--track-hero);
-  max-width: 13ch;
+  max-width: 18ch;
 }
+
+.entry-lede {
+  margin-top: var(--sp-3);
+  color: var(--ink-2);
+  font-size: var(--t-md);
+  line-height: 1.7;
+}
+
+.home-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+}
+.home-examples .chip { height: 30px; padding-inline: 12px; font-size: var(--t-xs); }
 
 .field { margin-top: var(--sp-7); }
 
@@ -1775,6 +1793,39 @@ svg { display: block; }
 .menu-sep { height: 1px; margin: 4px 2px; background: var(--hair); }
 .menu-check { color: var(--accent); font-weight: 600; }
 
+
+/* Optional note after completing a step */
+.note-prompt {
+  margin-top: var(--sp-3); padding: var(--sp-3);
+  border: 1px solid var(--accent-soft);
+  border-radius: var(--r-3);
+  background: var(--accent-soft);
+}
+.note-prompt p { margin: 0 0 var(--sp-2); color: var(--ink-2); font-size: var(--t-sm); line-height: 1.65; }
+.note-prompt p b { color: var(--ink); }
+#noteInput {
+  width: 100%; min-height: 58px; padding: var(--sp-2);
+  border: 1px solid var(--hair); border-radius: var(--r-2);
+  background: var(--canvas-2); color: var(--ink); font: inherit; font-size: var(--t-sm);
+  line-height: 1.6; resize: vertical;
+}
+#noteInput:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.note-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-2); }
+
+/* Settings and destructive reset */
+.danger-ghost { color: oklch(52% 0.16 25); border-color: oklch(52% 0.16 25 / 0.35); }
+.danger-ghost:hover { color: oklch(45% 0.17 25); border-color: oklch(52% 0.16 25 / 0.6); background: oklch(52% 0.16 25 / 0.07); }
+.settings-dialog { max-width: 580px; }
+.settings-section { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--hair-soft); }
+.settings-section h3 { margin: 0; font-size: var(--t-md); }
+.settings-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.settings-links .ghost { min-height: 38px; padding: 0 var(--sp-3); border: 1px solid var(--hair); border-radius: var(--r-2); color: var(--ink-2); }
+.settings-links .ghost:hover { border-color: var(--accent-deep); color: var(--ink); }
+.settings-note { margin: 0; color: var(--ink-3); font-size: var(--t-xs); line-height: 1.65; }
+.settings-actions { display: flex; justify-content: flex-end; margin-top: var(--sp-4); }
+.danger-go { background: oklch(52% 0.16 25); border-color: oklch(45% 0.17 25); }
+.danger-go:hover { background: oklch(45% 0.17 25); }
+
 /* ==================== Help, task setup and conversation ==================== */
 :root { --chat-space: 112px; }
 html { scroll-padding-bottom: var(--chat-space); }
@@ -2107,6 +2158,9 @@ html { scroll-padding-bottom: var(--chat-space); }
   .grp-more, .sess-more, .grp-add { width: 28px; height: 28px; font-size: 15px; }
 }
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
 </head>
 <body>
 <div class="ambient" aria-hidden="true">
@@ -2129,24 +2183,49 @@ html { scroll-padding-bottom: var(--chat-space); }
       </div>
       <button type="button" class="ghost on" id="soundBtn" data-i18n="btn.soundOn">音效 开</button>
       <button type="button" class="ghost" id="autoBtn" data-i18n="btn.auto">自动演示</button>
-      <button type="button" class="ghost" id="cfgBtn" data-i18n="btn.cfg">模型设置</button>
+      <button type="button" class="ghost" id="settingsBtn" aria-haspopup="dialog" data-i18n="btn.settings">设置</button>
       <button type="button" class="ghost" id="pipBtn" data-i18n="pip.btn">悬浮窗</button>
-      <button type="button" class="ghost" id="resetBtn" data-i18n="btn.reset">重来</button>
-      <button type="button" class="ghost appearance-trigger" id="themeBtn" aria-haspopup="dialog"><span class="theme-indicator" aria-hidden="true"></span><span data-appearance="theme">主题色</span></button>
-      <button type="button" class="ghost appearance-trigger" id="backgroundBtn" aria-haspopup="dialog" data-appearance="background">背景</button>
+      <button type="button" class="ghost danger-ghost" id="resetBtn" aria-haspopup="dialog" data-i18n="btn.reset">清空重来</button>
     </div>
     <button type="button" class="help-button" id="helpBtn" aria-haspopup="dialog" aria-label="使用说明" data-i18n-aria="help.title" data-i18n-title="help.title">?</button>
   </div>
 </header>
 
-<div class="cfg" id="cfgPanel" hidden>
-  <div class="cfg-row"><label for="cfgUrl" data-i18n="cfg.url">接口地址 endpoint</label><input id="cfgUrl" type="text" data-i18n-ph="cfg.urlPh" placeholder="默认：text.pollinations.ai/openai（免密钥）"></div>
-  <div class="cfg-row"><label for="cfgModel" data-i18n="cfg.model">模型 model</label><input id="cfgModel" type="text" data-i18n-ph="cfg.modelPh" placeholder="默认：openai"></div>
-  <div class="cfg-row"><label for="cfgKey" data-i18n="cfg.key">密钥 key（可选）</label><input id="cfgKey" type="text" data-i18n-ph="cfg.keyPh" placeholder="用智谱 / 硅基流动等时填这里"></div>
-  <div class="cfg-foot">
-    <button type="button" id="cfgSave" data-i18n="cfg.save">保存</button>
-    <button type="button" class="ghost" id="cfgClear" data-i18n="cfg.clear">恢复默认</button>
-    <span id="cfgHint" data-i18n="cfg.hint">免密钥通道每 45 秒只能请求 1 次；配了 key 就不受限。</span>
+<dialog class="flow-dialog settings-dialog" id="settingsDlg" aria-labelledby="settingsTitle">
+  <div class="flow-head">
+    <h2 id="settingsTitle" data-i18n="settings.title">设置</h2>
+    <button type="button" class="flow-close" id="settingsClose" aria-label="关闭" data-i18n-aria="help.close">×</button>
+  </div>
+  <section class="settings-section">
+    <h3 data-i18n="settings.appearance">外观</h3>
+    <div class="settings-links">
+      <button type="button" class="ghost appearance-trigger" id="themeBtn" aria-haspopup="dialog"><span class="theme-indicator" aria-hidden="true"></span><span data-appearance="theme">主题色</span></button>
+      <button type="button" class="ghost appearance-trigger" id="backgroundBtn" aria-haspopup="dialog" data-appearance="background">背景</button>
+    </div>
+  </section>
+  <section class="settings-section">
+    <h3 data-i18n="btn.cfg">模型设置</h3>
+    <p class="settings-note" data-i18n="settings.modelNote">不填也能用免密钥通道；填自己的接口后优先走你的模型。</p>
+    <div class="cfg-row"><label for="cfgUrl" data-i18n="cfg.url">接口地址 endpoint</label><input id="cfgUrl" type="text" data-i18n-ph="cfg.urlPh" placeholder="默认：text.pollinations.ai/openai（免密钥）"></div>
+    <div class="cfg-row"><label for="cfgModel" data-i18n="cfg.model">模型 model</label><input id="cfgModel" type="text" data-i18n-ph="cfg.modelPh" placeholder="默认：openai"></div>
+    <div class="cfg-row"><label for="cfgKey" data-i18n="cfg.key">密钥 key（可选）</label><input id="cfgKey" type="text" data-i18n-ph="cfg.keyPh" placeholder="用智谱 / 硅基流动等时填这里"></div>
+    <div class="cfg-foot">
+      <button type="button" id="cfgSave" data-i18n="cfg.save">保存</button>
+      <button type="button" class="ghost" id="cfgClear" data-i18n="cfg.clear">恢复默认</button>
+      <span id="cfgHint" data-i18n="cfg.hint">免密钥通道每 45 秒只能请求 1 次；配了 key 就不受限。</span>
+    </div>
+  </section>
+  <div class="settings-actions"><button type="button" class="dlg-go" id="settingsDone" data-i18n="settings.done">完成</button></div>
+</dialog>
+
+<div class="dlg" id="resetDlg" hidden>
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="resetDlgTitle">
+    <h2 id="resetDlgTitle" data-i18n="reset.title">清空当前任务？</h2>
+    <p class="dlg-sub" data-i18n="reset.sub">这会清空当前任务的任务名、步骤、记录和计时，且不能恢复。其他任务不受影响。</p>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" id="resetCancel" data-i18n="reset.cancel">取消</button>
+      <button type="button" class="dlg-go danger-go" id="resetConfirm" data-i18n="reset.confirm">清空当前任务</button>
+    </div>
   </div>
 </div>
 
@@ -2204,10 +2283,17 @@ html { scroll-padding-bottom: var(--chat-space); }
   <section class="col-task">
 
     <div class="entry" id="entryBox">
-      <h1 data-i18n="entry.title">从这里开始</h1>
+      <h1 data-i18n="entry.title">哪份作业让你一直没动手？</h1>
+      <p class="entry-lede" data-i18n="entry.lede">写下来，我们帮你找出第一步。</p>
       <div class="field">
         <label class="task-field-label" for="taskInput" data-i18n="entry.taskLabel">任务名称</label>
         <input type="text" id="taskInput" autocomplete="off" placeholder="任务名称" data-i18n-ph="entry.taskLabel">
+      </div>
+      <div class="home-examples" aria-label="示例任务">
+        <span data-i18n="entry.examples">试试：</span>
+        <button type="button" class="chip" data-preset="deck" data-i18n="preset.deck">课堂展示 PPT</button>
+        <button type="button" class="chip" data-preset="lab" data-i18n="preset.lab">物理实验报告</button>
+        <button type="button" class="chip" data-preset="exam" data-i18n="preset.exam">期末复习</button>
       </div>
       <div class="matbox ticks">
         <label class="matlabel" id="materialLabel" for="matInput" data-i18n="mat.label">参考资料（可选）</label>
@@ -2218,21 +2304,21 @@ html { scroll-padding-bottom: var(--chat-space); }
           <input type="file" id="matFile" accept=".txt,.text,.md,.markdown,.pdf,.ipynb,.csv,.tsv,.json,.jsonl,.py,.js,.mjs,.cjs,.ts,.tsx,.jsx,.html,.htm,.css,.xml,.yaml,.yml,.tex,.bib,.rtf,.log,.ini,.cfg,.conf,.toml,.srt,.vtt,.docx,.pptx,.xlsx,image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
         </div>
       </div>
-      <button type="button" class="primary" id="startBtn" aria-haspopup="dialog" data-i18n="btn.start" disabled>开始拆解</button>
+      <button type="button" class="primary" id="startBtn" aria-haspopup="dialog" data-i18n="btn.chooseGran" disabled>选择拆解粒度</button>
     </div>
     <div id="desktopChatSlot"></div>
 
     <div class="feed" id="feedBox" hidden>
       <div class="feedhead">
         <h2 class="feedtitle" data-i18n="feed.head">接下来做什么</h2>
-        <span class="counter" id="counter">0 / 0 件产物</span>
+        <span class="counter" id="counter">完成 0 / 0 步</span>
       </div>
       <p class="taskline"><span data-i18n="feed.task">任务：</span><b id="taskLabel">…</b></p>
       <div class="thinking" id="thinking" hidden>
         <div class="tl" data-step="0"><i></i><span data-i18n="think.0">先看这件事最后要交什么</span></div>
         <div class="tl" data-step="1"><i></i><span data-i18n="think.1">切成一块一块能交出去的东西</span></div>
         <div class="tl" data-step="2"><i></i><span data-i18n="think.2">把第一块压到 2 分钟以内</span></div>
-        <p class="thinknote"><span data-i18n="think.note">模型正在拆，通常 5 到 12 秒，已用</span> <b id="thinkClock">0</b> <span data-i18n="think.noteAfter">秒</span>
+        <p class="thinknote"><span data-i18n="think.note">模型正在拆解，可能需要十几秒，已用</span> <b id="thinkClock">0</b> <span data-i18n="think.noteAfter">秒</span>
           <button type="button" class="escape" id="skipToScript" data-i18n="think.skip">先看预置版本</button>
         </p>
       </div>
@@ -2256,6 +2342,14 @@ html { scroll-padding-bottom: var(--chat-space); }
           <button type="button" class="secondary" id="stuckBtn" data-i18n="btn.stuck">卡住了</button>
         </div>
       </div>
+      <div class="note-prompt" id="notePrompt" hidden>
+        <p><b data-i18n="note.title">完成一步。</b> <span data-i18n="note.sub">要不要留下一句话、笔记或链接？不写也可以，不会自动算成产物。</span></p>
+        <textarea id="noteInput" rows="2" data-i18n-ph="note.placeholder" placeholder="例如：写下了开头一句 / 链接：… / 下一步要查…"></textarea>
+        <div class="note-actions">
+          <button type="button" class="dlg-go" id="noteSave" data-i18n="note.save">保存记录</button>
+          <button type="button" class="ghost" id="noteSkip" data-i18n="note.skip">跳过</button>
+        </div>
+      </div>
       <div class="fold"><span id="foldLeft">一屏只给 3 条</span><span id="foldLabel">其余已折叠</span><button type="button" class="tmicro" id="rebuild" data-i18n="btn.rebuild">整批重拆</button></div>
     </div>
 
@@ -2264,9 +2358,9 @@ html { scroll-padding-bottom: var(--chat-space); }
   <section class="col-record">
     <div class="record">
       <div class="record-head">
-        <b id="sheetTitle">产物记录</b>
+        <b id="sheetTitle">记录</b>
         <em class="pill" id="modelState">模型：待命</em>
-        <div class="stat"><span><span data-i18n="stat.count">产物</span> <em id="statCount">0</em></span><span><span data-i18n="stat.chars">字数</span> <em id="statChars">0</em></span></div>
+        <div class="stat"><span><span data-i18n="stat.count">完成步数</span> <em id="statCount">0</em></span><span><span data-i18n="stat.chars">记录字数</span> <em id="statChars">0</em></span></div>
       </div>
       <div class="rail" id="rail"></div>
       <div class="page">
@@ -2311,11 +2405,11 @@ html { scroll-padding-bottom: var(--chat-space); }
     <button type="button" class="flow-close" id="helpClose" aria-label="关闭" data-i18n-aria="help.close">×</button>
   </div>
   <dl class="help-list">
-    <div><dt data-i18n="help.purposeQ">这个网站用来做什么？</dt><dd data-i18n="help.purposeA">输入一件难开始的事，例如物理实验报告。Unstuck 会把它拆成小动作，每完成一步，右侧就会记录一项产物，进度图也会随之变化。</dd></div>
+    <div><dt data-i18n="help.purposeQ">这个网站用来做什么？</dt><dd data-i18n="help.purposeA">输入一件难开始的事，例如物理实验报告。Unstuck 会把它拆成小动作，完成一步后，你可以选择留下一句话、笔记或链接，右侧才会多一条记录，进度图也会随之变化。</dd></div>
     <div><dt data-i18n="help.filesQ">可以上传什么资料？</dt><dd data-i18n="help.filesA">支持 PDF、Jupyter Notebook、Word（.docx）、PPT（.pptx）、Excel（.xlsx）、PNG、JPG、WebP、GIF、BMP，也支持 TXT、Markdown、CSV、JSON、HTML、RTF 和常见代码文本。单个文件最多 12 MB。PDF 读取前 4 页的文字，扫描件可截图后上传。</dd></div>
     <div><dt data-i18n="help.granQ">步骤精细度是什么？</dt><dd data-i18n="help.granA">粗略通常 3–4 步，标准 5–6 步，细致 7–8 步。越细，每个动作越小。「自定义」会参考你在对话中提出的要求。</dd></div>
     <div><dt data-i18n="help.chatQ">怎样让 AI 调整拆分？</dt><dd id="helpChatDescription">在左下角告诉 AI 你的要求。开始前的近期消息会随拆解一起发送。已有步骤时，可以查看 AI 的建议，再应用到还没开始的步骤。</dd></div>
-    <div><dt data-i18n="help.switchQ">切换任务时会发生什么？</dt><dd data-i18n="help.switchA">每个任务分别保存步骤、产物和对话。切换到另一项任务后，正在运行的计时会继续。</dd></div>
+    <div><dt data-i18n="help.switchQ">切换任务时会发生什么？</dt><dd data-i18n="help.switchA">每个任务分别保存步骤、记录和对话。切换到另一项任务后，正在运行的计时会继续。</dd></div>
     <div><dt data-i18n="help.examples">试一个示例</dt><dd class="help-examples">
       <button type="button" class="chip" data-preset="lab">物理实验报告</button>
       <button type="button" class="chip" data-preset="deck">课堂展示 PPT</button>
@@ -2407,13 +2501,13 @@ html { scroll-padding-bottom: var(--chat-space); }
   /* ---------- step granularity: injected into the system prompt ---------- */
   const GRAN_ZH = {
     coarse: "把任务拆成 3 到 4 步，每步可以稍大，但仍在 2 分钟内完成，每步交出一块完整的东西。",
-    medium: "把任务拆成 5 到 6 步（复杂任务最多 8 步），每步 2 分钟内完成。",
+    medium: "把任务拆成 5 到 6 步，最多 6 步，不要拆成 7 或 8 步；每步 2 分钟内完成。",
     fine:   "把任务拆成 7 到 8 步，每步压到 30 到 60 秒内能完成，颗粒度更细，每步只做一件具体的小事。",
     other:  "按用户自定义的补充要求决定步数与颗粒度；若补充为空，就拆 5 到 6 步，每步 2 分钟内完成。"
   };
   const GRAN_EN = {
     coarse: "Break the task into only 3 to 4 steps. Each may be a bit larger but still finishes within 2 minutes and hands in one complete piece. ",
-    medium: "Break the task into 5 to 6 steps (at most 8 for complex tasks), each under 2 minutes. ",
+    medium: "Break the task into exactly 5 to 6 steps, never 7 or 8, each under 2 minutes. ",
     fine:   "Break the task into 7 to 8 steps, each doable in 30 to 60 seconds, finer-grained, one concrete small action per step. ",
     other:  "Follow the user's custom note to decide the number and granularity of steps; if the note is empty, use 5 to 6 steps, each under 2 minutes. "
   };
@@ -2421,6 +2515,11 @@ html { scroll-padding-bottom: var(--chat-space); }
     if(s.gran === "coarse") return 3;
     if(s.gran === "fine") return 7;
     return 5;
+  }
+  function granMaxSteps(s = state){
+    if(s.gran === "coarse") return 4;
+    if(s.gran === "medium") return 6;
+    return 8;
   }
   function sysBase(language, gran){
     const rules = language === "en" ? GRAN_EN : GRAN_ZH;
@@ -2535,27 +2634,30 @@ html { scroll-padding-bottom: var(--chat-space); }
       "side.paused":"已暂停",
       "side.progress":function(d,n){ return d + " / " + n + " 件"; },"side.done":"已完成",
       "side.aria":"任务列表","side.delete":"删除这条任务","side.confirm":"删除这条任务？删掉的步骤和记录不能恢复。",
-      "btn.auto":"自动演示","btn.cfg":"模型设置","btn.reset":"重来",
+      "btn.auto":"自动演示","btn.cfg":"模型设置","btn.settings":"设置","btn.reset":"清空重来",
+      "note.title":"完成一步。","note.sub":"要不要留下一句话、笔记或链接？不写也可以，不会自动算成产物。","note.placeholder":"例如：写下了开头一句 / 链接：… / 下一步要查…","note.save":"保存记录","note.skip":"跳过","note.saved":"已保存一条记录","note.empty":"先写一句再保存，或者点“跳过”。",
+      "settings.title":"设置","settings.appearance":"外观","settings.modelNote":"不填也能用免密钥通道；填自己的接口后优先走你的模型。","settings.done":"完成",
+      "reset.title":"清空当前任务？","reset.sub":"这会清空当前任务的任务名、步骤、记录和计时，且不能恢复。其他任务不受影响。","reset.cancel":"取消","reset.confirm":"清空当前任务",
       "cfg.url":"接口地址 endpoint","cfg.urlPh":"默认：text.pollinations.ai/openai（免密钥）",
       "cfg.model":"模型 model","cfg.modelPh":"默认：openai",
       "cfg.key":"密钥 key（可选）","cfg.keyPh":"用智谱 / 硅基流动等时填这里",
       "cfg.save":"保存","cfg.clear":"恢复默认",
       "cfg.hint":"免密钥通道每 45 秒只能请求 1 次；配了 key 就不受限。",
       "cfg.saved":"已保存。下一次拆解优先走你配置的接口。","cfg.cleared":"已恢复默认：免密钥通道。",
-      "entry.title":"从这里开始","entry.taskLabel":"任务名称",
+      "entry.title":"哪份作业让你一直没动手？","entry.lede":"写下来，我们帮你找出第一步。","entry.examples":"试试：","entry.taskLabel":"任务名称",
       "chip.lab":"物理实验报告","chip.deck":"课堂展示 PPT","chip.exam":"期末复习",
       "mat.label":"参考资料（可选）",
       "mat.demo":"填一段示例要求","mat.file":"上传资料",
-      "mat.reading":"正在读取…","mat.ocr":"正在识别图片文字…（首次需下载语言包）",
+      "mat.reading":"正在读取…","mat.ocr":"正在准备图片识别…","mat.ocrCore":"正在加载 OCR 引擎","mat.ocrLang":"正在下载中文语言包","mat.ocrInit":"正在初始化识别","mat.ocrWorking":"正在识别文字","mat.ocrGarbled":"识别结果像是乱码，已停止填入。请换一张清晰截图，或直接把文字粘进来。",
       "mat.ocrEmpty":"图片里没识别出文字，换一张更清晰的图，或把要求粘进来。",
       "mat.ocrFail":"图片识别失败，请检查网络后重试，或把关键文字粘进来。",
       "mat.empty":"这个文件里没有读到文字。","mat.ipynbBad":"这个 ipynb 文件无法解析，可能已损坏。",
       "mat.zipFail":"这个 Office 文件读不了，请另存为 PDF 再试。",
       "mat.unsupported":function(x){ return "暂不支持 " + x + " 格式；可先另存为 PDF / txt / docx。"; },
-      "mat.tooBig":"文件太大（上限 12MB），请压缩或只截取需要的部分。","btn.start":"开始拆解",
+      "mat.tooBig":"文件太大（上限 12MB），请压缩或只截取需要的部分。","btn.start":"开始拆解","btn.chooseGran":"选择拆解粒度",
       "help.title":"使用说明","help.close":"关闭",
       "help.purposeQ":"这个网站用来做什么？",
-      "help.purposeA":"输入一件难开始的事，例如物理实验报告。Unstuck 会把它拆成小动作，每完成一步，右侧就会记录一项产物，进度图也会随之变化。",
+      "help.purposeA":"输入一件难开始的事，例如物理实验报告。Unstuck 会把它拆成小动作；完成一步后，你可以选择留下一句话、笔记或链接，右侧才会多一条记录，进度图也会随之变化。",
       "help.filesQ":"可以上传什么资料？",
       "help.filesA":"支持 PDF、Jupyter Notebook（.ipynb）、Word（.docx）、PPT（.pptx）、Excel（.xlsx）、PNG、JPG、WebP、GIF、BMP，也支持 TXT、Markdown、CSV、TSV、JSON、HTML、RTF 和常见代码文本。单个文件最多 12 MB。PDF 读取前 4 页的文字，扫描件可截图后上传。拆解时会参考资料的前 1,200 字。",
       "help.granQ":"步骤精细度是什么？",
@@ -2563,7 +2665,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "help.chatQ":"怎样让 AI 调整拆分？",
       "help.chatA":"在左下角告诉 AI 你的要求。开始前的近期消息会随拆解一起发送。已有步骤时，可以查看 AI 的建议，再应用到还没开始的步骤。",
       "help.chatDesktop":"在「开始拆解」下方的「与AI讨论」里告诉 AI 你的要求。开始前的近期消息会随拆解发送。已有步骤时，可以预览建议，再应用到未开始的步骤。",
-      "help.switchQ":"切换任务时会发生什么？","help.switchA":"每个任务分别保存步骤、产物和对话。切换到另一项任务后，正在运行的计时会继续。",
+      "help.switchQ":"切换任务时会发生什么？","help.switchA":"每个任务分别保存步骤、记录和对话。切换到另一项任务后，正在运行的计时会继续。",
       "help.examples":"试一个示例",
       "gran.label":"步骤精细度","gran.coarse":"粗略","gran.coarseDesc":"3–4 步","gran.medium":"标准","gran.mediumDesc":"5–6 步",
       "gran.fine":"细致","gran.fineDesc":"7–8 步","gran.other":"自定义","gran.otherDesc":"参考对话要求","gran.ask":"先和 AI 聊聊",
@@ -2573,12 +2675,12 @@ html { scroll-padding-bottom: var(--chat-space); }
       "chat.unavailable":"模型暂未回复。这条消息已记下，稍后可以重试。",
       "chat.stale":"任务步骤已有变化，请重新发送调整要求。","chat.applied":"已调整未开始的步骤。",
       "chat.suggested":"我整理了新的步骤建议，确认后就可以应用。",
-      "preset.outputs":"这一步的产物",
+      "preset.deck":"课堂展示 PPT","preset.lab":"物理实验报告","preset.exam":"期末复习","preset.outputs":"这一步的目标产出",
       "preset.check":"对照任务要求，补上一条能检查的内容","preset.checkOut":"一句明确的检查标准",
       "preset.deliver":"写下最后要交的文件名或成果名称","preset.deliverOut":"一个明确的交付名称",
       "feed.head":"接下来做什么","feed.task":"任务：",
       "think.0":"先看这件事最后要交什么","think.1":"切成一块一块能交出去的东西","think.2":"把第一块压到 2 分钟以内",
-      "think.note":"模型正在拆，通常 5 到 12 秒，已用","think.noteAfter":"秒","think.skip":"先看预置版本",
+      "think.note":"模型正在拆解，可能需要十几秒，已用","think.noteAfter":"秒","think.skip":"先看预置版本",
       "live.timer":"正向计时，不倒数","btn.done":"做完了","btn.stuck":"卡住了","btn.rebuild":"整批重拆",
       "iceberg.title":"任务冰山","scene.iceberg":"冰山","scene.candle":"蜡烛","scene.title.candle":"任务蜡烛","iceberg.idle":"等待任务","iceberg.preparing":"正在拆解任务…",
       "iceberg.progress":function(d,n){ return "已完成 " + d + " / " + n + " 步"; },"iceberg.finished":function(d){ return "全部 " + d + " 步已完成"; },
@@ -2589,7 +2691,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "limit.keep":"知道了，继续计时","limit.add2":"＋2 分钟","limit.add5":"＋5 分钟",
       "limit.hint":"这一步是不是有点大？可以点「卡住了」把它拆小一点。","limit.side":"已到目标时长",
       "live.paused":"已暂停，进度已保存","btn.pause":"暂停任务","btn.resume":"继续任务",
-      "stat.count":"产物","stat.chars":"字数",
+      "stat.count":"完成步数","stat.chars":"记录字数",
       "foot.1":"拆解由 WorkBuddy 云模型生成（默认 DeepSeek-V4.1-Flash，通常 2 到 4 秒，免密钥、不限次数）；云模型不可用时依次回落到本地代理与免费通道，全部失败才降级为预置版本，演示不会中断。",
       "foot.2":"数据来源：3 位深度访谈（2 场），34 份问卷，5 款竞品筛选。",
       "status.thinking":"模型：拆解中","status.idle":"模型：待命","status.script":"模型：脚本",
@@ -2597,17 +2699,17 @@ html { scroll-padding-bottom: var(--chat-space); }
       "status.live":function(n){ return "模型：" + (n || "在线"); },
       "status.server":function(m){ return "模型：" + (m || "服务端"); },
       "act.go":"开始这一步","act.swap":"不喜欢，换一个","act.up":"↑ 提前","act.down":"↓ 推后",
-      "act.edit":"我自己改","act.del":"删掉","act.out":"产出",
+      "act.edit":"我自己改","act.del":"删掉","act.out":"目标产出",
       "act.allDone":"全部走完了，纸上有东西了。","act.again":"要不要再来一件？",
       "pip.btn":"悬浮窗","pip.head":"当前任务","pip.none":"还没有开始任务。",
       "pip.hintMain":"回主页面拆一次任务，再回来用悬浮窗。","pip.hintDone":"回主页面看看，或者再来一件事。",
       "pip.start":"开始这一步","pip.done":"做完了","pip.stuck":"卡住了",
       "pip.pause":"暂停","pip.resume":"继续","pip.paused":"已暂停","pip.close":"关闭悬浮窗",
-      "pip.unsupported":"这个浏览器不支持悬浮窗（画中画），请用 Chrome / Edge 116 以上版本打开。","pip.failed":"没能打开悬浮窗，请再点一次按钮试试。","pip.popup":"这个浏览器不支持置顶画中画，已改用普通小窗（不会一直压在最上面）。",
+      "pip.retryPopup":"这个浏览器没能打开置顶小窗。再点一次「悬浮窗」，会用普通小窗打开（不会一直置顶）。","pip.popupBlocked":"浏览器拦截了普通小窗。请允许本站弹出窗口，或换 Chrome / Edge 再试。","pip.unsupported":"这个浏览器不支持悬浮窗（画中画），请用 Chrome / Edge 116 以上版本打开。","pip.failed":"没能打开悬浮窗，请再点一次按钮试试。","pip.popup":"这个浏览器不支持置顶画中画，已改用普通小窗（不会一直压在最上面）。",
       "pip.progress":function(d,n){ return d + " / " + n + " 步"; },
       "act.doing":"正在做…","act.rebuilding":"重新计时",
       "act.paused":"这一步已暂停",
-      "meta.counter":function(d,n){ return d + " / " + n + " 件产物"; },
+      "meta.counter":function(d,n){ return "完成 " + d + " / " + n + " 步"; },
       "meta.foldLeft":function(n,shown){ return "共 " + n + " 步，一屏给 " + shown + " 条"; },
       "meta.foldLabel":function(n){ return "其余 " + n + " 条已折叠"; },
       "meta.slots":function(n){ return "按资料列出的小节 " + n + " 项，完成一步填一项"; },
@@ -2631,12 +2733,12 @@ html { scroll-padding-bottom: var(--chat-space); }
       "blk.range":function(a,b){ return a + " → " + b; },
       "flash.fileOk":function(n,c){ return "已读入 " + n + "，共 " + c + " 字，超出部分只取前 4000 字。"; },
       "flash.fileFail":function(m){ return "读不了这个文件：" + m; },
-      "sheet.draft":"产物记录","sheet.completed":"已完成步骤",
-      "page.subDone":function(n,c){ return "已经能交出去的部分：" + n + " 块，" + c + " 字。"; },
-      "strip.done":function(n,c,tm){ return n + " 件产物，" + c + " 字，用时 " + tm + "。没有写过一个计划。"; },
+      "sheet.draft":"记录","sheet.completed":"已完成步骤",
+      "page.subDone":function(n,c){ return "已完成 " + n + " 步，记下 " + c + " 字。"; },
+      "strip.done":function(n,c,tm){ return n + " 步都完成了，记下 " + c + " 字，用时 " + tm + "。"; },
       "mat.count":function(n){ return n + " 字"; },
       "fold.syncing":function(n){ return "正在同步后面 " + n + " 步…"; },
-      "feed.counter0":"0 / 0 件产物","fold.leftIdle":"一屏只给 3 条","fold.rightIdle":"其余已折叠",
+      "feed.counter0":"完成 0 / 0 步","fold.leftIdle":"一屏只给 3 条","fold.rightIdle":"其余已折叠",
       "sheet.v1":"，第一版","out.none":"一点进展","out.some":"有了一点进展",
       "stuck.prefix":"只做 30 秒：","stuck.out":"哪怕只多一句，也算","auto.task":"物理实验报告",
       "stuck.title":"这一步卡在哪了？","stuck.sub":"说清楚原因，我把这一步拆成几个更小的动作，照着做就能往下走。",
@@ -2652,27 +2754,30 @@ html { scroll-padding-bottom: var(--chat-space); }
       "side.paused":"paused",
       "side.progress":function(d,n){ return d + " / " + n + " done"; },"side.done":"finished",
       "side.aria":"Task list","side.delete":"Delete this task","side.confirm":"Delete this task? Its steps and record cannot be recovered.",
-      "btn.auto":"Auto demo","btn.cfg":"Model settings","btn.reset":"Restart",
+      "btn.auto":"Auto demo","btn.cfg":"Model settings","btn.settings":"Settings","btn.reset":"Clear and restart",
+      "note.title":"Step complete.","note.sub":"Leave a sentence, note, or link if you want. Nothing is counted as an output automatically.","note.placeholder":"e.g. wrote the first sentence / link: … / next I need to check…","note.save":"Save note","note.skip":"Skip","note.saved":"Note saved","note.empty":"Write something first, or choose Skip.",
+      "settings.title":"Settings","settings.appearance":"Appearance","settings.modelNote":"Leave blank to use the keyless channel; your own endpoint is tried first once configured.","settings.done":"Done",
+      "reset.title":"Clear this task?","reset.sub":"This clears the current task name, steps, notes and timer. It cannot be undone. Other tasks are not affected.","reset.cancel":"Cancel","reset.confirm":"Clear this task",
       "cfg.url":"Endpoint","cfg.urlPh":"default: text.pollinations.ai/openai (no key)",
       "cfg.model":"Model","cfg.modelPh":"default: openai",
       "cfg.key":"Key (optional)","cfg.keyPh":"for Zhipu / SiliconFlow and similar",
       "cfg.save":"Save","cfg.clear":"Reset to default",
       "cfg.hint":"The free channel allows one request every 45 seconds; a key removes the limit.",
       "cfg.saved":"Saved. The next breakdown will try your endpoint first.","cfg.cleared":"Back to default: the free channel.",
-      "entry.title":"Where to begin","entry.taskLabel":"Task name",
+      "entry.title":"Which assignment have you been avoiding?","entry.lede":"Write it down and we'll find your first step.","entry.examples":"Try:","entry.taskLabel":"Task name",
       "chip.lab":"Physics lab report","chip.deck":"Class presentation","chip.exam":"Exam revision",
       "mat.label":"Reference material (optional)",
       "mat.demo":"Fill a sample brief","mat.file":"Upload material",
-      "mat.reading":"Reading…","mat.ocr":"Reading the image… (first run downloads a language pack)",
+      "mat.reading":"Reading…","mat.ocr":"Preparing image recognition…","mat.ocrCore":"Loading OCR engine","mat.ocrLang":"Downloading Chinese language pack","mat.ocrInit":"Initializing recognition","mat.ocrWorking":"Recognizing text","mat.ocrGarbled":"The result looks garbled, so it was not inserted. Try a sharper screenshot, or paste the text instead.",
       "mat.ocrEmpty":"No text found in this image. Try a sharper image, or paste the key text.",
       "mat.ocrFail":"Image recognition failed. Check the network and try again, or paste the key text.",
       "mat.empty":"No text could be read from this file.","mat.ipynbBad":"This ipynb file cannot be parsed; it may be damaged.",
       "mat.zipFail":"This Office file could not be read. Save it as PDF and try again.",
       "mat.unsupported":function(x){ return "This format is not supported yet: " + x + ". Save it as PDF / txt / docx first."; },
-      "mat.tooBig":"This file is too large (12MB limit). Compress it or extract only the part you need.","btn.start":"Break into steps",
+      "mat.tooBig":"This file is too large (12MB limit). Compress it or extract only the part you need.","btn.start":"Break into steps","btn.chooseGran":"Choose step detail",
       "help.title":"How to use Unstuck","help.close":"Close",
       "help.purposeQ":"What is this website for?",
-      "help.purposeA":"Enter something hard to start, such as a physics lab report. Unstuck turns it into small actions. Every finished step adds a record on the right and changes the progress scene.",
+      "help.purposeA":"Enter something hard to start, such as a physics lab report. Unstuck turns it into small actions. After a step, you can optionally leave a sentence, note, or link; only then does a record appear on the right and the progress scene move.",
       "help.filesQ":"Which files can I upload?",
       "help.filesA":"Upload PDF, Jupyter Notebook (.ipynb), Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PNG, JPG, WebP, GIF, BMP, or text and code files such as TXT, Markdown, CSV, TSV, JSON, HTML and RTF. The limit is 12 MB per file. PDFs are read from the text on their first 4 pages. A screenshot can be uploaded for a scanned page. The first 1,200 characters of reference material guide the breakdown.",
       "help.granQ":"What does step detail mean?",
@@ -2680,7 +2785,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "help.chatQ":"How can I ask AI to adjust the steps?",
       "help.chatA":"Tell the assistant what you need in the bottom-left chat. Recent messages you send before starting carry into the breakdown. Once steps exist, you can review a suggestion and apply it to the steps you have yet to start.",
       "help.chatDesktop":"Tell AI what you need in Discuss with AI beneath Break into steps. Recent messages carry into the breakdown. Once steps exist, you can review a suggestion and apply it to the steps you have yet to start.",
-      "help.switchQ":"What happens when I switch tasks?","help.switchA":"Each task keeps its own steps, outputs and conversation. A running timer continues when you switch tasks.",
+      "help.switchQ":"What happens when I switch tasks?","help.switchA":"Each task keeps its own steps, notes and conversation. A running timer continues when you switch tasks.",
       "help.examples":"Try an example",
       "gran.label":"Step detail","gran.coarse":"Coarse","gran.coarseDesc":"3–4 steps","gran.medium":"Standard","gran.mediumDesc":"5–6 steps",
       "gran.fine":"Fine","gran.fineDesc":"7–8 steps","gran.other":"Custom","gran.otherDesc":"Use your chat requests","gran.ask":"Talk to AI first",
@@ -2690,12 +2795,12 @@ html { scroll-padding-bottom: var(--chat-space); }
       "chat.unavailable":"The model did not reply. Your message is saved and you can try again.",
       "chat.stale":"The task steps have changed. Ask again for an updated suggestion.","chat.applied":"Updated the steps you have yet to start.",
       "chat.suggested":"I’ve drafted updated steps for you to review and apply.",
-      "preset.outputs":"Outputs for this step",
+      "preset.deck":"Class presentation deck","preset.lab":"Physics lab report","preset.exam":"Final exam review","preset.outputs":"Outputs for this step",
       "preset.check":"Add one detail you can check against the task requirements","preset.checkOut":"One clear check",
       "preset.deliver":"Write the name of the file or output you need to hand in","preset.deliverOut":"One clear deliverable name",
       "feed.head":"What to do next","feed.task":"Task:",
       "think.0":"First: what has to be handed in","think.1":"Cut it into pieces you can hand in","think.2":"Squeeze the first piece under 2 minutes",
-      "think.note":"The model is breaking it down, usually 5 to 12 seconds, elapsed","think.noteAfter":"s","think.skip":"See the preset version",
+      "think.note":"The model is breaking it down. This can take a little while. Elapsed","think.noteAfter":"s","think.skip":"See the preset version",
       "live.timer":"counts up, never down","btn.done":"Done","btn.stuck":"Stuck","btn.rebuild":"Re-break all",
       "iceberg.title":"Task iceberg","scene.iceberg":"Iceberg","scene.candle":"Candle","scene.title.candle":"Task candle","iceberg.idle":"Waiting for a task","iceberg.preparing":"Breaking down your task…",
       "iceberg.progress":function(d,n){ return d + " of " + n + " steps complete"; },"iceberg.finished":function(d){ return "All " + d + " steps done"; },
@@ -2706,7 +2811,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "limit.keep":"Got it, keep timing","limit.add2":"+2 min","limit.add5":"+5 min",
       "limit.hint":"Is this step too big? Tap Stuck to make it smaller.","limit.side":"target reached",
       "live.paused":"Paused — progress saved","btn.pause":"Pause task","btn.resume":"Resume task",
-      "stat.count":"outputs","stat.chars":"words",
+      "stat.count":"Steps done","stat.chars":"Note words",
       "foot.1":"Breakdowns come from the WorkBuddy cloud model (DeepSeek-V4.1-Flash by default, usually 2 to 4 seconds, keyless and not rate-limited); if it is unavailable it falls back to the local proxy and then the free channel, and only degrades to the preset version when everything fails, so the demo never breaks.",
       "foot.2":"Based on 3 in-depth interviews (2 sessions), 34 questionnaires and 5 competitors screened.",
       "status.thinking":"Model: breaking down","status.idle":"Model: idle","status.script":"Model: script",
@@ -2714,17 +2819,17 @@ html { scroll-padding-bottom: var(--chat-space); }
       "status.live":function(n){ return "Model: " + (n || "online"); },
       "status.server":function(m){ return "Model: " + (m || "server"); },
       "act.go":"Start this step","act.swap":"Don't like it, swap","act.up":"↑ Earlier","act.down":"↓ Later",
-      "act.edit":"Edit it","act.del":"Delete","act.out":"Output",
+      "act.edit":"Edit it","act.del":"Delete","act.out":"Goal",
       "act.allDone":"All steps cleared. There is something on the page now.","act.again":"Go again?",
       "pip.btn":"Pop out","pip.head":"Current task","pip.none":"No task yet.",
       "pip.hintMain":"Break a task down on the main page, then come back to this window.","pip.hintDone":"Back to the main page, or start another.",
       "pip.start":"Start this step","pip.done":"Done","pip.stuck":"Stuck",
       "pip.pause":"Pause","pip.resume":"Resume","pip.paused":"Paused","pip.close":"Close window",
-      "pip.unsupported":"This browser does not support the pop-out window. Use Chrome / Edge 116 or newer.","pip.failed":"Could not open the pop-out window. Click the button again.","pip.popup":"This browser has no always-on-top pop-out, so a normal small window is used instead.",
+      "pip.retryPopup":"This browser could not open the always-on-top window. Click Pop out again to use a normal small window instead (not always on top).","pip.popupBlocked":"The browser blocked the small window. Allow pop-ups for this site, or try Chrome / Edge.","pip.unsupported":"This browser does not support the pop-out window. Use Chrome / Edge 116 or newer.","pip.failed":"Could not open the pop-out window. Click the button again.","pip.popup":"This browser has no always-on-top pop-out, so a normal small window is used instead.",
       "pip.progress":function(d,n){ return d + " / " + n + " steps"; },
       "act.doing":"Working…","act.rebuilding":"Restart timer",
       "act.paused":"This step is paused",
-      "meta.counter":function(d,n){ return d + " / " + n + " outputs"; },
+      "meta.counter":function(d,n){ return d + " / " + n + " steps done"; },
       "meta.foldLeft":function(n,shown){ return n + " steps, " + shown + " on screen"; },
       "meta.foldLabel":function(n){ return n + " more folded"; },
       "meta.slots":function(n){ return "Sections from your material: " + n + " items, one per finished step"; },
@@ -2748,12 +2853,12 @@ html { scroll-padding-bottom: var(--chat-space); }
       "blk.range":function(a,b){ return a + " → " + b; },
       "flash.fileOk":function(n,c){ return "Read " + n + ", " + c + " characters; only the first 4000 are used."; },
       "flash.fileFail":function(m){ return "Cannot read this file: " + m; },
-      "sheet.draft":"Outputs","sheet.completed":"Completed steps",
-      "page.subDone":function(n,c){ return "Ready to hand in: " + n + " blocks, " + c + " words."; },
-      "strip.done":function(n,c,tm){ return n + " outputs, " + c + " words, " + tm + ". No plan was ever written."; },
+      "sheet.draft":"Notes","sheet.completed":"Completed steps",
+      "page.subDone":function(n,c){ return n + " step(s) done, " + c + " words noted."; },
+      "strip.done":function(n,c,tm){ return "All " + n + " steps done, " + c + " words noted, " + tm + "."; },
       "mat.count":function(n){ return n + " characters"; },
       "fold.syncing":function(n){ return "Syncing the next " + n + " steps…"; },
-      "feed.counter0":"0 / 0 outputs","fold.leftIdle":"3 cards on screen","fold.rightIdle":"the rest folded",
+      "feed.counter0":"0 / 0 steps done","fold.leftIdle":"3 cards on screen","fold.rightIdle":"the rest folded",
       "sheet.v1":", v1","out.none":"a bit of progress","out.some":"some progress",
       "stuck.prefix":"Just 30 seconds: ","stuck.out":"Even one more sentence counts","auto.task":"Physics lab report",
       "stuck.title":"Where are you stuck?","stuck.sub":"Tell me why, and I'll split this step into smaller actions you can just follow.",
@@ -3054,6 +3159,22 @@ html { scroll-padding-bottom: var(--chat-space); }
     return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
       return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
     });
+  }
+  function renderMath(root){
+    if(!root || typeof window.renderMathInElement !== "function") return;
+    try{
+      window.renderMathInElement(root, {
+        delimiters: [
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true },
+          { left: "$$", right: "$$", display: true }
+        ],
+        throwOnError: false,
+        strict: false,
+        trust: false,
+        ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"]
+      });
+    }catch(e){}
   }
   const DEMO_MATERIAL_EN = [
     "Physics Lab Report requirements (20% of the final grade)",
@@ -3372,6 +3493,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       return { t:a[0], out:a[1], sec:a[2], done:false, block:cloneBlock(p.blocks[i]) || { kind:"out", text:a[1] } };
     });
     if(!fullDemo) s.actions = fitPreset(s.actions, granStepCount(s));
+    s.demo = !!fullDemo;
     s.blocks = [];
     s.started = true;
     s.status = "ready";
@@ -3410,7 +3532,9 @@ html { scroll-padding-bottom: var(--chat-space); }
   function applyModel(s, task, items){
     s.task = task;
     s.sheet = task + t("sheet.v1");
-    s.actions = items.map(modelAction);
+    // Never let a "standard 5-6" choice silently turn into 7-8 steps.
+    s.actions = items.slice(0, granMaxSteps(s)).map(modelAction);
+    s.demo = false;
     s.blocks = [];
     s.done = 0;
     s.started = true;
@@ -3443,6 +3567,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
 
   function begin(task){
+    dismissNotePrompt();
     if(matBusy && state === matBusyOwner){ flash(t("mat.reading")); return; }
     const s = state;
     const runId = (s.runId || 0) + 1;
@@ -3549,7 +3674,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     if(!el) return;
     el.classList.add("filled");
     const body = el.querySelector(".sbody");
-    if(body){ body.innerHTML = blockHTML(block); }
+    if(body){ body.innerHTML = blockHTML(block); renderMath(body); }
     $("#emptyHint").style.display = "none";
   }
 
@@ -3670,6 +3795,7 @@ html { scroll-padding-bottom: var(--chat-space); }
 
   function switchSession(id){
     if(id === state.id) return;
+    dismissNotePrompt();
     saveSessions();
     const next = sessions.filter(function(s){ return s.id === id; })[0];
     if(!next) return;
@@ -3681,6 +3807,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
 
   function newSession(){
+    dismissNotePrompt();
     const pristine = !state.started && !state.task && !state.material && !state.actions.length && !state.chat.length;
     // Reuse the current empty task only when it is already in the selected group.
     if(pristine && state.groupId === (activeGroupId || "")){
@@ -3832,6 +3959,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
 
   function newSessionInGroup(gid){
+    dismissNotePrompt();
     saveSessions();
     const targetGroup = findGroup(gid);
     if(targetGroup && targetGroup.collapsed){
@@ -4055,6 +4183,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     syncMatCount();
 
     if(!started){
+      dismissNotePrompt();
       $("#thinking").hidden = true;
       $("#actList").innerHTML = "";
       $("#taskLabel").textContent = "";
@@ -4254,6 +4383,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     $("#counter").textContent = t("meta.counter", state.done, state.actions.length);
     $("#foldLeft").textContent = t("meta.foldLeft", state.actions.length, 3);
     $("#foldLabel").textContent = t("meta.foldLabel", Math.max(0, state.actions.filter(function(a){return !a.done;}).length - 3));
+    renderMath(list);
     renderRail();
     renderLive();
     if(chatProposals.has(state)) renderChat();
@@ -4349,11 +4479,11 @@ html { scroll-padding-bottom: var(--chat-space); }
     if(LANG === "en"){
       if(/table|matrix|list|sheet/i.test(s)) return { t:"Draw only the table header, leave the rows empty", out:"an empty table header" };
       if(/write|copy|calc|draft|edit|summar/i.test(s)) return { t:"Write only the first sentence of this section, a bad one is fine", out:"one sentence holding the place" };
-      return { t:"Do only a third of this step, wherever it lands", out:"a small piece, but not zero" };
+      return { t:"Open the file this step needs, copy the first requirement into your document, then stop", out:"the first requirement copied down" };
     }
     if(/表|矩阵|清单/.test(s)) return { t:"只画表格的表头，数据先空着", out:"一张空表头" };
     if(/写|抄|算|改|整理/.test(s)) return { t:"只写这一节的第一句，允许很烂", out:"一句先占住位置的话" };
-    return { t:"只做这一步的三分之一，做到哪算哪", out:"一小块，但不再是零" };
+    return { t:"打开这一步要用的文件，把题目要求的第一行抄进文档，然后停", out:"题目要求的第一行" };
   }
 
   async function swapStep(i){
@@ -4602,6 +4732,8 @@ html { scroll-padding-bottom: var(--chat-space); }
     }
     $("#chatStatus").textContent = chatRequests.has(s) ? t("chat.waiting") : "";
     updateChatSend();
+    renderMath(log);
+    renderMath($("#chatProposalSteps"));
     const history = $("#chatHistory");
     if(!history.hidden) history.scrollTop = history.scrollHeight;
   }
@@ -4733,6 +4865,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
 
   function startStep(i){
+    dismissNotePrompt();
     const a = state.actions[i];
     if(!a || a.done || state.running) return;
     if(state.paused){ if(state.cursor === i) resumeTask(); return; }
@@ -4849,24 +4982,12 @@ html { scroll-padding-bottom: var(--chat-space); }
     if(!a.startedAt) a.startedAt = now - dur * 1000;
     a.duration = dur;
     a.finishedAt = now;
-    if(!a.block) a.block = { kind:"out", tag:a.t, text:(a.out || t("out.none")) };
-    a.block.startedAt = a.startedAt;
-    a.block.finishedAt = now;
-    a.block.elapsed = dur;
     state.elapsed = dur;
     a.done = true;
     state.done++;
-    state.blocks.push(a.block);
-    if(state.outline.length){
-      if(a.block.kind === "file"){
-        $("#blocks").hidden = false;
-        renderBlock(a.block);
-      }else if(state.slotCursor < state.outline.length){
-        fillSlot(state.slotCursor, a.block);
-        state.slotCursor++;
-      }
-    }else{
-      renderBlock(a.block);
+    if(state.demo && a.block){
+      // The auto demo uses scripted sample blocks; normal tasks do not.
+      state.blocks.push(a.block);
     }
     beep(720, 0.12); beep(980, 0.15, 0.09);
     $("#live").classList.remove("on");
@@ -4876,6 +4997,8 @@ html { scroll-padding-bottom: var(--chat-space); }
     scheduleSave();
     if(state.done >= state.actions.length){ finishAll(); }
     else { renderActions(); }
+    renderRecord();
+    if(!state.demo) showNotePrompt(a);
     playCompletionScene();
   }
 
@@ -4911,21 +5034,22 @@ html { scroll-padding-bottom: var(--chat-space); }
     const v = localVariant(a.t);
     const out = [{ t:v.t, out:v.out, sec:45 }];
     if(LANG === "en"){
-      out.push({ t:"Write only the first line or heading, even if it is rough", out:"one line down", sec:30 });
-      out.push({ t:"Name the three things this step needs, as a short list", out:"a three-item list", sec:45 });
-      out.push({ t:"Do the first item on that list", out:"one small thing done", sec:45 });
-      out.push({ t:"Write one sentence describing what is now on the page", out:"one sentence of progress", sec:45 });
-      out.push({ t:"Stop here and mark this step as done", out:"this step finished", sec:30 });
+      out.push({ t:"Open the assignment file and copy its first requirement into your document", out:"the first requirement copied", sec:30 });
+      out.push({ t:"Write the heading of the first section, even if it is rough", out:"one heading", sec:30 });
+      out.push({ t:"Copy the formula, number, or source you need for this step next to that heading", out:"one formula, number, or source", sec:45 });
+      out.push({ t:"Write only the first sentence or first answer, then stop", out:"one sentence or one answer", sec:45 });
+      out.push({ t:"Mark this step as done and move on", out:"this step finished", sec:30 });
     }else{
-      out.push({ t:"只写这一节的第一行标题，写得糙也没关系", out:"一行标题", sec:30 });
-      out.push({ t:"把这一步需要的三样东西列成清单", out:"三条清单", sec:45 });
-      out.push({ t:"照着清单做完最上面的那一件", out:"一件已完成的小事", sec:45 });
-      out.push({ t:"看看纸上现在多了什么，写一句说明", out:"一句进展说明", sec:45 });
-      out.push({ t:"到这里就停，把这一步标记完成", out:"这一步完成", sec:30 });
+      out.push({ t:"打开作业文件，把题目要求的第一行抄进文档", out:"题目要求的第一行", sec:30 });
+      out.push({ t:"写下这一节的第一行标题，写得糙也没关系", out:"一行标题", sec:30 });
+      out.push({ t:"把这一步要用的公式、数据或资料，抄到标题下面", out:"一条公式、一组数据或一条资料", sec:45 });
+      out.push({ t:"只写第一句话，或者只答第一问，写完就停", out:"一句话或第一问的答案", sec:45 });
+      out.push({ t:"把这一步标记完成，进入下一步", out:"这一步完成", sec:30 });
     }
     return out.slice(0, Math.max(2, n));
   }
   async function splitStuck(){
+    dismissNotePrompt();
     const reason = ($("#stuckReason").value || "").trim();
     const i = state.cursor;
     const a = state.actions[i];
@@ -4945,7 +5069,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "What this step should produce: " + (a.out || ""),
       "Why the user is stuck: " + (reason || "not specified"),
       custom ? "Extra instruction from the user: " + custom : "",
-      "Rules: each action finishes within 2 minutes, needs no judgement, and leaves something concrete on paper or in a file. Never write 'open / prepare / organise / review'.",
+      "Rules: each action finishes within 2 minutes and leaves something concrete on paper or in a file. Every action must name a visible object and a physical verb (open which file, write which sentence, copy which formula, fill which number). Never write vague advice such as 'do a third of it', 'start somewhere', 'prepare', 'organise', 'review', or 'think about it'.",
       "Output only a JSON object: {\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":60}]}"
     ].filter(Boolean).join("\n") : [
       "用户在这一步卡住了，请把这一步单独拆成 " + n + " 个更小的动作。",
@@ -4954,7 +5078,7 @@ html { scroll-padding-bottom: var(--chat-space); }
       "这一步原本要产出：" + (a.out || ""),
       "用户说卡住的原因：" + (reason || "没有说明"),
       custom ? "用户的额外要求：" + custom : "",
-      "要求：每个动作 2 分钟内完成、不需要任何判断、做完后纸上或文件里多出具体的东西；不要写“打开/准备/整理/查看”。",
+      "要求：每个动作 2 分钟内完成，做完后纸上或文件里多出具体的东西。每条必须写清一个可见对象和一个动作：打开哪个文件、写哪一句、抄哪个公式、填哪个数字。禁止写“只做三分之一、做到哪算哪、先开始、准备、整理、查看、想一想”这类抽象建议。",
       "只输出 JSON 对象：{\"steps\":[{\"t\":\"\",\"out\":\"\",\"sec\":60}]}"
     ].filter(Boolean).join("\n");
 
@@ -5040,6 +5164,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     el.className = "blk";
     el.innerHTML = blockHTML(b);
     box.appendChild(el);
+    renderMath(box);
     $("#emptyHint").style.display = "none";
   }
 
@@ -5107,7 +5232,54 @@ html { scroll-padding-bottom: var(--chat-space); }
     scheduleSave();
   }
 
+  let noteAction = null;
+  function showNotePrompt(a){
+    noteAction = a;
+    const box = $("#notePrompt");
+    if(!box) return;
+    const input = $("#noteInput");
+    if(input) input.value = "";
+    box.hidden = false;
+    const save = $("#noteSave");
+    if(save) save.disabled = false;
+    setTimeout(function(){ const el = $("#noteInput"); if(el) el.focus(); }, 0);
+  }
+  function dismissNotePrompt(){
+    noteAction = null;
+    const box = $("#notePrompt");
+    if(box) box.hidden = true;
+    const input = $("#noteInput");
+    if(input) input.value = "";
+  }
+  function saveNote(){
+    const a = noteAction;
+    const input = $("#noteInput");
+    if(!a || !input) { dismissNotePrompt(); return; }
+    const text = String(input.value || "").trim();
+    if(!text){ flash(t("note.empty")); input.focus(); return; }
+    const block = { kind:"out", tag:a.t, text:text, savedAt:Date.now() };
+    a.block = block;
+    state.blocks.push(block);
+    if(state.outline.length && state.slotCursor < state.outline.length){
+      fillSlot(state.slotCursor, block);
+      state.slotCursor++;
+    }else{
+      renderBlock(block);
+    }
+    dismissNotePrompt();
+    updateStats();
+    if(state.done >= state.actions.length){
+      const strip = $("#doneStrip");
+      strip.textContent = t("strip.done", state.actions.length, $("#statChars").textContent, fmt(totalDuration(state)));
+      strip.classList.add("on");
+    }
+    renderSessionList();
+    scheduleSave();
+    flash(t("note.saved"));
+    beep(620, 0.1);
+  }
   function resetAll(){
+    dismissNotePrompt();
     const s = state;
     cancelAuto(s);
     s.cancelled = true;
@@ -5131,6 +5303,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     s.outline = [];
     s.slotCursor = 0;
     s.started = false;
+    s.demo = false;
     s.status = "draft";
     s.statusKind = "idle";
     s.statusNote = "";
@@ -5152,7 +5325,8 @@ html { scroll-padding-bottom: var(--chat-space); }
   });
 
   function startExample(){
-    $("#helpDlg").close();
+    const help = $("#helpDlg");
+    if(help && help.open) help.close();
     if(state.started || state.task || state.material || state.chat.length) newSession();
     return !state.started;
   }
@@ -5402,18 +5576,36 @@ html { scroll-padding-bottom: var(--chat-space); }
       onStatus(t("mat.ocr"));
       const mod = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
       const T = mod.default || mod;
+      const stageNames = {
+        "loading tesseract core": "mat.ocrCore",
+        "initializing tesseract": "mat.ocrInit",
+        "loading language traineddata": "mat.ocrLang",
+        "initializing api": "mat.ocrInit",
+        "recognizing text": "mat.ocrWorking"
+      };
       worker = await T.createWorker(["chi_sim", "eng"], 1, {
         langPath: "https://tessdata.projectnaptha.com/4.0.0_fast",
         logger: function(m){
-          if(m && m.status === "recognizing text" && m.progress){
-            onStatus(t("mat.ocr") + " " + Math.round(m.progress * 100) + "%");
-          }
+          if(!m) return;
+          const key = stageNames[m.status];
+          if(!key) return;
+          const pct = (typeof m.progress === "number") ? " " + Math.max(0, Math.min(100, Math.round(m.progress * 100))) + "%" : "";
+          onStatus(t(key) + pct);
         }
       });
+      try{ await worker.setParameters({ tessedit_pageseg_mode: "3", preserve_interword_spaces: "1" }); }catch(e){}
       const r = await worker.recognize(file);
-      return String((r && r.data && r.data.text) || "")
+      const cleaned = String((r && r.data && r.data.text) || "")
+        .replace(/\uFFFD/g, "")
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
         .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      if(!cleaned) throw new Error(t("mat.ocrEmpty"));
+      const good = (cleaned.match(/[\u4e00-\u9fffA-Za-z0-9]/g) || []).length;
+      const bad = (cleaned.match(/[^\u4e00-\u9fffA-Za-z0-9\s\p{P}\p{S}]/gu) || []).length;
+      if(good < 2 || bad > good * 0.35) throw new Error(t("mat.ocrGarbled"));
+      return cleaned;
     }catch(e){
+      if(e && (e.message === t("mat.ocrEmpty") || e.message === t("mat.ocrGarbled"))) throw e;
       throw new Error(t("mat.ocrFail"));
     }finally{
       if(worker){
@@ -5808,19 +6000,29 @@ html { scroll-padding-bottom: var(--chat-space); }
     }catch(e){ return null; }
     return w;
   }
+  let pipForcePopup = false;
   async function openPip(){
     if(pipWin && !pipWin.closed){ pipWin.focus(); return; }
     let win = null, viaPip = false;
-    if(pipAvailable()){
+    const wantedPopup = pipForcePopup;
+    if(pipForcePopup){
+      pipForcePopup = false;
+      win = pipOpenPopup();
+    }else if(pipAvailable()){
       try{
         win = await window.documentPictureInPicture.requestWindow({ width: 340, height: 268 });
         viaPip = true;
-      }catch(e){ win = null; }
-    }
-    if(!win){
+      }catch(e){
+        // A failed PiP request consumes the click, so a popup cannot be opened in this turn.
+        // Remember it and let the next click open the normal-window fallback synchronously.
+        pipForcePopup = true;
+        flash(t("pip.retryPopup"));
+        return;
+      }
+    }else{
       win = pipOpenPopup();
-      if(!win){ flash(t("pip.unsupported")); return; }
     }
+    if(!win){ flash(t(wantedPopup ? "pip.popupBlocked" : "pip.unsupported")); return; }
     pipWin = win;
     if(!viaPip) flash(t("pip.popup"));
     pipCopyStyles();
@@ -5849,8 +6051,13 @@ html { scroll-padding-bottom: var(--chat-space); }
   $("#stuckCancel").addEventListener("click", cancelStuckDlg);
   $("#stuckOk").addEventListener("click", function(){ splitStuck(); });
   $("#stuckDlg").addEventListener("click", function(e){ if(e.target === $("#stuckDlg")) cancelStuckDlg(); });
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeStuckDlg(); closeMenu(); } });
-  $("#resetBtn").addEventListener("click", resetAll);
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeStuckDlg(); closeMenu(); const sd = $("#settingsDlg"); if(sd && sd.open) sd.close(); const rd = $("#resetDlg"); if(rd) rd.hidden = true; } });
+  $("#noteSave").addEventListener("click", saveNote);
+  $("#noteSkip").addEventListener("click", dismissNotePrompt);
+  $("#resetBtn").addEventListener("click", function(){ $("#resetDlg").hidden = false; });
+  $("#resetCancel").addEventListener("click", function(){ $("#resetDlg").hidden = true; });
+  $("#resetConfirm").addEventListener("click", function(){ $("#resetDlg").hidden = true; resetAll(); });
+  $("#resetDlg").addEventListener("click", function(e){ if(e.target === $("#resetDlg")) $("#resetDlg").hidden = true; });
 
   $$(".lang-opt").forEach(function(b){
     b.addEventListener("click", function(){
@@ -5879,13 +6086,20 @@ html { scroll-padding-bottom: var(--chat-space); }
     if(soundOn) beep(600, 0.1);
   });
 
-  $("#cfgBtn").addEventListener("click", function(){
-    const p = $("#cfgPanel"), cfg = readCfg();
+  function fillCfgForm(){
+    const cfg = readCfg();
     $("#cfgUrl").value = cfg.url || "";
     $("#cfgModel").value = cfg.model || "";
     $("#cfgKey").value = cfg.key || "";
-    p.hidden = !p.hidden;
+  }
+  const settingsDlg = $("#settingsDlg");
+  $("#settingsBtn").addEventListener("click", function(){
+    fillCfgForm();
+    if(!settingsDlg.open) settingsDlg.showModal();
   });
+  $("#settingsClose").addEventListener("click", function(){ settingsDlg.close(); });
+  $("#settingsDone").addEventListener("click", function(){ settingsDlg.close(); });
+  settingsDlg.addEventListener("click", function(e){ if(e.target === settingsDlg) settingsDlg.close(); });
   $("#cfgSave").addEventListener("click", function(){
     const cfg = { url:$("#cfgUrl").value.trim(), model:$("#cfgModel").value.trim(), key:$("#cfgKey").value.trim() };
     if(!cfg.url && !cfg.model && !cfg.key) localStorage.removeItem("uc_cfg_v1");
@@ -6053,8 +6267,8 @@ html { scroll-padding-bottom: var(--chat-space); }
         img.src = url;
       });
     }
-    $("#themeBtn").addEventListener("click", () => openDialog("#themeDialog"));
-    $("#backgroundBtn").addEventListener("click", () => openDialog("#backgroundDialog"));
+    $("#themeBtn").addEventListener("click", () => { const sd = $("#settingsDlg"); if(sd.open) sd.close(); openDialog("#themeDialog"); });
+    $("#backgroundBtn").addEventListener("click", () => { const sd = $("#settingsDlg"); if(sd.open) sd.close(); openDialog("#backgroundDialog"); });
     document.querySelectorAll(".appearance-dialog").forEach(function(dialog){
       dialog.querySelectorAll("[data-appearance-close]").forEach(function(button){ button.addEventListener("click", () => dialog.close()); });
       dialog.addEventListener("click", function(e){
@@ -6097,6 +6311,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     new MutationObserver(translate).observe(root, { attributes:true, attributeFilter:["lang"] });
   }
 
+  window.addEventListener("load", function(){ renderMath(document.body); });
   applyLang();
   initAppearance();
   if(state.status === "draft") setStatus("idle");
