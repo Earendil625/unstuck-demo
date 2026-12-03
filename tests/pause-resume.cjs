@@ -11,7 +11,7 @@ const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const originTime = Date.parse('2026-11-28T08:00:00Z');
 
-function app(t, saved = {}) {
+function app(t, saved = {}, respond) {
   const dom = new JSDOM(html, {
     url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true
   });
@@ -20,6 +20,10 @@ function app(t, saved = {}) {
   w.addEventListener('error', e => errors.push(e.error));
   w.matchMedia = () => ({ matches: true });
   w.confirm = () => true;
+  for(const dialog of w.document.querySelectorAll('dialog')){
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+  }
   Object.entries(saved).forEach(([k, v]) => w.localStorage.setItem(k, v));
   const clock = FakeTimers.withGlobal(w).install({
     now: originTime,
@@ -27,15 +31,21 @@ function app(t, saved = {}) {
       'requestAnimationFrame', 'cancelAnimationFrame', 'performance']
   });
   let requests = 0;
-  w.fetch = async url => {
+  const calls = [];
+  w.fetch = async (url, settings) => {
     if(url === '/api/config') return { ok: true, json: async () => ({ hasKey: false }) };
     requests++;
-    return { ok: true, headers: { get: () => null }, json: async () => ({
-      choices: [{ message: { content: JSON.stringify({ steps: [
+    const messages = JSON.parse(settings.body).messages;
+    calls.push(messages);
+    const fixture = { steps: [
         { t: '写一句实验目的', out: '一句目的', sec: 60 },
         { t: '写下实验公式', out: '一个公式', sec: 90 },
         { t: '写一句结论', out: '一句结论', sec: 60 }
-      ] }) } }]
+      ] };
+    const result = respond ? await respond(messages, fixture) : fixture;
+    if(!result) return {ok:false, status:503, text:async () => 'Unavailable'};
+    return { ok: true, headers: { get: () => null }, json: async () => ({
+      choices: [{ message: { content: JSON.stringify(result) } }]
     }) };
   };
   w.eval(script);
@@ -57,6 +67,7 @@ function app(t, saved = {}) {
     input('#taskInput', task);
     input('#matInput', material);
     click('#startBtn');
+    click('#granConfirm');
     await clock.tickAsync(1600);
     assert.equal(el('#thinking').hidden, true);
     assert.equal(w.document.querySelectorAll('.act').length, 3);
@@ -66,7 +77,7 @@ function app(t, saved = {}) {
     w.close();
     assert.deepEqual(errors, [], 'No uncaught app errors');
   });
-  return { w, clock, el, click, input, snapshot, sessions, active, begin, requests: () => requests };
+  return { w, clock, el, click, input, snapshot, sessions, active, begin, calls, requests: () => requests };
 }
 
 test('pause freezes a step; repeated resumes exclude every break, including fractions', async t => {
@@ -475,4 +486,192 @@ test('older saves get a safe default; invalid targets are repaired and extension
   b.click('.act.now .go');
   assert.equal(b.el('#extendTwo').disabled, true);
   assert.match(b.el('#targetSummary').textContent, /1440:00/);
+});
+
+test('help explains uploads and the selected step detail is used only after confirmation', async t => {
+  const a = app(t, {}, () => null);
+  assert.equal(a.el('#entryBox h1').textContent, '从这里开始');
+  assert.equal(a.el('#taskInput').getAttribute('placeholder'), '任务名称');
+  assert.equal(a.el('#matUpload').parentElement.classList.contains('matbox'), true);
+  assert.equal(a.el('#emptyHint').textContent, '');
+  assert.equal(a.el('#entryBox .granopts'), null);
+  a.click('#helpBtn');
+  assert.equal(a.el('#helpDlg').open, true);
+  assert.match(a.el('#helpDlg').textContent, /\.ipynb/);
+  a.click('#helpClose');
+
+  a.input('#taskInput', '社区访谈提纲');
+  await a.clock.tickAsync(800);
+  assert.equal(a.requests(), 0);
+  a.click('#startBtn');
+  assert.equal(a.el('#granDlg').open, true);
+  assert.equal(a.requests(), 0);
+  a.click('#granClose');
+  assert.equal(a.el('#granDlg').open, false);
+  a.click('#startBtn');
+  a.click('#granForm [value="fine"]');
+  a.click('#granConfirm');
+  await a.clock.tickAsync(1800);
+  assert.match(a.calls[0][0].content, /7 到 8 步/);
+  assert.equal(a.active().gran, 'fine');
+  assert.equal(a.active().actions.length, 7, 'offline breakdown follows the chosen detail');
+});
+
+test('chat informs initial breakdown and approved changes keep the completed and running steps', async t => {
+  const a = app(t, {}, (messages, fixture) => {
+    if(!messages[0].content.includes('Unstuck')) return fixture;
+    const current = messages.at(-1).content;
+    if(current.includes('剩下部分')){
+      return { reply:'可以把余下的内容分成两项。', steps:[
+        {t:'给结论添加一个例子', out:'一条示例', sec:40},
+        {t:'核对结论和目的', out:'一句核对说明', sec:60}
+      ] };
+    }
+    return { reply:'我记下了。' };
+  });
+  a.input('#chatMessage', '把例子和数据分开');
+  a.click('#chatSend');
+  await a.clock.tickAsync(250);
+  assert.match(a.el('#chatLog').textContent, /我记下了/);
+  await a.begin();
+  assert.ok(a.calls.some(messages => messages.at(-1).content.includes('把例子和数据分开')));
+  a.click('.act.now .go');
+  a.click('#doneBtn');
+  a.click('.act.now .go');
+  await a.clock.tickAsync(1700);
+  const before = a.active();
+  a.input('#chatMessage', '把剩下部分拆成两项');
+  a.click('#chatSend');
+  await a.clock.tickAsync(250);
+  assert.equal(a.el('#chatProposal').hidden, false);
+  assert.equal(a.active().actions.length, 3);
+  a.click('#chatApply');
+  await a.clock.tickAsync(400);
+  const updated = a.active();
+  assert.equal(updated.done, 1);
+  assert.deepEqual(updated.blocks, before.blocks);
+  assert.equal(updated.actions[1].startedAt, before.actions[1].startedAt);
+  assert.equal(updated.actions[1].t, before.actions[1].t);
+  assert.equal(updated.cursor, 1);
+  assert.equal(a.el('#live').classList.contains('on'), true);
+  assert.deepEqual(updated.actions.slice(2).map(action => action.t), ['给结论添加一个例子', '核对结论和目的']);
+});
+
+test('late chat replies stay with their task and proposals expire when the step queue changes', async t => {
+  let release;
+  const a = app(t, {}, (messages, fixture) => {
+    if(!messages[0].content.includes('Unstuck')) return fixture;
+    return new Promise(resolve => { release = resolve; });
+  });
+  await a.begin();
+  const originalId = a.active().id;
+  a.input('#chatMessage', '换一下后面的步骤');
+  a.click('#chatSend');
+  await a.clock.tickAsync(30);
+  a.click('#newTaskBtn');
+  a.input('#taskInput', '另一项任务');
+  release({ reply:'这是原任务的建议。', steps:[{t:'只写新的结论', out:'一句结论', sec:60}] });
+  await a.clock.tickAsync(250);
+  assert.equal(a.el('#chatLog').textContent, '');
+  a.click('[data-id="' + originalId + '"] .sess-open');
+  assert.match(a.el('#chatLog').textContent, /原任务的建议/);
+  assert.equal(a.el('#chatProposal').hidden, false);
+  a.click('.act.now .go');
+  assert.equal(a.el('#chatProposal').hidden, true);
+  assert.match(a.el('#chatLog').textContent, /步骤已有变化/);
+});
+
+test('appearance persists independently and changing theme/language keeps a paused task intact', async t => {
+  const a = app(t);
+  await a.begin();
+  a.click('.act.now .go');
+  await a.clock.tickAsync(2000);
+  a.click('#pauseBtn');
+  const before = JSON.stringify(a.active());
+  a.click('#themeBtn');
+  a.click('[name="appearance-theme"][value="purple"]');
+  assert.equal(a.w.document.documentElement.dataset.theme, 'purple');
+  assert.equal(a.w.localStorage.getItem('uc_theme_v1'), 'purple');
+  assert.equal(JSON.stringify(a.active()), before);
+  a.click('#themeDialog [data-appearance="done"]');
+  a.click('[data-lang="en"]');
+  await a.clock.tickAsync(0);
+  assert.equal(a.el('#themeTitle').textContent, 'Theme colour');
+  const reloaded = app(t, a.snapshot());
+  assert.equal(reloaded.w.document.documentElement.dataset.theme, 'purple');
+  assert.equal(reloaded.active().paused, true);
+  reloaded.click('#themeReset');
+  assert.equal(reloaded.w.localStorage.getItem('uc_theme_v1'), 'orange');
+});
+
+function backgroundFixture(a, delayed = false) {
+  const pending = [];
+  a.w.URL.createObjectURL = () => 'blob:local-image';
+  a.w.URL.revokeObjectURL = () => {};
+  a.w.Image = class {
+    naturalWidth = 2400; naturalHeight = 1600;
+    set src(value) { if(delayed) pending.push(this); else this.onload(); }
+  };
+  a.w.HTMLCanvasElement.prototype.getContext = () => ({ fillRect(){}, drawImage(){} });
+  a.w.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/jpeg;base64,dGVzdA==';
+  return {
+    pending,
+    select(type = 'image/png', size = 100) {
+      Object.defineProperty(a.el('#backgroundFile'), 'files', { configurable:true, value:[{ type, size }] });
+      a.el('#backgroundFile').dispatchEvent(new a.w.Event('change'));
+    }
+  };
+}
+
+test('background uploads are local, persistent and removable without changing theme or task', async t => {
+  const a = app(t);
+  a.click('[name="appearance-theme"][value="green"]');
+  const f = backgroundFixture(a);
+  const count = a.requests();
+  f.select();
+  await a.clock.tickAsync(0);
+  assert.ok(a.w.document.documentElement.hasAttribute('data-custom-background'));
+  assert.equal(a.requests(), count);
+  const reloaded = app(t, a.snapshot());
+  assert.equal(reloaded.el('#backgroundPreview').hidden, false);
+  assert.equal(reloaded.w.document.documentElement.dataset.theme, 'green');
+  reloaded.click('#backgroundReset');
+  assert.equal(reloaded.w.localStorage.getItem('uc_background_v1'), null);
+  assert.equal(reloaded.w.document.documentElement.hasAttribute('data-custom-background'), false);
+  assert.equal(reloaded.w.document.documentElement.dataset.theme, 'green');
+});
+
+test('invalid, oversized and undecodable images preserve the current background', async t => {
+  const saved = 'data:image/jpeg;base64,b2xk';
+  const a = app(t, {uc_background_v1:saved});
+  const f = backgroundFixture(a, true);
+  f.select('text/html');
+  assert.match(a.el('#backgroundStatus').textContent, /JPG/);
+  f.select('image/png', 11 * 1024 * 1024);
+  assert.match(a.el('#backgroundStatus').textContent, /10 MB/);
+  f.select();
+  f.pending[0].onerror();
+  await a.clock.tickAsync(0);
+  assert.match(a.el('#backgroundStatus').textContent, /无法读取/);
+  assert.equal(a.w.localStorage.getItem('uc_background_v1'), saved);
+});
+
+test('reset cancels an in-flight image and storage failures preserve saved background', async t => {
+  const a = app(t);
+  const f = backgroundFixture(a, true);
+  f.select();
+  a.click('#backgroundReset');
+  f.pending[0].onload();
+  await a.clock.tickAsync(0);
+  assert.equal(a.w.document.documentElement.hasAttribute('data-custom-background'), false);
+  const saved = 'data:image/jpeg;base64,b2xk';
+  a.w.localStorage.setItem('uc_background_v1', saved);
+  const b = app(t, a.snapshot());
+  const g = backgroundFixture(b);
+  b.w.Storage.prototype.setItem = function(){ throw new Error('QuotaExceededError'); };
+  g.select();
+  await b.clock.tickAsync(0);
+  assert.equal(b.w.localStorage.getItem('uc_background_v1'), saved);
+  assert.equal(b.el('#backgroundPreview').getAttribute('src'), saved);
+  assert.match(b.el('#backgroundStatus').textContent, /无法保存/);
 });

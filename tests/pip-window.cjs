@@ -45,6 +45,10 @@ function boot(opts = {}) {
     matches: false, media: q,
     addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
   });
+  for (const dialog of w.document.querySelectorAll("dialog")) {
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+  }
   w.fetch = async (u) =>
     String(u) === "/api/config"
       ? { ok: true, json: async () => ({ hasKey: true }) }
@@ -84,6 +88,7 @@ async function ready() {
   env.$("#taskInput").value = "给阳台的花盆换个位置";
   env.$("#taskInput").dispatchEvent(new env.w.Event("input", { bubbles: true }));
   env.$("#startBtn").click();
+  env.$("#granConfirm").click();
   await sleep(2600);
   env.$("#pipBtn").click();
   await sleep(60);
@@ -185,6 +190,7 @@ test("浏览器没有画中画时，退到普通小窗且功能可用", async ()
   $("#taskInput").value = "给阳台的花盆换个位置";
   $("#taskInput").dispatchEvent(new w.Event("input", { bubbles: true }));
   $("#startBtn").click();
+  $("#granConfirm").click();
   await sleep(2600);
   $("#pipBtn").click();
   await sleep(200);
@@ -204,6 +210,7 @@ test("普通小窗里也能开始和做完", async () => {
   $("#taskInput").value = "给阳台的花盆换个位置";
   $("#taskInput").dispatchEvent(new w.Event("input", { bubbles: true }));
   $("#startBtn").click();
+  $("#granConfirm").click();
   await sleep(2600);
   $("#pipBtn").click();
   await sleep(200);

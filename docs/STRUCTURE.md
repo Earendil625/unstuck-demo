@@ -6,7 +6,7 @@
 
 ```
 unstuck-demo/
-├─ index.html                整个演示页（HTML + CSS + JS 都在里面）
+├─ index.html                演示页、样式和任务交互
 ├─ server.py                 本地服务：托管静态文件 + /api/chat 转发
 ├─ config.js                 前端直连配置（浏览器可见，key 留空）
 ├─ config.example.json       服务端配置模板（复制成 config.json 再用）
@@ -20,11 +20,18 @@ unstuck-demo/
 │  └─ CHANGELOG.md           逐次改动记录
 ├─ assets/
 │  ├─ qr-share.png           线上版二维码（投屏最后一页）
-│  └─ iceberg.webp           冰山插图（任务冰山组件用）
+│  ├─ iceberg.webp           透明冰山插图
+│  ├─ iceberg-ocean.webp     海面背景
+│  ├─ candle-study.webp       古典木桌背景
+│  ├─ iceberg-melt-mask.js    冰山边缘融化顺序
+│  └─ iceberg-melt.js        按进度绘制冰山和倒影
 ├─ tools/
-│  └─ make-qr.py             重新生成二维码
+│  ├─ make-qr.py             重新生成二维码
+│  ├─ check-model.py         检查模型通道
+│  └─ make-iceberg-mask.py   更换冰山素材后重新生成遮罩
 ├─ tests/
-│  └─ pause-resume.cjs       18 项计时 / 暂停 / 目标时长回归测试（jsdom）
+│  ├─ pause-resume.cjs       计时、暂停、拆解弹窗和对话测试
+│  └─ pip-window.cjs         悬浮窗联动测试
 ├─ .github/
 │  └─ PULL_REQUEST_TEMPLATE.md
 ├─ .gitattributes
