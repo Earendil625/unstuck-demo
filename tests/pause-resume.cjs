@@ -579,3 +579,98 @@ test('late chat replies stay with their task and proposals expire when the step 
   assert.equal(a.el('#chatProposal').hidden, true);
   assert.match(a.el('#chatLog').textContent, /步骤已有变化/);
 });
+
+test('appearance persists independently and changing theme/language keeps a paused task intact', async t => {
+  const a = app(t);
+  await a.begin();
+  a.click('.act.now .go');
+  await a.clock.tickAsync(2000);
+  a.click('#pauseBtn');
+  const before = JSON.stringify(a.active());
+  a.click('#themeBtn');
+  a.click('[name="appearance-theme"][value="purple"]');
+  assert.equal(a.w.document.documentElement.dataset.theme, 'purple');
+  assert.equal(a.w.localStorage.getItem('uc_theme_v1'), 'purple');
+  assert.equal(JSON.stringify(a.active()), before);
+  a.click('#themeDialog [data-appearance="done"]');
+  a.click('[data-lang="en"]');
+  await a.clock.tickAsync(0);
+  assert.equal(a.el('#themeTitle').textContent, 'Theme colour');
+  const reloaded = app(t, a.snapshot());
+  assert.equal(reloaded.w.document.documentElement.dataset.theme, 'purple');
+  assert.equal(reloaded.active().paused, true);
+  reloaded.click('#themeReset');
+  assert.equal(reloaded.w.localStorage.getItem('uc_theme_v1'), 'orange');
+});
+
+function backgroundFixture(a, delayed = false) {
+  const pending = [];
+  a.w.URL.createObjectURL = () => 'blob:local-image';
+  a.w.URL.revokeObjectURL = () => {};
+  a.w.Image = class {
+    naturalWidth = 2400; naturalHeight = 1600;
+    set src(value) { if(delayed) pending.push(this); else this.onload(); }
+  };
+  a.w.HTMLCanvasElement.prototype.getContext = () => ({ fillRect(){}, drawImage(){} });
+  a.w.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/jpeg;base64,dGVzdA==';
+  return {
+    pending,
+    select(type = 'image/png', size = 100) {
+      Object.defineProperty(a.el('#backgroundFile'), 'files', { configurable:true, value:[{ type, size }] });
+      a.el('#backgroundFile').dispatchEvent(new a.w.Event('change'));
+    }
+  };
+}
+
+test('background uploads are local, persistent and removable without changing theme or task', async t => {
+  const a = app(t);
+  a.click('[name="appearance-theme"][value="green"]');
+  const f = backgroundFixture(a);
+  const count = a.requests();
+  f.select();
+  await a.clock.tickAsync(0);
+  assert.ok(a.w.document.documentElement.hasAttribute('data-custom-background'));
+  assert.equal(a.requests(), count);
+  const reloaded = app(t, a.snapshot());
+  assert.equal(reloaded.el('#backgroundPreview').hidden, false);
+  assert.equal(reloaded.w.document.documentElement.dataset.theme, 'green');
+  reloaded.click('#backgroundReset');
+  assert.equal(reloaded.w.localStorage.getItem('uc_background_v1'), null);
+  assert.equal(reloaded.w.document.documentElement.hasAttribute('data-custom-background'), false);
+  assert.equal(reloaded.w.document.documentElement.dataset.theme, 'green');
+});
+
+test('invalid, oversized and undecodable images preserve the current background', async t => {
+  const saved = 'data:image/jpeg;base64,b2xk';
+  const a = app(t, {uc_background_v1:saved});
+  const f = backgroundFixture(a, true);
+  f.select('text/html');
+  assert.match(a.el('#backgroundStatus').textContent, /JPG/);
+  f.select('image/png', 11 * 1024 * 1024);
+  assert.match(a.el('#backgroundStatus').textContent, /10 MB/);
+  f.select();
+  f.pending[0].onerror();
+  await a.clock.tickAsync(0);
+  assert.match(a.el('#backgroundStatus').textContent, /无法读取/);
+  assert.equal(a.w.localStorage.getItem('uc_background_v1'), saved);
+});
+
+test('reset cancels an in-flight image and storage failures preserve saved background', async t => {
+  const a = app(t);
+  const f = backgroundFixture(a, true);
+  f.select();
+  a.click('#backgroundReset');
+  f.pending[0].onload();
+  await a.clock.tickAsync(0);
+  assert.equal(a.w.document.documentElement.hasAttribute('data-custom-background'), false);
+  const saved = 'data:image/jpeg;base64,b2xk';
+  a.w.localStorage.setItem('uc_background_v1', saved);
+  const b = app(t, a.snapshot());
+  const g = backgroundFixture(b);
+  b.w.Storage.prototype.setItem = function(){ throw new Error('QuotaExceededError'); };
+  g.select();
+  await b.clock.tickAsync(0);
+  assert.equal(b.w.localStorage.getItem('uc_background_v1'), saved);
+  assert.equal(b.el('#backgroundPreview').getAttribute('src'), saved);
+  assert.match(b.el('#backgroundStatus').textContent, /无法保存/);
+});
