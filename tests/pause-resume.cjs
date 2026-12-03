@@ -490,8 +490,9 @@ test('older saves get a safe default; invalid targets are repaired and extension
 
 test('help explains uploads and the selected step detail is used only after confirmation', async t => {
   const a = app(t, {}, () => null);
-  assert.equal(a.el('#entryBox h1').textContent, 'Where to begin');
-  assert.equal(a.el('#taskInput').getAttribute('placeholder'), null);
+  assert.equal(a.el('#entryBox h1').textContent, '从这里开始');
+  assert.equal(a.el('#taskInput').getAttribute('placeholder'), '任务名称');
+  assert.equal(a.el('#matUpload').parentElement.classList.contains('matbox'), true);
   assert.equal(a.el('#emptyHint').textContent, '');
   assert.equal(a.el('#entryBox .granopts'), null);
   a.click('#helpBtn');
