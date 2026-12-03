@@ -1998,6 +1998,75 @@ html { scroll-padding-bottom: var(--chat-space); }
   .iceberg-task { max-width: 53%; }
   .candle-stack { left: 73%; }
 }
+
+/* Personal appearance: independent of task state and progress scene colours. */
+:root {
+  --theme-orange: oklch(68% .185 42); --theme-purple: oklch(53% .19 300);
+  --theme-green: oklch(48% .12 155); --theme-blue: oklch(53% .17 255);
+  --theme-rose: oklch(53% .17 8); --theme-graphite: oklch(39% .025 255);
+  --background-veil: oklch(98% .004 80 / .22);
+  --background-paper: oklch(99% .003 80 / .92);
+  --color-accent-soft: var(--accent-soft);
+}
+:root[data-theme="purple"] {
+  --accent: var(--theme-purple); --accent-hi: oklch(59% .18 300);
+  --accent-deep: oklch(47% .18 300); --accent-soft: oklch(94% .035 300);
+}
+:root[data-theme="green"] {
+  --accent: var(--theme-green); --accent-hi: oklch(54% .12 155);
+  --accent-deep: oklch(42% .11 155); --accent-soft: oklch(94% .035 155);
+}
+:root[data-theme="blue"] {
+  --accent: var(--theme-blue); --accent-hi: oklch(59% .16 255);
+  --accent-deep: oklch(46% .16 255); --accent-soft: oklch(94% .035 255);
+}
+:root[data-theme="rose"] {
+  --accent: var(--theme-rose); --accent-hi: oklch(59% .16 8);
+  --accent-deep: oklch(46% .16 8); --accent-soft: oklch(94% .035 8);
+}
+:root[data-theme="graphite"] {
+  --accent: var(--theme-graphite); --accent-hi: oklch(47% .025 255);
+  --accent-deep: oklch(32% .025 255); --accent-soft: oklch(93% .012 255);
+}
+:root[data-theme]:not([data-theme="orange"]) .ambient .g1,
+:root[data-theme]:not([data-theme="orange"]) .ambient .g3 {
+  background: radial-gradient(circle, var(--accent-soft), transparent 68%);
+}
+:root[data-custom-background] .ambient {
+  background-image: linear-gradient(var(--background-veil), var(--background-veil)), var(--user-background);
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+:root[data-custom-background] .ambient .g { display: none; }
+:root[data-custom-background] { --glass: var(--background-paper); --glass-2: var(--background-paper); }
+:root[data-custom-background] .sidebar,
+:root[data-custom-background] .entry,
+:root[data-custom-background] .feed {
+  background: var(--background-paper); border-radius: var(--r-4); padding: var(--sp-4);
+}
+:root[data-custom-background] .sidebar { padding: 0; box-shadow: 0 0 0 12px var(--background-paper); }
+.appearance-trigger { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.theme-indicator { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.appearance-dialog { max-width: 490px; }
+.appearance-note { margin: var(--sp-3) 0; color: var(--ink-2); font-size: 14px; line-height: 1.65; }
+.theme-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); border: 0; padding: 0; margin: var(--sp-4) 0; }
+.theme-options legend { padding: 0; margin-bottom: var(--sp-3); font-size: 14px; color: var(--ink-2); }
+.theme-choice { display: flex; align-items: center; gap: 7px; padding: 12px 9px; border: 1px solid var(--hair); border-radius: var(--r-2); cursor: pointer; font-size: 14px; }
+.theme-choice:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.theme-choice input { accent-color: var(--accent-deep); margin: 0; }
+.theme-swatch { width: 17px; height: 17px; border-radius: 50%; background: var(--swatch); flex-shrink: 0; }
+.appearance-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-4); }
+.appearance-actions button { min-height: 40px; font-size: 14px; }
+.appearance-status { min-height: 1.6em; color: var(--ink-2); font-size: 14px; margin-top: var(--sp-3); }
+.background-preview { position: relative; height: 180px; overflow: hidden; border-radius: var(--r-3); border: 1px solid var(--hair); background: var(--canvas); display: grid; place-items: center; }
+.background-preview img { width: 100%; height: 100%; object-fit: cover; }
+.background-preview span { color: var(--ink-3); font-size: 14px; }
+.top-inner .tools { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+.top-inner { padding-block: var(--sp-2); }
+@media (max-width: 42rem) {
+  .top-inner .tools { justify-content: flex-start; }
+  .theme-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .appearance-dialog { padding: 20px; }
+}
 </style>
 </head>
 <body>
@@ -2024,6 +2093,8 @@ html { scroll-padding-bottom: var(--chat-space); }
       <button type="button" class="ghost" id="cfgBtn" data-i18n="btn.cfg">模型设置</button>
       <button type="button" class="ghost" id="pipBtn" data-i18n="pip.btn">悬浮窗</button>
       <button type="button" class="ghost" id="resetBtn" data-i18n="btn.reset">重来</button>
+      <button type="button" class="ghost appearance-trigger" id="themeBtn" aria-haspopup="dialog"><span class="theme-indicator" aria-hidden="true"></span><span data-appearance="theme">主题色</span></button>
+      <button type="button" class="ghost appearance-trigger" id="backgroundBtn" aria-haspopup="dialog" data-appearance="background">背景</button>
     </div>
     <button type="button" class="help-button" id="helpBtn" aria-haspopup="dialog" aria-label="使用说明" data-i18n-aria="help.title" data-i18n-title="help.title">?</button>
   </div>
@@ -2248,6 +2319,29 @@ html { scroll-padding-bottom: var(--chat-space); }
   </div>
 </div>
 
+
+
+<dialog class="flow-dialog appearance-dialog" id="themeDialog" aria-labelledby="themeTitle">
+  <div class="flow-head"><h2 id="themeTitle" data-appearance="themeTitle">自定义主题色</h2><button type="button" class="flow-close" data-appearance-close aria-label="关闭">×</button></div>
+  <fieldset class="theme-options"><legend data-appearance="themeHint">选择喜欢的颜色，即刻应用。</legend>
+    <label class="theme-choice"><input type="radio" name="appearance-theme" value="orange"><span class="theme-swatch" style="--swatch:var(--theme-orange)" aria-hidden="true"></span><span data-appearance="orange">暖橙</span></label>
+    <label class="theme-choice"><input type="radio" name="appearance-theme" value="purple"><span class="theme-swatch" style="--swatch:var(--theme-purple)" aria-hidden="true"></span><span data-appearance="purple">鸢尾紫</span></label>
+    <label class="theme-choice"><input type="radio" name="appearance-theme" value="green"><span class="theme-swatch" style="--swatch:var(--theme-green)" aria-hidden="true"></span><span data-appearance="green">森林绿</span></label>
+    <label class="theme-choice"><input type="radio" name="appearance-theme" value="blue"><span class="theme-swatch" style="--swatch:var(--theme-blue)" aria-hidden="true"></span><span data-appearance="blue">海湾蓝</span></label>
+    <label class="theme-choice"><input type="radio" name="appearance-theme" value="rose"><span class="theme-swatch" style="--swatch:var(--theme-rose)" aria-hidden="true"></span><span data-appearance="rose">玫瑰</span></label>
+    <label class="theme-choice"><input type="radio" name="appearance-theme" value="graphite"><span class="theme-swatch" style="--swatch:var(--theme-graphite)" aria-hidden="true"></span><span data-appearance="graphite">石墨</span></label>
+  </fieldset>
+  <p class="appearance-status" id="themeStatus" role="status" aria-live="polite"></p>
+  <div class="appearance-actions"><button type="button" class="ghost" id="themeReset" data-appearance="defaultTheme">恢复默认橙色</button><button type="button" class="dlg-go" data-appearance-close data-appearance="done">完成</button></div>
+</dialog>
+<dialog class="flow-dialog appearance-dialog" id="backgroundDialog" aria-labelledby="backgroundTitle">
+  <div class="flow-head"><h2 id="backgroundTitle" data-appearance="backgroundTitle">自定义背景</h2><button type="button" class="flow-close" data-appearance-close aria-label="关闭">×</button></div>
+  <p class="appearance-note" data-appearance="backgroundHint">上传 JPG、PNG 或 WebP 图片（最大 10 MB）。图片仅保存在当前浏览器，不会上传到服务器。</p>
+  <div class="background-preview"><img id="backgroundPreview" alt="" hidden><span id="backgroundEmpty" data-appearance="defaultBackground">当前使用默认背景</span></div>
+  <input type="file" id="backgroundFile" accept="image/jpeg,image/png,image/webp" hidden>
+  <p class="appearance-status" id="backgroundStatus" role="status" aria-live="polite"></p>
+  <div class="appearance-actions"><button type="button" class="ghost" id="backgroundReset" data-appearance="restoreBackground">恢复默认背景</button><button type="button" class="dlg-go" id="backgroundUpload" data-appearance="upload">上传图片</button></div>
+</dialog>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
@@ -5506,6 +5600,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   ].join("\n");
   function pipCopyStyles(){
     const d = pipWin.document;
+    d.documentElement.dataset.theme = document.documentElement.dataset.theme || "orange";
     Array.prototype.slice.call(document.styleSheets).forEach(function(sheet){
       try{
         const rules = Array.prototype.slice.call(sheet.cssRules || []).map(function(r){ return r.cssText; }).join("\n");
@@ -5714,7 +5809,155 @@ html { scroll-padding-bottom: var(--chat-space); }
     renderIceberg();
   })();
 
+
+  // Appearance has separate storage; changing it never rebuilds or resets a task.
+  function initAppearance(){
+    const root = document.documentElement;
+    const themeKey = "uc_theme_v1", backgroundKey = "uc_background_v1";
+    const themes = ["orange", "purple", "green", "blue", "rose", "graphite"];
+    const copy = {
+      zh: {
+        theme:"主题色", background:"背景", themeTitle:"自定义主题色", backgroundTitle:"自定义背景",
+        themeHint:"选择喜欢的颜色，即刻应用。", orange:"暖橙", purple:"鸢尾紫", green:"森林绿", blue:"海湾蓝", rose:"玫瑰", graphite:"石墨",
+        defaultTheme:"恢复默认橙色", done:"完成", close:"关闭", upload:"上传图片", replace:"更换图片",
+        backgroundHint:"上传 JPG、PNG 或 WebP 图片（最大 10 MB）。图片仅保存在当前浏览器，不会上传到服务器。",
+        defaultBackground:"当前使用默认背景", restoreBackground:"恢复默认背景", preview:"当前背景预览",
+        saved:"已保存，下次打开仍会使用。", removed:"已恢复默认背景。", processing:"正在处理图片…",
+        invalid:"请选择 JPG、PNG 或 WebP 图片。", large:"图片超过 10 MB，请选择较小的图片。",
+        broken:"无法读取这张图片，请换一张试试。", storage:"浏览器无法保存设置，请释放存储空间或检查隐私设置。",
+        temporary:"主题已应用，但浏览器无法保存；刷新后可能恢复原设置。"
+      },
+      en: {
+        theme:"Theme", background:"Background", themeTitle:"Theme colour", backgroundTitle:"Custom background",
+        themeHint:"Choose a colour. Changes apply immediately.", orange:"Orange", purple:"Purple", green:"Forest", blue:"Blue", rose:"Rose", graphite:"Graphite",
+        defaultTheme:"Default orange", done:"Done", close:"Close", upload:"Upload image", replace:"Change image",
+        backgroundHint:"Choose a JPG, PNG or WebP image (up to 10 MB). Stored only in this browser, never uploaded to a server.",
+        defaultBackground:"Using the default background", restoreBackground:"Restore default", preview:"Current background preview",
+        saved:"Saved for your next visit.", removed:"Default background restored.", processing:"Processing image…",
+        invalid:"Choose a JPG, PNG or WebP image.", large:"Image exceeds 10 MB. Please choose a smaller image.",
+        broken:"This image could not be read. Please try another.", storage:"Your browser could not save this setting. Check storage space or privacy settings.",
+        temporary:"Theme applied, but could not be saved. Reloading may restore the previous theme."
+      }
+    };
+    let theme = "orange", background = "", generation = 0;
+    const statuses = { theme:"", background:"" };
+    const word = key => copy[root.lang.startsWith("en") ? "en" : "zh"][key];
+    function status(kind, key){
+      statuses[kind] = key;
+      $("#" + kind + "Status").textContent = key ? word(key) : "";
+    }
+    function translate(){
+      document.querySelectorAll("[data-appearance]").forEach(function(el){ el.textContent = word(el.dataset.appearance); });
+      document.querySelectorAll(".appearance-dialog .flow-close").forEach(function(el){ el.setAttribute("aria-label", word("close")); });
+      $("#backgroundPreview").alt = word("preview");
+      $("#backgroundUpload").textContent = word(background ? "replace" : "upload");
+      Object.keys(statuses).forEach(kind => status(kind, statuses[kind]));
+    }
+    function applyTheme(value){
+      theme = themes.includes(value) ? value : "orange";
+      root.dataset.theme = theme;
+      document.querySelectorAll('[name="appearance-theme"]').forEach(function(input){ input.checked = input.value === theme; });
+      if(pipWin && !pipWin.closed) pipWin.document.documentElement.dataset.theme = theme;
+    }
+    function chooseTheme(value){
+      applyTheme(value);
+      try{ localStorage.setItem(themeKey, theme); status("theme", "saved"); }
+      catch(e){ status("theme", "temporary"); }
+    }
+    function validBackground(value){ return typeof value === "string" && value.length < 3000000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value); }
+    function applyBackground(value){
+      background = value;
+      const preview = $("#backgroundPreview");
+      if(value){
+        root.style.setProperty("--user-background", 'url("' + value + '")');
+        root.setAttribute("data-custom-background", "");
+        preview.src = value;
+      }else{
+        root.style.removeProperty("--user-background"); root.removeAttribute("data-custom-background");
+        preview.removeAttribute("src");
+      }
+      preview.hidden = !value;
+      $("#backgroundEmpty").hidden = !!value;
+      $("#backgroundReset").disabled = !value;
+      $("#backgroundUpload").textContent = word(value ? "replace" : "upload");
+    }
+    function openDialog(id){
+      const dialog = $(id);
+      status(id === "#themeDialog" ? "theme" : "background", "");
+      dialog.showModal();
+    }
+    // Decode locally, downsample once and strip metadata by drawing to a new canvas.
+    function compressImage(file){
+      return new Promise(function(resolve, reject){
+        const url = URL.createObjectURL(file), img = new Image();
+        function release(){ URL.revokeObjectURL(url); }
+        img.onerror = function(){ release(); reject(new Error("broken")); };
+        img.onload = function(){
+          try{
+            if(!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > 80000000) throw new Error("large");
+            const scale = Math.min(1, 1920 / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext("2d");
+            if(!ctx) throw new Error("broken");
+            ctx.fillStyle = "#faf9f7"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            let value = canvas.toDataURL("image/jpeg", .82);
+            if(value.length > 2000000) value = canvas.toDataURL("image/jpeg", .6);
+            if(!validBackground(value) || value.length > 2000000) throw new Error("large");
+            release(); resolve(value);
+          }catch(e){ release(); reject(e); }
+        };
+        img.src = url;
+      });
+    }
+    $("#themeBtn").addEventListener("click", () => openDialog("#themeDialog"));
+    $("#backgroundBtn").addEventListener("click", () => openDialog("#backgroundDialog"));
+    document.querySelectorAll(".appearance-dialog").forEach(function(dialog){
+      dialog.querySelectorAll("[data-appearance-close]").forEach(function(button){ button.addEventListener("click", () => dialog.close()); });
+      dialog.addEventListener("click", function(e){
+        const box = dialog.getBoundingClientRect();
+        if(e.target === dialog && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) dialog.close();
+      });
+    });
+    document.querySelectorAll('[name="appearance-theme"]').forEach(function(input){
+      input.addEventListener("change", function(){ if(input.checked) chooseTheme(input.value); });
+    });
+    $("#themeReset").addEventListener("click", () => chooseTheme("orange"));
+    $("#backgroundUpload").addEventListener("click", () => $("#backgroundFile").click());
+    $("#backgroundFile").addEventListener("change", async function(){
+      const file = this.files && this.files[0];
+      this.value = "";
+      if(!file) return;
+      const request = ++generation;
+      if(!["image/jpeg", "image/png", "image/webp"].includes(file.type)){ status("background", "invalid"); return; }
+      if(file.size > 10 * 1024 * 1024){ status("background", "large"); return; }
+      status("background", "processing");
+      // Reset also cancels a pending first upload, so a late decode cannot restore it.
+      $("#backgroundReset").disabled = false;
+      try{
+        const value = await compressImage(file);
+        if(request !== generation) return;
+        try{ localStorage.setItem(backgroundKey, value); }
+        catch(e){ status("background", "storage"); return; }
+        applyBackground(value); status("background", "saved");
+      }catch(e){ if(request === generation) status("background", e.message === "large" ? "large" : "broken"); }
+      finally{ if(request === generation) $("#backgroundReset").disabled = !background; }
+    });
+    $("#backgroundReset").addEventListener("click", function(){
+      ++generation;
+      try{ localStorage.removeItem(backgroundKey); applyBackground(""); status("background", "removed"); }
+      catch(e){ status("background", "storage"); }
+    });
+    try{ theme = localStorage.getItem(themeKey); }catch(e){}
+    try{ const stored = localStorage.getItem(backgroundKey); if(validBackground(stored)) background = stored; }catch(e){}
+    applyTheme(theme); applyBackground(background); translate();
+    new MutationObserver(translate).observe(root, { attributes:true, attributeFilter:["lang"] });
+  }
+
   applyLang();
+  initAppearance();
   if(state.status === "draft") setStatus("idle");
   fetch("/api/config", { cache: "no-store" }).then(function(r){ return r.ok ? r.json() : null; })
     .then(function(c){
