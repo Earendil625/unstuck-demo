@@ -1812,6 +1812,28 @@ svg { display: block; }
 #noteInput:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .note-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-2); }
 
+/* Guided first-run tour */
+.tour-layer { position: fixed; inset: 0; z-index: 900; pointer-events: auto; }
+.tour-spot {
+  position: absolute; border: 2px solid var(--accent); border-radius: var(--r-2);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 0 22px var(--accent-soft);
+  pointer-events: none; transition: left var(--d-2) var(--ease-out), top var(--d-2) var(--ease-out), width var(--d-2) var(--ease-out), height var(--d-2) var(--ease-out);
+}
+.tour-tip {
+  position: absolute; width: min(320px, calc(100vw - 24px));
+  padding: var(--sp-4); border: 1px solid var(--hair); border-radius: var(--r-3);
+  background: var(--canvas-2); color: var(--ink); box-shadow: var(--shadow-float), var(--inset-hi);
+  pointer-events: auto;
+}
+.tour-progress { display: block; margin-bottom: 4px; color: var(--accent-deep); font-family: var(--font-num); font-size: var(--t-micro); letter-spacing: .06em; }
+.tour-tip h3 { margin: 0 0 6px; font-size: var(--t-lg); }
+.tour-text { margin: 0; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.7; }
+.tour-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-3); }
+.tour-actions .ghost { min-height: 38px; padding: 0 var(--sp-3); border: 1px solid var(--hair); border-radius: var(--r-2); color: var(--ink-2); }
+.tour-arrow { position: absolute; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; }
+.tour-tip[data-place="below"] .tour-arrow { top: -8px; border-bottom: 8px solid var(--canvas-2); }
+.tour-tip[data-place="above"] .tour-arrow { bottom: -8px; border-top: 8px solid var(--canvas-2); }
+
 /* First-run prompt and auto demo banner */
 .first-run-dialog { max-width: 520px; }
 .first-run-lede { margin: var(--sp-3) 0 var(--sp-5); color: var(--ink-2); font-size: var(--t-md); line-height: 1.7; }
@@ -2325,7 +2347,7 @@ html { scroll-padding-bottom: var(--chat-space); }
 
     <div class="feed" id="feedBox" hidden>
       <div class="demo-banner" id="demoBanner" hidden>
-        <div><b data-i18n="first.banner">自动演示中</b><span data-i18n="first.bannerSub">正在自动拆解并完成步骤，不需要你操作。</span></div>
+        <div><b data-i18n="first.banner">演示模式</b><span data-i18n="first.bannerSub">正在展示 Unstuck 的使用流程，可随时退出。</span></div>
         <button type="button" id="demoStop" data-i18n="first.stop">退出演示</button>
       </div>
       <div class="feedhead">
@@ -2398,6 +2420,20 @@ html { scroll-padding-bottom: var(--chat-space); }
 
 <div class="toast" id="toast"></div>
 
+<div class="tour-layer" id="tourLayer" hidden>
+  <div class="tour-spot" id="tourSpot" aria-hidden="true"></div>
+  <div class="tour-tip" id="tourTip" role="dialog" aria-live="polite" aria-labelledby="tourTitle">
+    <span class="tour-progress" id="tourProgress"></span>
+    <h3 id="tourTitle"></h3>
+    <p class="tour-text" id="tourText"></p>
+    <div class="tour-actions">
+      <button type="button" class="ghost" id="tourSkip" data-i18n="tour.skip">跳过演示</button>
+      <button type="button" class="dlg-go" id="tourNext" data-i18n="tour.next">下一步</button>
+    </div>
+    <i class="tour-arrow" id="tourArrow" aria-hidden="true"></i>
+  </div>
+</div>
+
 <aside class="chat-dock" id="chatDock" aria-labelledby="chatTitle">
   <div class="chat-head">
     <h2 id="chatTitle">AI 拆分助手</h2>
@@ -2443,9 +2479,9 @@ html { scroll-padding-bottom: var(--chat-space); }
     <h2 id="firstRunTitle" data-i18n="first.title">第一次使用 Unstuck？</h2>
     <button type="button" class="flow-close" id="firstRunClose" aria-label="关闭" data-i18n-aria="help.close">×</button>
   </div>
-  <p class="first-run-lede" data-i18n="first.body">要不要先看一遍自动演示？大约 20 秒，系统会自动拆一个任务并完成几步。</p>
+  <p class="first-run-lede" data-i18n="first.body">要不要先看一遍新手演示？我会用箭头一步步指给你看，从写任务名到保存第一条记录。</p>
   <div class="first-run-actions">
-    <button type="button" class="dlg-go" id="firstRunYes" data-i18n="first.yes">是，给我看一遍</button>
+    <button type="button" class="dlg-go" id="firstRunYes" data-i18n="first.yes">是，带我走一遍</button>
     <button type="button" class="ghost" id="firstRunNo" data-i18n="first.no">不用，直接开始</button>
   </div>
 </dialog>
@@ -2667,7 +2703,8 @@ html { scroll-padding-bottom: var(--chat-space); }
       "side.aria":"任务列表","side.delete":"删除这条任务","side.confirm":"删除这条任务？删掉的步骤和记录不能恢复。",
       "btn.auto":"自动演示","btn.cfg":"模型设置","btn.settings":"设置","btn.reset":"清空重来",
       "note.title":"完成一步。","note.sub":"不写内容就保留这一步的名字；也可以留下一句话、笔记或链接。","note.placeholder":"例如：写下了开头一句 / 链接：… / 下一步要查…","note.save":"保存记录","note.skip":"保留步骤名","note.saved":"已更新这条记录","note.kept":"已保留步骤名","record.step":"步骤记录",
-      "first.title":"第一次使用 Unstuck？","first.body":"要不要先看一遍自动演示？大约 20 秒，系统会自动拆一个任务并完成几步。","first.yes":"是，给我看一遍","first.no":"不用，直接开始","first.demoHint":"正在自动演示：你会看到任务被拆解、步骤自动完成；随时可以点「退出演示」。","first.banner":"自动演示中","first.bannerSub":"正在自动拆解并完成步骤，不需要你操作。","first.stop":"退出演示","first.stopped":"已退出自动演示",
+      "first.title":"第一次使用 Unstuck？","first.body":"要不要先看一遍新手演示？我会用箭头一步步指给你看，从写任务名到保存第一条记录。","first.yes":"是，带我走一遍","first.no":"不用，直接开始","first.demoHint":"正在自动演示：你会看到任务被拆解、步骤自动完成；随时可以点「退出演示」。","first.banner":"演示模式","first.bannerSub":"正在展示 Unstuck 的使用流程，可随时退出。","first.stop":"退出演示","first.stopped":"已退出自动演示",
+      "tour.fillTitle":"先写任务名称","tour.fillBody":"此处填写任务名称，比如「物理实验报告」。","tour.startTitle":"选择拆解粒度","tour.startBody":"点这里选择粗略、标准或细致，再点「开始拆解」。","tour.stepsTitle":"这是拆解结果","tour.stepsBody":"AI 会把任务拆成小步骤；先从第一步开始。","tour.doneTitle":"做完一步","tour.doneBody":"点「做完了」，这一步会完成，记录会保存到右边。","tour.recordTitle":"记录会留在这里","tour.recordBody":"每一步都会保留一条记录；没写内容时，就用这一步的名字。","tour.next":"下一步","tour.finish":"开始我的任务","tour.skip":"跳过演示","tour.finished":"演示结束，开始你的任务吧。",
       "settings.title":"设置","settings.appearance":"外观","settings.modelNote":"不填也能用免密钥通道；填自己的接口后优先走你的模型。","settings.done":"完成",
       "reset.title":"清空当前任务？","reset.sub":"这会清空当前任务的任务名、步骤、记录和计时，且不能恢复。其他任务不受影响。","reset.cancel":"取消","reset.confirm":"清空当前任务",
       "cfg.url":"接口地址 endpoint","cfg.urlPh":"默认：text.pollinations.ai/openai（免密钥）",
@@ -2788,7 +2825,8 @@ html { scroll-padding-bottom: var(--chat-space); }
       "side.aria":"Task list","side.delete":"Delete this task","side.confirm":"Delete this task? Its steps and record cannot be recovered.",
       "btn.auto":"Auto demo","btn.cfg":"Model settings","btn.settings":"Settings","btn.reset":"Clear and restart",
       "note.title":"Step complete.","note.sub":"If you leave it blank, this step's name is kept as the record. You can also add a sentence, note, or link.","note.placeholder":"e.g. wrote the first sentence / link: … / next I need to check…","note.save":"Save note","note.skip":"Keep step name","note.saved":"Record updated","note.kept":"Step name kept","record.step":"Step record",
-      "first.title":"First time using Unstuck?","first.body":"Want a quick auto demo? It takes about 20 seconds: a task is broken down and a few steps are completed for you.","first.yes":"Yes, show me","first.no":"No, start directly","first.demoHint":"Auto demo: you will see a task broken down and steps completed. You can stop at any time.","first.banner":"Auto demo","first.bannerSub":"Breaking down a task and completing steps automatically. No action needed.","first.stop":"Stop demo","first.stopped":"Auto demo stopped",
+      "first.title":"First time using Unstuck?","first.body":"Want a quick guided demo? I will point to each part with an arrow, from naming the task to saving the first record.","first.yes":"Yes, walk me through","first.no":"No, start directly","first.demoHint":"Auto demo: you will see a task broken down and steps completed. You can stop at any time.","first.banner":"Demo mode","first.bannerSub":"Showing how Unstuck works; you can stop anytime.","first.stop":"Stop demo","first.stopped":"Auto demo stopped",
+      "tour.fillTitle":"Name your task","tour.fillBody":"Type the task here, for example: Physics lab report.","tour.startTitle":"Choose step detail","tour.startBody":"Choose coarse, standard, or fine, then click Break into steps.","tour.stepsTitle":"Here is the breakdown","tour.stepsBody":"AI turns the task into small steps; start with the first one.","tour.doneTitle":"Finish a step","tour.doneBody":"Click Done. The step is completed and its record goes to the right.","tour.recordTitle":"Your records live here","tour.recordBody":"Every step keeps a record; if you write nothing, the step name is used.","tour.next":"Next","tour.finish":"Start my task","tour.skip":"Skip demo","tour.finished":"Demo finished. Start your own task.",
       "settings.title":"Settings","settings.appearance":"Appearance","settings.modelNote":"Leave blank to use the keyless channel; your own endpoint is tried first once configured.","settings.done":"Done",
       "reset.title":"Clear this task?","reset.sub":"This clears the current task name, steps, notes and timer. It cannot be undone. Other tasks are not affected.","reset.cancel":"Cancel","reset.confirm":"Clear this task",
       "cfg.url":"Endpoint","cfg.urlPh":"default: text.pollinations.ai/openai (no key)",
@@ -5297,6 +5335,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
   function resetAll(){
     dismissNotePrompt();
+    hideTour();
     hideDemoBanner();
     const s = state;
     cancelAuto(s);
@@ -6138,6 +6177,7 @@ html { scroll-padding-bottom: var(--chat-space); }
   }
 
   function startAutoDemo(announce){
+    if(tourActive) endTour(false);
     resetAll();
     const demo = state;
     applyPreset(demo, "lab", t("auto.task"), true);
@@ -6170,8 +6210,120 @@ html { scroll-padding-bottom: var(--chat-space); }
 
   $("#autoBtn").addEventListener("click", function(){ startAutoDemo(false); });
   $("#demoStop").addEventListener("click", function(){
+    if(tourActive) endTour(false);
     resetAll();
     flash(t("first.stopped"));
+  });
+
+  const TOUR_STEPS = [
+    { target:"#taskInput", title:"tour.fillTitle", body:"tour.fillBody" },
+    { target:"#startBtn", title:"tour.startTitle", body:"tour.startBody" },
+    { target:"#actList .act.now", title:"tour.stepsTitle", body:"tour.stepsBody" },
+    { target:"#doneBtn", title:"tour.doneTitle", body:"tour.doneBody" },
+    { target:"#blocks", title:"tour.recordTitle", body:"tour.recordBody" }
+  ];
+  let tourActive = false, tourIndex = 0, tourTarget = null;
+
+  function hideTour(){
+    tourActive = false;
+    tourTarget = null;
+    const layer = $("#tourLayer");
+    if(layer) layer.hidden = true;
+  }
+
+  function endTour(clear){
+    hideTour();
+    hideDemoBanner();
+    if(clear){
+      resetAll();
+      flash(t("tour.finished"));
+      const input = $("#taskInput");
+      if(input) input.focus();
+    }
+  }
+
+  function positionTour(target){
+    if(!target) return;
+    const layer = $("#tourLayer"), tip = $("#tourTip"), spot = $("#tourSpot"), arrow = $("#tourArrow");
+    if(!layer || !tip || !spot || !arrow) return;
+    const r = target.getBoundingClientRect();
+    const margin = 16;
+    const tipW = tip.offsetWidth || Math.min(320, innerWidth - 24);
+    const tipH = tip.offsetHeight || 160;
+    const below = r.bottom + tipH + margin * 2 < innerHeight;
+    let top = below ? r.bottom + margin : r.top - tipH - margin;
+    top = Math.max(8, Math.min(top, innerHeight - tipH - 8));
+    let left = r.left + r.width / 2 - tipW / 2;
+    left = Math.max(12, Math.min(left, innerWidth - tipW - 12));
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+    tip.setAttribute("data-place", below ? "below" : "above");
+    spot.style.left = (r.left - 4) + "px";
+    spot.style.top = (r.top - 4) + "px";
+    spot.style.width = (r.width + 8) + "px";
+    spot.style.height = (r.height + 8) + "px";
+    const arrowLeft = Math.max(14, Math.min(r.left + r.width / 2 - left - 8, tipW - 30));
+    arrow.style.left = arrowLeft + "px";
+  }
+
+  function showTourStep(i){
+    if(!tourActive) return;
+    const step = TOUR_STEPS[i];
+    if(!step){ endTour(true); return; }
+    tourIndex = i;
+    tourTarget = document.querySelector(step.target) || document.querySelector("#entryBox") || document.body;
+    $("#tourProgress").textContent = (i + 1) + " / " + TOUR_STEPS.length;
+    $("#tourTitle").textContent = t(step.title);
+    $("#tourText").textContent = t(step.body);
+    $("#tourNext").textContent = i === TOUR_STEPS.length - 1 ? t("tour.finish") : t("tour.next");
+    tourTarget.scrollIntoView({ block:"center", inline:"nearest", behavior:"smooth" });
+    positionTour(tourTarget);
+    setTimeout(function(){ if(tourActive && tourIndex === i) positionTour(tourTarget); }, 280);
+  }
+
+  function startGuidedTour(){
+    resetAll();
+    hideDemoBanner();
+    tourActive = true;
+    const layer = $("#tourLayer");
+    if(layer) layer.hidden = false;
+    showTourStep(0);
+  }
+
+  function beginTourDemo(){
+    const demo = state;
+    applyPreset(demo, "lab", t("auto.task"), true);
+    demo.statusKind = "fail";
+    demo.statusNote = (LANG === "en") ? "Model: script" : "模型：脚本";
+    renderSession();
+    setStatus("fail", demo.statusNote);
+    const banner = $("#demoBanner");
+    if(banner) banner.hidden = false;
+  }
+
+  function tourNext(){
+    if(!tourActive) return;
+    if(tourIndex === 0){
+      const input = $("#taskInput");
+      if(input){
+        input.value = t("auto.task");
+        input.dispatchEvent(new Event("input", { bubbles:true }));
+      }
+      showTourStep(1);
+      return;
+    }
+    if(tourIndex === 1){ beginTourDemo(); showTourStep(2); return; }
+    if(tourIndex === 2){ startStep(0); showTourStep(3); return; }
+    if(tourIndex === 3){ complete(); showTourStep(4); return; }
+    endTour(true);
+  }
+
+  $("#tourNext").addEventListener("click", tourNext);
+  $("#tourSkip").addEventListener("click", function(){ endTour(true); });
+  window.addEventListener("resize", function(){ if(tourActive && tourTarget) positionTour(tourTarget); });
+  window.addEventListener("scroll", function(){ if(tourActive && tourTarget) positionTour(tourTarget); }, true);
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && tourActive){ e.preventDefault(); endTour(true); }
   });
 
   let firstRunAnswered = false;
@@ -6198,7 +6350,7 @@ html { scroll-padding-bottom: var(--chat-space); }
     markFirstRun();
     const dlg = $("#firstRunDlg");
     if(dlg && dlg.open) dlg.close();
-    startAutoDemo(true);
+    startGuidedTour();
   });
   $("#firstRunNo").addEventListener("click", function(){
     markFirstRun();
